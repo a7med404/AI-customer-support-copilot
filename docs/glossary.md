@@ -34,7 +34,7 @@ Each term has one meaning across the docs and the code.
 - **Draft:** a reply SupportPilot proposes for a ticket, with states `generated`, `edited`, `approved` or `rejected` ([draft lifecycle](architecture/draft-lifecycle.md)). Never sent by SupportPilot.
 - **Draft version:** one immutable text of a draft. Version 1 is the generated text; each saved agent edit adds a version.
 - **Draft decision:** the agent's final verdict: approve a named version (acknowledging any fact-check flags) or reject with a reason. Terminal.
-- **Ready to send:** a draft whose status is `approved`. Sending happens outside SupportPilot.
+- **Approved:** a draft's final state after an agent approves a named version. It means approved inside SupportPilot, nothing more: SupportPilot has no sending capability. (The term "ready to send" is not used.)
 
 ## Grounding and trust
 

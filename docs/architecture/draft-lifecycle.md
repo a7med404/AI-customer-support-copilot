@@ -2,7 +2,9 @@
 
 Status: PROPOSED (D18, [ADR 0011](../adr/0011-draft-lifecycle.md)). Nothing is implemented. Drafts arrive in Milestone 4; the API contract is written from this page before implementation.
 
-A **draft** is a reply SupportPilot suggests for one ticket. A human agent edits it (optionally) and then approves or rejects it. SupportPilot never sends anything: an approved draft is marked *ready to send*, and sending happens outside the system ([ADR 0002](../adr/0002-human-in-the-loop-assist.md)).
+A **draft** is a reply SupportPilot suggests for one ticket. A human agent edits it (optionally) and then approves or rejects it.
+
+**Approved means approved inside SupportPilot, nothing more.** SupportPilot has no sending capability: no send endpoint, field, status or button. What happens to an approved reply afterwards (an agent copying it into another tool, for example) is outside SupportPilot and outside the MVP ([ADR 0002](../adr/0002-human-in-the-loop-assist.md)).
 
 ## States
 
@@ -23,14 +25,14 @@ stateDiagram-v2
 |---|---|---|
 | `generated` | The LLM produced version 1; no agent change yet | `edited`, `approved`, `rejected` |
 | `edited` | The agent saved at least one edited version | `edited`, `approved`, `rejected` |
-| `approved` | Terminal. The agent approved a specific version; the draft is ready to send | none |
+| `approved` | Terminal. The agent approved a specific version inside SupportPilot | none |
 | `rejected` | Terminal. The agent rejected the draft | none |
 
 Rules:
 - **Terminal states are final.** No edits after approval or rejection. To try again, the agent requests a new draft, which gets a new `draft_id`.
 - **Approval is always of a specific version**, so it's unambiguous which text was approved.
-- **"Ready to send" is derived from `status == approved`.** There is no send field, endpoint or button.
-- The approval rule is enforced in the application layer, not by storage, and is covered by an automated test ([ADR 0009](../adr/0009-approval-state-before-persistence.md)).
+- **There is no sending.** `approved` is the final state; there is no send field, endpoint, status or button.
+- **The approval rule:** a draft reaches `approved` only through a decision record naming a version, with every fact-check flag on that version acknowledged. It's enforced in the application layer, not by storage, and covered by automated tests ([ADR 0009](../adr/0009-approval-state-before-persistence.md)).
 
 ## Representation
 

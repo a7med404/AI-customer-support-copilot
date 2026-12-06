@@ -18,7 +18,7 @@ Status: scope DECIDED by the owner (full-stack, focused agent workspace); storie
 | S10 | As an agent, I want warnings when something needs checking (booking belongs to another email, conflicting references, a service failed), so that I don't act on a wrong assumption. | Must | W1 | 3 |
 | S11 | As an agent, I want a recommended next action that I carry out myself, so that I know what to do without working it out. | Must | W1 | 3 |
 | S12 | As an agent, I want a draft reply that cites the facts and policies it relies on, and I want to edit it, so that I can check and adjust it quickly. | Must | W2 | 4 |
-| S13 | As an agent, I want to approve or reject a draft, with nothing ready to send without my approval, so that I stay in control. | Must | W2 | 4 |
+| S13 | As an agent, I want to approve or reject a draft, with no draft approved except by me, so that I stay in control. (Approval happens inside SupportPilot; nothing is sent.) | Must | W2 | 4 |
 | S14 | As a developer, I want the API documented in Swagger, so that I can explore and test it during development. | Must | All | 1 |
 | S15 | As a developer, I want model, latency, tokens and cost recorded for every AI call, so that AI behaviour and spend are observable. | Must | All | 2 |
 | S16 | As a team lead, I want every draft decision recorded durably, so that quality can be reviewed. | Should | W2 | 6 |
@@ -80,7 +80,7 @@ The interface stays focused on the agent's ticket work: no dashboards, administr
 | NFR5 | Logs contain no ticket bodies, emails or secrets by default |
 | NFR6 | Business-service failures degrade the response (unknown facts) instead of failing it |
 | NFR7 | Rule thresholds, limits and retry counts are configuration with documented defaults (D9) |
-| NFR8 | The workspace meets the accessibility target in D15 (proposed WCAG 2.2 AA) by Milestone 7 |
+| NFR8 | The workspace meets WCAG 2.2 AA (D15) by Milestone 7 |
 
 ## In scope
 

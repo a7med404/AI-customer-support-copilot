@@ -1,6 +1,6 @@
 # Architecture overview
 
-Status: the shape is DECIDED through ADRs 0003–0005 and 0007–0010: a monorepo with a Nuxt.js + TypeScript agent workspace (`apps/web`) and one FastAPI backend process (`apps/api`) with layered modules, a fixed analysis pipeline, in-process mocks, a replay provider and in-memory approval state. Module and file names are PROPOSED; ticket storage before persistence (D11), the frontend–backend integration (D12) and the draft lifecycle (D18) are OPEN. Nothing is implemented. How facts, policies and the LLM interact is in [Grounding](grounding.md); risks are in [Security](../security.md).
+Status: the shape is DECIDED through ADRs 0003–0005 and 0007–0010: a monorepo with a Nuxt.js + TypeScript agent workspace (`apps/web`) and one FastAPI backend process (`apps/api`) with layered modules, a fixed analysis pipeline, in-process mocks, a replay provider and in-memory approval state; the workspace reaches the backend through a Nuxt server proxy with generated types (D12). Module and file names are PROPOSED; ticket storage before persistence (D11) and the draft lifecycle (D18) are OPEN. Nothing is implemented. How facts, policies and the LLM interact is in [Grounding](grounding.md); risks are in [Security](../security.md).
 
 ## System context
 
@@ -9,7 +9,7 @@ flowchart LR
     agent([Support agent])
     subgraph fe[Agent workspace: Nuxt.js + TypeScript]
         ui[Pages and components<br/>inbox, ticket view, analysis,<br/>facts, policies, next action, draft]
-        server[Nuxt server routes<br/>API proxy, proposed D12]
+        server[Nuxt server routes<br/>API proxy, D12]
     end
     subgraph be[SupportPilot backend: one FastAPI process]
         api[REST API /api/v1<br/>+ Swagger for developers]
@@ -64,8 +64,8 @@ The top level (`apps/api/`, `apps/web/`, `data/`, `docs/`, `scripts/`) is the ow
 │       ├── components/          # ticket list, analysis, facts, policies, next action, draft editor
 │       ├── composables/         # API access (useTickets, useAnalysis, ...)
 │       ├── server/api/          # proxy routes to the backend (D12)
-│       ├── types/               # API types generated from the backend's OpenAPI schema (D12)
-│       └── tests/               # component and end-to-end tests (tools: D15)
+│       ├── types/               # API types generated from the backend's OpenAPI schema with openapi-typescript (D12)
+│       └── tests/               # Vitest + @nuxt/test-utils component tests; Playwright end-to-end tests (D15)
 ├── data/                        # synthetic data, read by the backend
 │   ├── business/                # bookings, payments, refunds
 │   ├── policies/                # ParkFly policy documents with category tags
@@ -105,6 +105,9 @@ flowchart LR
 - A view is built only after the API contract it uses is approved ([API contracts](../api/README.md)).
 - The frontend owns presentation, user interactions and API communication only. Approval validation (for example "a flagged draft needs acknowledgement") is enforced by the backend; the workspace may show the same requirement, but the backend's answer is authoritative.
 - Keep the interface focused: no dashboards or administration screens.
+- API calls go through the Nuxt server proxy and use the generated types; request bodies match the contracts exactly (for analyze, the flat ticket object). See [frontend integration](../api/README.md#frontend-integration).
+- Enum display mappings (for example next-action labels) live in the workspace, with a test that fails when an enum value has no mapping.
+- No send action exists anywhere: approved means approved inside SupportPilot.
 
 ## Request flow: analysing a ticket
 

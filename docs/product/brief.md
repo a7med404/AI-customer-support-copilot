@@ -36,7 +36,7 @@ The MVP serves the agent's individual workflow. Team management features are out
 **W2. Draft a reply**
 - *Trigger:* the agent asks for a draft on an analysed ticket.
 - *Steps:* SupportPilot writes a reply using only verified facts and retrieved policies, with citations.
-- *Outcome:* the agent optionally edits the draft, then approves or rejects it ([draft lifecycle](../architecture/draft-lifecycle.md)). Nothing is sent by SupportPilot; an approved draft is only marked ready to send.
+- *Outcome:* the agent optionally edits the draft, then approves or rejects it ([draft lifecycle](../architecture/draft-lifecycle.md)). Approved means approved inside SupportPilot: SupportPilot has no sending capability.
 
 **W3. Prioritise and escalate**
 - *Trigger:* a ticket is analysed.

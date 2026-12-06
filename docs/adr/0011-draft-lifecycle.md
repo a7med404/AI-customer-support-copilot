@@ -14,7 +14,7 @@ ADR 0002 named the outcomes of a draft but not how edits, versions and decisions
 - Every draft holds **append-only versions**: version 1 is the generated text; each saved edit adds a version. Nothing is overwritten.
 - The fact check runs on every version, including agent edits.
 - A decision records the outcome, the version it applies to, who decided, when, any acknowledged fact-check flags (required to approve a flagged version) and, for rejections, a reason from a fixed list.
-- "Ready to send" is derived from `status == approved`. No sending capability is introduced.
+- `approved` means approved inside SupportPilot. No sending capability is introduced: no send endpoint, field, status or button. The term "ready to send" is not used.
 - Full representation: [Draft lifecycle](../architecture/draft-lifecycle.md).
 
 ## Alternatives

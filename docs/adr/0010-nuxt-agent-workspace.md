@@ -20,6 +20,9 @@ SupportPilot's users are support agents. Earlier documents treated Swagger as th
 - Keep the interface focused: no dashboards, complex administration or functionality beyond the agent workspace.
 - **A monorepo with independent applications:** `apps/api/` (FastAPI backend) and `apps/web/` (Nuxt workspace), plus shared `data/`, `docs/` and `scripts/` at the root (D17; layout in the [architecture overview](../architecture/overview.md#repository-layout)).
 - **Ownership:** the backend owns business rules, AI orchestration, verified facts and approval validation. The frontend owns presentation, user interactions and API communication. Business rules are not duplicated in TypeScript.
+- **Frontend–backend integration (D12):** the browser calls the Nuxt app; Nuxt server routes proxy `/api/v1/**` to the backend, whose URL and key are server-only configuration; TypeScript types are generated from the backend's OpenAPI schema with `openapi-typescript` and checked for staleness ([frontend integration](../api/README.md#frontend-integration)).
+- **Frontend tooling (D15):** pnpm; ESLint via the official Nuxt module; TypeScript type checking; Vitest with `@nuxt/test-utils` for unit and component tests; Playwright for end-to-end tests; WCAG 2.2 AA as the accessibility target.
+- **Approved means approved inside SupportPilot.** The workspace has no send action.
 
 **Follows from accepted decisions:**
 
@@ -30,9 +33,7 @@ SupportPilot's users are support agents. Earlier documents treated Swagger as th
 
 **Proposed (awaiting the owner):**
 
-- **Nuxt UI** as the component library (D13).
-- How the frontend talks to the backend: through Nuxt server routes acting as a proxy, with TypeScript types generated from FastAPI's OpenAPI schema (D12).
-- Frontend tooling: package manager, unit/component and end-to-end test tools, accessibility target (D15).
+- **Nuxt UI** as the component library (D13). Not a blocker: Milestone 1 uses Tailwind only, and Nuxt UI is added once confirmed.
 
 ## Alternatives
 

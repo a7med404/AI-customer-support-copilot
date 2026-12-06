@@ -140,6 +140,8 @@ Known limitation: R6 matches text, so a customer (or an injection) can add a thr
 
 ### Actions
 
+This is the canonical next-action enum: nine values, all returned by the table below, all listed in the [API contract](../api/tickets-analyze.md#decisionnext_actionaction) with their workspace labels.
+
 | Action | Meaning for the agent |
 |---|---|
 | `no_action_needed` | Nothing to do beyond closing or acknowledging |
@@ -221,7 +223,15 @@ Each case becomes a unit test of the decision table (Milestone 3). Expected rows
 | NA-14 | `extra_charge_on_return` | `verified` | none | 10 | `forward_to_finance` |
 | NA-15 | `refund_request` | `verified` | R6 | 2 | `escalate_to_team_lead` |
 | NA-16 | `general_question` | `not_looked_up` | none | 12 | `reply_with_information` |
+| NA-17 | `vehicle_not_ready` | `unavailable` | R7 | 5 | `check_booking_manually` |
+| NA-18 | `double_charge` | `unavailable` | none | 9 | `check_booking_manually` |
+| NA-19 | `cancel_request` | `unavailable` | none | 9 | `check_booking_manually` |
+| NA-20 | `lost_property` | `unavailable` | none | 7 | `contact_car_park_operator` (lost property doesn't depend on the booking) |
 
-NA-01 to NA-03 and NA-05 to NA-06 are the unverified/verified pairs for blocked customers: an unverified booking never reaches operator contact.
+NA-01 to NA-03 and NA-05 to NA-06 are the unverified/verified pairs for blocked customers: an unverified booking never reaches operator contact. NA-04, NA-13 and NA-17 to NA-20 cover the service-unavailable case: the customer is never asked again for a reference they may already have given.
+
+Beyond the decision table, the service-unavailable case is also tested end to end: a backend integration test configures the mock booking service to time out and asserts the response matches [Example 3 of the analyze contract](../api/tickets-analyze.md#example-3-blocked-customer-while-the-booking-service-is-unavailable) (`200`, facts `unavailable`, `unknowns` filled, `business_service_unavailable` warning, R7, `check_booking_manually`); a workspace component test renders that response and checks the unavailable facts, the warning and the "Check booking manually" label.
+
+Every action in the table appears in the API contract's [next-action enum](../api/tickets-analyze.md#decisionnext_actionaction) with a workspace label.
 
 Ticket history isn't stored in the MVP, so repeat contact can't trigger an escalation yet.

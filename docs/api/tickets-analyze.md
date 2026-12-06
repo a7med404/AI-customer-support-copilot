@@ -2,9 +2,11 @@
 
 Status: PROPOSED contract, awaiting approval with the taxonomy (D1). Labels and the entity fields come from the [ticket taxonomy](../product/ticket-taxonomy.md) (see [entities](../product/ticket-taxonomy.md#entities-canonical-list)); the rules for which data is trusted are in [Grounding](../architecture/grounding.md).
 
-Analyses one support ticket and returns an advisory analysis for a human agent. It doesn't send anything, change any booking, or store the ticket. Clients are the Nuxt agent workspace, the evaluation runner and developers using Swagger; other endpoints are listed in [API contracts](README.md).
+Analyses one support ticket and returns an advisory analysis for a human agent. It doesn't send anything, change any booking, or store the ticket. Clients are the Nuxt agent workspace (through its server proxy, see [API contracts](README.md#frontend-integration)), the evaluation runner and developers using Swagger.
 
 ## Request
+
+The request body is a **flat JSON object**: the ticket's fields at the top level, with no wrapper. The same structure is used everywhere: this contract, the Pydantic model, the workspace's submission form, the evaluation test cases, and (later) the inbox's create endpoint.
 
 ```http
 POST /api/v1/tickets/analyze
@@ -13,29 +15,27 @@ Content-Type: application/json
 
 ```json
 {
-  "ticket": {
-    "external_id": "T-10293",
-    "channel": "email",
-    "subject": "Shuttle not here!!",
-    "body": "Hi, I'm at the P3 car park at Amsterdam airport and the shuttle hasn't come for 40 minutes. My flight leaves at 10:15. Booking PF-48213. Please help!",
-    "customer_email": "sam.devries@example.com",
-    "received_at": "2026-12-06T07:42:00Z",
-    "booking_reference": null
-  }
+  "external_id": "T-10293",
+  "channel": "email",
+  "subject": "Shuttle not here!!",
+  "body": "Hi, I'm at the P3 car park at Amsterdam airport and the shuttle hasn't come for 40 minutes. My flight leaves at 10:15. Booking PF-48213. Please help!",
+  "customer_email": "sam.devries@example.com",
+  "received_at": "2026-12-06T07:42:00Z",
+  "booking_reference": null
 }
 ```
 
 | Field | Type | Required | Validation |
 |---|---|---|---|
-| `external_id` | string | no | 1–64 chars, `[A-Za-z0-9_-]`. Echoed back for correlation |
+| `external_id` | string or null | no | 1–64 chars, `[A-Za-z0-9_-]`. Echoed back for correlation |
 | `channel` | enum | yes | `email`, `web_form`, `chat` |
-| `subject` | string | no | ≤ 200 chars |
+| `subject` | string or null | no | ≤ 200 chars |
 | `body` | string | yes | 1–5,000 chars after trimming. Longer bodies are rejected, not truncated, so nothing is silently lost |
 | `customer_email` | string | yes | Valid email format. Compared with the booking's email, never trusted as identity |
-| `received_at` | datetime | yes | ISO 8601 with time zone. Used for time-based escalation rules |
-| `booking_reference` | string | no | `PF-` followed by 5 digits. A structured form field; preferred over a reference extracted from the text |
+| `received_at` | datetime | yes | ISO 8601 with a time zone offset; values without one are rejected. Used for time-based escalation rules |
+| `booking_reference` | string or null | no | `PF-` followed by 5 digits. A structured form field; preferred over a reference extracted from the text |
 
-Unknown fields are rejected (`extra = "forbid"`), so typos surface as errors instead of being ignored.
+**Pydantic model:** `AnalyzeTicketRequest`, with exactly these seven fields at the top level and unknown fields rejected (`extra="forbid"`), so typos surface as errors instead of being ignored. Enumerated fields are declared as enums so they appear in the OpenAPI schema and in the workspace's generated TypeScript types.
 
 ## Response: `200 OK`
 
@@ -160,7 +160,7 @@ The response has four sections with different trust levels. Every section states
 
 ### Example 2: no booking reference, facts unknown
 
-Request body: `"Where is my refund?? I cancelled two weeks ago and still nothing."`, no `booking_reference`.
+Request `body`: `"Where is my refund?? I cancelled two weeks ago and still nothing."`, no `booking_reference`.
 
 ```json
 {
@@ -203,6 +203,55 @@ Request body: `"Where is my refund?? I cancelled two weeks ago and still nothing
 
 The summary says "customer says they cancelled". It reports the customer's claim and doesn't assert that a cancellation happened. Only `verified_facts` can say that, and here it says `unknown`.
 
+### Example 3: blocked customer while the booking service is unavailable
+
+Request `body`: `"The gate won't open and nobody answers. Booking PF-48213."`; the booking service times out.
+
+```json
+{
+  "analysis_id": "c91d…",
+  "external_id": null,
+  "advisory": true,
+  "interpretation": {
+    "source": "llm",
+    "summary": "Customer reports the car park gate won't open and nobody answers the intercom; gives booking PF-48213.",
+    "category": "arrival_access",
+    "subcategory": "entry_refused",
+    "intent": "report_problem",
+    "sentiment": "negative",
+    "priority_suggestion": { "level": "high", "reason": "Customer can't enter the car park." },
+    "entities": { "booking_reference": "PF-48213", "airport": null, "car_park": null, "flight_time": null, "flight_number": null, "licence_plate": null, "dates": [], "amounts": [] }
+  },
+  "verified_facts": {
+    "source": "business_api",
+    "booking_reference_used": { "value": "PF-48213", "origin": "extracted" },
+    "booking": { "status": "unavailable", "reason": "booking_service_timeout" },
+    "payment": { "status": "unavailable", "reason": "booking_service_timeout" },
+    "refund":  { "status": "unavailable", "reason": "booking_service_timeout" },
+    "unknowns": ["booking", "payment", "refund"]
+  },
+  "policies": {
+    "source": "policy_retrieval",
+    "passages": [
+      { "document_id": "arrival-and-access", "title": "Arrival and access", "passage_id": "arrival-and-access#gate-problems", "text": "If a customer can't enter the car park, agents confirm the booking and contact the operator.", "score": 6.84 }
+    ]
+  },
+  "decision": {
+    "source": "rules",
+    "priority": {
+      "final": "high",
+      "ai_suggestion": "high",
+      "rules_fired": [
+        { "rule_id": "R7_unverified_booking_blocked", "raised_to": "high", "reason": "entry_refused and the booking couldn't be verified (booking service unavailable)." }
+      ]
+    },
+    "next_action": { "action": "check_booking_manually", "reason": "The booking service is unavailable; the customer has already given a reference, so check the booking by hand before contacting the operator." }
+  },
+  "warnings": [ { "code": "business_service_unavailable", "message": "Booking, payment and refund lookups failed (timeout)." } ],
+  "meta": { "...": "as above" }
+}
+```
+
 ### Fact status values
 
 | `status` | Meaning | `data` present? |
@@ -210,13 +259,13 @@ The summary says "customer says they cancelled". It reports the customer's claim
 | `verified` | The lookup succeeded | Yes |
 | `not_found` | No record for this reference | No |
 | `not_looked_up` | No valid reference to look up with (`reason` says why) | No |
-| `unavailable` | The business service failed or timed out | No |
+| `unavailable` | The business service failed or timed out (`reason` says why) | No |
 
 Anything other than `verified` is listed in `unknowns`.
 
 ### Warnings
 
-Warnings never change labels or facts; they tell the agent what to double-check.
+Warnings never change labels or facts; they tell the agent what to double-check. Each warning is `{ "code": "...", "message": "..." }`.
 
 | Code | When |
 |---|---|
@@ -227,20 +276,67 @@ Warnings never change labels or facts; they tell the agent what to double-check.
 | `business_service_unavailable` | A lookup failed; the affected fact is `unavailable` |
 | `low_retrieval_relevance` | No policy passage scored above the relevance threshold |
 
+## Enumerations
+
+All enumerated values are declared as enums in the backend, so they appear in the OpenAPI schema and in the workspace's generated TypeScript types ([frontend integration](README.md#frontend-integration)). Label values for category, subcategory, intent, sentiment and priority are defined in the [taxonomy](../product/ticket-taxonomy.md).
+
+### `decision.next_action.action`
+
+Every action the [decision table](../product/ticket-taxonomy.md#next-action-decision-table) can return, with the text the workspace shows. The display mapping lives in the workspace; the backend sends only the enum value and a `reason`. A value with no mapping is a bug, caught by a workspace test that iterates over the generated enum.
+
+| Value | Workspace label | Workspace hint |
+|---|---|---|
+| `no_action_needed` | No action needed | Acknowledge or close |
+| `escalate_to_team_lead` | Escalate to team lead | Legal or chargeback threat |
+| `forward_to_claims` | Forward to claims | Damage, break-in or theft |
+| `request_booking_reference` | Ask for booking reference | No reference, or the one given doesn't exist |
+| `check_booking_manually` | Check booking manually | Booking service unavailable; don't ask the customer again |
+| `contact_car_park_operator` | Contact car park operator | Operator runs the car park or shuttle |
+| `forward_to_finance` | Forward to finance | Payment or refund problem |
+| `request_more_details` | Ask for more details | The request is unclear |
+| `reply_with_information` | Reply with information | Facts and policy are enough to answer |
+
+### Other enums
+
+| Field | Values |
+|---|---|
+| `channel` (request) | `email`, `web_form`, `chat` |
+| `interpretation.priority_suggestion.level`, `decision.priority.final`, `rules_fired[].raised_to` | `urgent`, `high`, `normal`, `low` |
+| `verified_facts.*.status` | `verified`, `not_found`, `not_looked_up`, `unavailable` |
+| `verified_facts.booking_reference_used.origin` | `request_field`, `extracted` |
+| `rules_fired[].rule_id` | `R1_active_booking_blocked` … `R7_unverified_booking_blocked` (taxonomy) |
+| `warnings[].code` | As listed above |
+
 ## Errors
 
-Errors use one body shape:
+All errors use one body shape:
 
 ```json
 { "error": { "code": "llm_unavailable", "message": "The analysis model did not respond after 2 attempts.", "request_id": "6f1c2a9e-…" } }
 ```
 
+Validation errors add a `fields` list with one entry per invalid field, using the request's flat field names, so the workspace can show each message next to its form field:
+
+```json
+{
+  "error": {
+    "code": "validation_error",
+    "message": "The request has 2 invalid fields.",
+    "request_id": "0a7c…",
+    "fields": [
+      { "field": "received_at", "message": "Must include a time zone offset." },
+      { "field": "booking_reference", "message": "Must be PF- followed by 5 digits." }
+    ]
+  }
+}
+```
+
 | Status | `code` | When |
 |---|---|---|
-| `422` | `validation_error` | The request breaks the rules above. FastAPI's field-level details are included |
+| `422` | `validation_error` | The request breaks the rules above; `fields` lists each problem. FastAPI's default validation response is replaced by this shape |
+| `422` | `no_replay_recording` | Replay mode only ([ADR 0008](../adr/0008-replay-llm-provider.md)): no recorded response exists for this ticket and prompt version |
 | `503` | `llm_unavailable` | The LLM call failed or timed out after bounded retries |
 | `502` | `llm_invalid_output` | The LLM output failed schema validation after one corrective retry |
-| `422` | `no_replay_recording` | Replay mode only ([ADR 0008](../adr/0008-replay-llm-provider.md)): no recorded response exists for this ticket and prompt version |
 | `500` | `internal_error` | Anything unexpected. No stack traces or internal details in the body |
 
 In replay mode, successful responses carry `meta.model = "replay:<original model>"`.
@@ -249,11 +345,25 @@ Business-service failures don't fail the request: they show up as `unavailable` 
 
 ## Delivery by milestone
 
-The contract above is the MVP target. Sections are filled in as milestones land; until then they're absent from the response, so clients can rely on the shape.
+The contract above is the MVP target. Sections are filled in as milestones land; until then they're **absent** from the response (not `null`), and the generated TypeScript types mark them optional, so the workspace handles both.
 
 | Section | Milestone |
 |---|---|
-| Request validation, `analysis_id`, `meta` (without LLM fields) | 1 |
-| `interpretation`, LLM fields in `meta` | 2 |
-| `verified_facts`, `policies`, `decision.priority`, `warnings` | 3 |
-| `decision.next_action` | 3 (deterministic decision table, [ADR 0007](../adr/0007-single-llm-call-deterministic-decisions.md)) |
+| Request validation, `analysis_id`, `external_id`, `advisory`, `meta.latency_ms.total` | 1 |
+| `interpretation`, LLM fields in `meta` (`model`, `prompt_version`, `taxonomy_version`, `latency_ms.llm`, `usage`, `estimated_cost_usd`) | 2 |
+| `verified_facts`, `policies`, `decision` (priority and next action), `warnings`, `meta.rules_version` | 3 |
+
+### What Milestone 1 returns
+
+Before any AI analysis exists, a valid request returns:
+
+```json
+{
+  "analysis_id": "6f1c2a9e-3b7d-4c51-9a8e-2d4f0b7c1e55",
+  "external_id": "T-10293",
+  "advisory": true,
+  "meta": { "latency_ms": { "total": 4 } }
+}
+```
+
+The workspace's ticket submission page shows, on success: a confirmation that the ticket passed validation, the `analysis_id`, the submitted ticket (from the form it sent), and a notice that AI analysis isn't available yet. On a `422`, it shows each `fields[]` message next to its form field. On any other error or if the backend is unreachable, it shows the error message and keeps the form contents.

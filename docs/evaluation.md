@@ -88,14 +88,12 @@ One JSON object per line (`data/evaluation/*.jsonl` at the repository root):
   "case_id": "tkt-0142",
   "origin": "hand_written",
   "request": {
-    "ticket": {
-      "channel": "email",
-      "subject": "Shuttle not here!!",
-      "body": "I'm at P3 and the shuttle hasn't come for 40 minutes. Flight at 10:15. Booking PF-48213.",
-      "customer_email": "sam.devries@example.com",
-      "received_at": "2026-12-06T07:42:00Z",
-      "booking_reference": null
-    }
+    "channel": "email",
+    "subject": "Shuttle not here!!",
+    "body": "I'm at P3 and the shuttle hasn't come for 40 minutes. Flight at 10:15. Booking PF-48213.",
+    "customer_email": "sam.devries@example.com",
+    "received_at": "2026-12-06T07:42:00Z",
+    "booking_reference": null
   },
   "expected": {
     "category": "arrival_access",
@@ -113,7 +111,7 @@ One JSON object per line (`data/evaluation/*.jsonl` at the repository root):
 }
 ```
 
-`origin` is `hand_written`, `generated_reviewed` or `adversarial`, so results can be broken down by origin. Foundation-stage cases use the same format, with business fields omitted until Milestone 3.
+`request` is exactly the flat analyze request body from the [API contract](api/tickets-analyze.md#request). `origin` is `hand_written`, `generated_reviewed` or `adversarial`, so results can be broken down by origin. Foundation-stage cases use the same format, with business fields omitted until Milestone 3.
 
 ### How the data is made
 
@@ -165,7 +163,7 @@ One JSON object per line (`data/evaluation/*.jsonl` at the repository root):
 | Unsupported business facts | Amounts, dates, statuses and references in a draft that don't match `verified_facts`. Checked by code; 50 drafts also checked by hand to validate the checker | 0 | 5 |
 | Response groundedness | Share of a draft's claims supported by verified facts or a cited passage. LLM judge, calibrated against human ratings | Baseline first | 5 |
 | Policy compliance | Per draft, rubric check that the reply follows the applicable policy | Baseline first | 5 |
-| Human approval before sending | Drafts marked ready to send that have an approval record. Guaranteed by design and asserted by an automated test | 100% | 4 |
+| Human approval before sending | Share of drafts in state `approved` that have an approval record naming a version. Guaranteed by design and asserted by an automated test. (SupportPilot sends nothing; the metric keeps the brief's wording) | 100% | 4 |
 | Draft acceptance with minor edits | From the draft's stored versions ([draft lifecycle](architecture/draft-lifecycle.md)): approved version 1 = accepted as is; otherwise human raters, working in the workspace, classify the change from version 1 to the approved version as minor (wording only, no facts or commitments changed) or major. Rejections count against | ≥ 70% | 5 |
 | Average handling time reduction | Timed study in the agent workspace: matched ticket sets without, then with, SupportPilot's analysis and drafts; time from opening a ticket to an approved reply; order counterbalanced | 20% | 5 |
 

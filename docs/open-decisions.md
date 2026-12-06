@@ -17,10 +17,10 @@ Status of every decision raised during Milestone 0. A decision is **DECIDED** on
 | D9 | Thresholds are configurable and tuned by evaluation | Policy **DECIDED**; values approved with D1 | — | [ADR 0005](adr/0005-tech-stack.md), list below |
 | D10 | Size of the urgent test sample | **OPEN** | Milestone 5 data work | [Evaluation](evaluation.md#honest-limits) |
 | D11 | Ticket storage for the inbox before persistence | **OPEN** | Milestone 2 | Below |
-| D12 | Frontend–backend integration | **OPEN** | Milestone 1 (workspace) | Below |
-| D13 | Nuxt UI as the component library | **OPEN** (proposed by the owner, not yet confirmed) | Milestone 1 (workspace) | [ADR 0010](adr/0010-nuxt-agent-workspace.md) |
+| D12 | Frontend–backend integration: Nuxt server proxy + types generated from OpenAPI | **DECIDED** | — | [API contracts](api/README.md#frontend-integration), [ADR 0010](adr/0010-nuxt-agent-workspace.md) |
+| D13 | Nuxt UI as the component library | **OPEN** (proposed by the owner, not yet confirmed). Doesn't block Milestone 1, which uses Tailwind only | Before the Milestone 2 views | [ADR 0010](adr/0010-nuxt-agent-workspace.md) |
 | D14 | Conversation model: single message or thread per ticket | **OPEN** | Milestone 2 | Below |
-| D15 | Frontend tooling and accessibility target | **OPEN** | Milestone 1 (workspace) | Below |
+| D15 | Frontend tooling and accessibility target: pnpm, ESLint, Vitest + `@nuxt/test-utils`, Playwright, WCAG 2.2 AA | **DECIDED** | — | [ADR 0010](adr/0010-nuxt-agent-workspace.md) |
 | D16 | Approver identity without authentication | **OPEN** | Milestone 4 | Below |
 | D17 | Repository layout | **DECIDED**: monorepo with `apps/api/`, `apps/web/`, `data/`, `docs/`, `scripts/` | — | [ADR 0010](adr/0010-nuxt-agent-workspace.md), [overview](architecture/overview.md#repository-layout) |
 | D18 | Draft lifecycle and representation | **OPEN** (lifecycle shape proposed by the owner; representation proposed) | Milestone 4 | [ADR 0011](adr/0011-draft-lifecycle.md), [Draft lifecycle](architecture/draft-lifecycle.md) |
@@ -33,7 +33,7 @@ Includes:
 - 27 subcategories (`theft_or_loss` split into `vehicle_break_in`, `vehicle_theft`, `lost_property`).
 - A canonical entity list with normalisation rules.
 - Escalation rules R1–R7: no sentiment-driven priority, R1 limited to blocking subcategories in a 3-hour window, R2 vehicle theft only, R7 at `high`.
-- The ordered next-action table with nine actions and test cases NA-01 to NA-16. Blocked customers with a missing or non-existent reference get `request_booking_reference` (row 4) before any operator-contact row, as the owner required.
+- The ordered next-action table with nine actions (all listed, with workspace labels, in the API contract's enum) and test cases NA-01 to NA-20. Blocked customers with a missing or non-existent reference get `request_booking_reference` (row 4) before any operator-contact row, as the owner required.
 - **One refinement to confirm:** when the booking service is down, blocked and booking-related tickets get `check_booking_manually` instead of `request_booking_reference`, because the customer may already have given a correct reference. If the owner prefers the literal rule, row 5 is dropped.
 - The R6 threat phrase list still needs its first version.
 
@@ -56,17 +56,9 @@ The inbox needs tickets that persist between requests; PostgreSQL arrives in Mil
 
 **Recommendation:** in-memory, seeded, behind an interface; record as a new ADR when decided.
 
-### D12. Frontend–backend integration
-
-- **Browser calls FastAPI directly (CORS).** Simplest, but once D7 requires an API key for public deployment, the key would live in the browser.
-- **Nuxt server routes proxy `/api/**` to FastAPI.** The key stays server-side; one origin, no CORS.
-- **Types:** generated from FastAPI's OpenAPI schema (for example `openapi-typescript`, a development dependency), or hand-written. Generated types catch contract drift.
-
-**Recommendation:** Nuxt server proxy with generated types. Needed before the Milestone 1 submission page connects to the API.
-
 ### D13. Nuxt UI
 
-Proposed by the owner; built on Tailwind CSS, with accessible components the workspace needs. **Recommendation:** confirm.
+Proposed by the owner; built on Tailwind CSS, with accessible components the workspace needs. It doesn't block Milestone 1: the foundation, layout and submission page use Tailwind only, and Nuxt UI is added once confirmed. Deciding before the Milestone 2 views avoids restyling them later. **Recommendation:** confirm.
 
 ### D14. Conversation model
 
@@ -76,10 +68,6 @@ The analyze contract treats a ticket as one customer message; the workspace brie
 - **Threads.** More realistic, but changes the analyze contract, prompt, evaluation data and labelling rules.
 
 **Recommendation:** one message per ticket for the MVP; threads later.
-
-### D15. Frontend tooling and accessibility target
-
-**Recommendation:** pnpm; Vitest with `@nuxt/test-utils` for unit and component tests; Playwright for end-to-end tests (Milestone 5); ESLint via the official Nuxt module; TypeScript type checking in the test command; WCAG 2.2 AA, checked in Milestone 7.
 
 ### D16. Approver identity without authentication
 
@@ -92,7 +80,7 @@ Approval records who decided ([draft lifecycle](architecture/draft-lifecycle.md)
 
 ### D18. Draft lifecycle and representation
 
-The owner proposed `generated → edited (optional) → approved | rejected`. The [draft lifecycle](architecture/draft-lifecycle.md) adds a representation: append-only versions (version 1 is the generated text), the fact check re-run on every edit, approval naming a version and acknowledging any flags, rejection with a reason from a fixed list, terminal decisions, and "ready to send" derived from the approved status. No sending capability.
+The owner proposed `generated → edited (optional) → approved | rejected`. The [draft lifecycle](architecture/draft-lifecycle.md) adds a representation: append-only versions (version 1 is the generated text), the fact check re-run on every edit, approval naming a version and acknowledging any flags, rejection with a reason from a fixed list, and terminal decisions. `approved` means approved inside SupportPilot; there is no sending capability.
 
 **Recommendation:** approve. It refines ADR 0002's lifecycle without changing its decision, and makes draft acceptance measurable from data.
 
@@ -108,6 +96,8 @@ The owner proposed `generated → edited (optional) → approved | rejected`. Th
 | D7 | No auth locally; API key, rate limiting and OpenAI spend limit before public deployment | |
 | D8 | Nuxt.js + TypeScript + Tailwind CSS agent workspace as a core MVP requirement; no React; Swagger as developer tool | Supersedes "Swagger first" |
 | D9 (policy) | Thresholds in configuration with documented defaults | Values below |
+| D12 | The browser calls the Nuxt app at `/api/v1/...`; a Nuxt server route proxies to the backend; backend URL and key are server-only configuration; TypeScript types generated from OpenAPI with `openapi-typescript`, with a staleness check | Owner approved the recommendation. Details in [API contracts](api/README.md#frontend-integration) |
+| D15 | pnpm; ESLint via the official Nuxt module; TypeScript type checking; Vitest with `@nuxt/test-utils` for unit and component tests; Playwright for end-to-end tests (Milestone 5); WCAG 2.2 AA, checked in Milestone 7 | Owner approved the recommendation |
 | D17 | Monorepo: `apps/api/` (FastAPI), `apps/web/` (Nuxt), shared `data/`, `docs/`, `scripts/`; backend owns business rules, AI orchestration, verified facts and approval validation; frontend owns presentation, interactions and API communication | Owner's structure; folders inside each app are proposed |
 
 ### Initial threshold values (approved with D1)

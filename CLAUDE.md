@@ -47,7 +47,9 @@ Frontend (agent workspace):
 - Nuxt.js
 - TypeScript
 - Tailwind CSS
-- Nuxt UI (proposed component library; see `docs/open-decisions.md` D13)
+- Nuxt UI (proposed component library, D13; not needed for Milestone 1, which uses Tailwind only)
+- pnpm, ESLint (official Nuxt module), Vitest with `@nuxt/test-utils`, Playwright (D15)
+- API access through Nuxt server routes proxying to the backend, with TypeScript types generated from the backend's OpenAPI schema (D12)
 - Do not use React or React-based frameworks.
 
 Backend preferred stack:
@@ -144,7 +146,7 @@ For every AI feature, consider:
 - Use Ruff for formatting and linting.
 - Follow standard Python conventions.
 
-Frontend code is TypeScript and follows Nuxt conventions. Frontend tooling (package manager, linters, test tools) is decided in `docs/open-decisions.md` (D15).
+Frontend code is TypeScript and follows Nuxt conventions. Use the generated API types rather than hand-written ones, and keep enum display mappings (for example next-action labels) in the workspace, covered by a test that fails on a missing mapping.
 
 ## 8. Architecture Guidelines
 
@@ -166,7 +168,7 @@ The repository is a monorepo with two independent applications: `apps/api/` (Fas
 - The workspace renders customer and LLM text as text, never as HTML.
 - No workspace view is built before the API contract it uses is approved (`docs/api/README.md`).
 - Keep the interface focused: no dashboards or administration screens.
-- There is no sending capability anywhere: an approved draft is only marked ready to send.
+- There is no sending capability anywhere (no send endpoint, field, status or button). An approved draft is approved inside SupportPilot, nothing more.
 
 Do not create layers or modules without a real responsibility.
 
@@ -190,7 +192,7 @@ Testing expectations:
 - Test escalation decisions.
 - Add evaluation cases for AI behavior.
 
-Frontend features need component tests, and the main agent journey needs frontend-to-backend end-to-end tests by Milestone 5 (tools per D15).
+Frontend features need component tests (Vitest with `@nuxt/test-utils`), and the main agent journey needs frontend-to-backend end-to-end tests (Playwright) by Milestone 5.
 
 Never make automated tests dependent on real OpenAI API calls unless explicitly writing an opt-in evaluation or integration test.
 

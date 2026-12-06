@@ -18,8 +18,8 @@ Status: proposed, except where marked DECIDED. Covers the MVP: the FastAPI backe
 | T10 | **Unsafe rendering** of customer or LLM text in the workspace | Cross-site scripting: a ticket containing a script runs in the agent's browser | API returns plain text; the workspace renders it with Vue text interpolation, which escapes it; `v-html` (or any HTML rendering) of customer, LLM or policy text is not allowed | A component test rendering a ticket that contains HTML and script tags; code review |
 | T11 | **Malformed LLM output** accepted as valid | Wrong labels, crashes | Structured outputs + Pydantic validation + cross-field checks; one corrective retry; then explicit error | Unit tests with fake malformed responses |
 | T12 | **Vulnerable or tampered dependencies** | Supply-chain compromise | Few dependencies; `uv.lock` and the frontend lockfile committed; dependency audit for both in CI (Milestone 7) | CI |
-| T14 | **Approval rules bypassed through the frontend** | A draft marked ready to send without a valid approval | Approval validation lives in the backend only; the workspace's checks are convenience, never the enforcement point ([draft lifecycle](architecture/draft-lifecycle.md)) | Backend tests calling the decision endpoint directly with invalid requests |
-| T13 | **Exposing the backend to the browser** | Backend key in client code; open CORS | Proposed: the browser talks only to Nuxt server routes, which proxy to the backend (D12) | Review when D12 is decided |
+| T14 | **Approval rules bypassed through the frontend** | A draft recorded as approved without a valid approval | Approval validation lives in the backend only; the workspace's checks are convenience, never the enforcement point ([draft lifecycle](architecture/draft-lifecycle.md)) | Backend tests calling the decision endpoint directly with invalid requests |
+| T13 | **Exposing the backend to the browser** | Backend key in client code; open CORS | DECIDED (D12): the browser talks only to Nuxt server routes, which proxy to the backend; the backend URL and key are server-only runtime configuration ([frontend integration](api/README.md#frontend-integration)) | Review of the proxy route; a check that no backend secret appears in the client bundle |
 
 ## Prompt injection
 
@@ -50,8 +50,8 @@ Residual risk: a crafted ticket can still bias the summary or the AI's priority 
 
 - `POST /api/v1/tickets/analyze` is **advisory only**. It returns `advisory: true`, performs no action and sends nothing.
 - SupportPilot has **no capability** to send customer messages, issue refunds, cancel or change bookings. This is enforced by the code having no such functions, not by prompt instructions ([ADR 0002](adr/0002-human-in-the-loop-assist.md)).
-- From Milestone 4, a draft is "ready to send" only with an agent's approval of a specific version. Rejected and undecided drafts can't be marked ready to send. An automated test asserts this.
-- The workspace has **no send action**, and the API has no send endpoint. Approving marks a draft ready to send; sending happens outside SupportPilot.
+- From Milestone 4, a draft reaches `approved` only through an agent's approval of a specific version. An automated test asserts this.
+- **Approved means approved inside SupportPilot.** There is no sending capability: no send action in the workspace, no send endpoint, field or status in the API.
 - Approving a version that has fact-check flags requires explicitly acknowledging each flag; the backend refuses the approval otherwise ([draft lifecycle](architecture/draft-lifecycle.md), proposed as D18).
 - **DECIDED ([ADR 0009](adr/0009-approval-state-before-persistence.md)):** until Milestone 6, draft versions and decisions are held in memory behind a storage interface. It is demo-only and lost on restart. From Milestone 6 the audit trail (who, when, which version, approved or rejected) is persisted in PostgreSQL. Who the approver is without authentication is open (D16).
 
@@ -60,5 +60,5 @@ Residual risk: a crafted ticket can still bias the summary or the AI's priority 
 **DECIDED (D7):**
 
 - **Local use:** no authentication. The service is meant to run on the developer's machine.
-- **Before any public deployment:** an API key required on every request, per-key rate limiting, and a hard monthly spend limit on the OpenAI account. A public deployment without all three is not allowed. The key must stay server-side; how the workspace reaches the backend without exposing it is D12.
+- **Before any public deployment:** an API key required on every request, per-key rate limiting, and a hard monthly spend limit on the OpenAI account. A public deployment without all three is not allowed. The key stays server-side: the browser reaches the backend only through the Nuxt server proxy (D12).
 - **Keyless demo:** the replay provider ([ADR 0008](adr/0008-replay-llm-provider.md)) lets anyone run the demo locally without an OpenAI key. It doesn't exempt a public deployment from the rules above; whether a replay-only public demo needs lighter controls would be a new decision.
