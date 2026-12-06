@@ -1,2 +1,42 @@
-# AI-customer-support-copilot
-AI customer support copilot
+# SupportPilot
+
+An AI copilot for customer support agents at **ParkFly**, a fictional airport parking marketplace.
+
+SupportPilot reads an incoming ticket, classifies it, detects priority and sentiment, looks up verified booking, payment and refund information, retrieves the relevant policies, recommends a next action and drafts a reply with citations. A human agent approves, edits or rejects every reply. SupportPilot never sends messages, issues refunds or cancels bookings on its own.
+
+> **All data is synthetic.** ParkFly, its customers, bookings, policies and systems are fictional. This is an independent portfolio project, not affiliated with any real company. See [Data and privacy boundaries](docs/product/data-and-privacy.md).
+
+## Status
+
+**Milestone 0: product discovery and requirements.** There is no application code yet. See the [roadmap](docs/roadmap.md).
+
+## Design principles
+
+- Business facts come only from deterministic lookups; the LLM is never the source of a booking, payment or refund fact.
+- Unknown information stays explicitly unknown.
+- Customer messages and retrieved documents are untrusted input.
+- A human approves every reply.
+- Results are measured, not claimed. Targets are hypotheses until the [evaluation](docs/evaluation.md) shows otherwise.
+
+## Planned stack
+
+Python 3.12+, FastAPI, Pydantic, the OpenAI Python SDK, Pytest, Ruff, uv and Docker. PostgreSQL is added when persistence is needed. See [ADR 0005](docs/adr/0005-tech-stack.md).
+
+## Documentation
+
+| Document | What it covers |
+|---|---|
+| [Product brief](docs/product/brief.md) | Problem, users, workflows, success metrics |
+| [MVP scope](docs/product/mvp-scope.md) | User stories, functional and non-functional requirements |
+| [Ticket taxonomy](docs/product/ticket-taxonomy.md) | Categories, intents, sentiment, priority, escalation rules, next actions |
+| [Data and privacy](docs/product/data-and-privacy.md) | Synthetic-data rules |
+| [Analyze API contract](docs/api/tickets-analyze.md) | `POST /api/v1/tickets/analyze` with examples |
+| [Architecture overview](docs/architecture/overview.md) | Context, module layout, request flow |
+| [Grounding](docs/architecture/grounding.md) | How verified facts, policies and the LLM interact |
+| [Security](docs/security.md) | Threats, prompt injection, validation, human approval |
+| [Architecture decisions](docs/adr/) | Why the system looks the way it does |
+| [Open decisions](docs/open-decisions.md) | What still needs deciding, with recommendations |
+| [Evaluation strategy](docs/evaluation.md) | Synthetic dataset, metrics and how each is calculated |
+| [Glossary](docs/glossary.md) | Terms used across docs and code |
+| [Roadmap](docs/roadmap.md) | Milestones 0–7 with exit criteria |
+| [Contributing](CONTRIBUTING.md) | Branches, commits and pull requests |

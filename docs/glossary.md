@@ -1,0 +1,57 @@
+# Glossary
+
+Each term has one meaning across the docs and the code.
+
+## Business (ParkFly)
+
+- **ParkFly:** the fictional airport parking marketplace SupportPilot serves.
+- **Car park operator:** a company running a car park listed on ParkFly, often with a shuttle to the airport.
+- **Booking:** a traveller's reservation of a parking space for a period, identified by a booking reference.
+- **Booking reference:** the booking's ID, prefixed `PF-` in synthetic data.
+- **Payment:** the charge for a booking. Modelled only as status, amount and a fake transaction ID; no card data.
+- **Refund:** money returned on a booking, with a status (for example requested, approved, paid, rejected).
+- **Policy:** a fictional ParkFly rule document (for example cancellation, refunds, damage).
+
+## Support workflow
+
+- **Ticket:** one customer message submitted to SupportPilot for handling.
+- **Agent:** the human support agent handling a ticket and accountable for every reply.
+- **Analysis:** the response of `POST /api/v1/tickets/analyze`: interpretation, verified facts, policy passages, decision, warnings and meta.
+- **Interpretation:** the AI-generated part of an analysis (summary, labels, priority suggestion, entities). Never treated as fact.
+- **Decision:** the deterministic part of an analysis: final priority, rules fired and next action.
+- **Category:** the type of issue, from the [ticket taxonomy](product/ticket-taxonomy.md).
+- **Subcategory:** the specific issue within a category; always belongs to its category.
+- **Intent:** what the customer wants done (for example `get_refund`, `get_status`), separate from what the ticket is about.
+- **Priority:** `urgent`, `high`, `normal` or `low`. The **final priority** is the highest of the AI's suggestion and every escalation rule that fired.
+- **Sentiment:** the customer's tone as detected from the ticket.
+- **Entity:** a structured detail extracted from the ticket text (booking reference, dates, car park, amounts).
+- **Escalation rule:** deterministic code that can raise a ticket's priority, never lower it, and records why.
+- **Next action:** a step the agent should take, chosen from a fixed list. Suggested only; SupportPilot never carries it out.
+- **Draft:** a reply SupportPilot proposes for a ticket. Never sent by SupportPilot.
+- **Draft decision:** the agent's verdict on a draft: approve, edit then approve, or reject.
+- **Ready to send:** a draft with an approval decision. Sending happens outside SupportPilot.
+
+## Grounding and trust
+
+- **Lookup:** a deterministic call to the mocked booking, payment or refund service.
+- **Verified fact:** a business value returned by a lookup. The only acceptable source of booking, payment or refund information.
+- **Fact status:** `verified`, `not_found`, `not_looked_up` or `unavailable`.
+- **Unknown:** a business fact without status `verified`. Shown explicitly, never guessed.
+- **Customer claim:** something the customer states (for example "I was charged twice"). Reported in the interpretation as a claim, never adopted as a fact.
+- **Warning:** a flag in an analysis telling the agent what to double-check; it never changes labels or facts.
+- **Retrieval:** finding the policy passages relevant to a ticket.
+- **Passage:** a section of a policy document returned by retrieval, with its document ID.
+- **Citation:** a reference in a draft to the verified fact or passage it relies on.
+- **Fact check:** code that compares business facts in a draft against lookup results.
+- **Untrusted input:** content whose instructions are never followed: ticket text and retrieved passages.
+
+## AI and evaluation
+
+- **Provider interface:** the boundary through which all LLM calls go, so the provider can be replaced.
+- **Prompt version:** an identifier for a stored prompt, recorded with every LLM call and evaluation result.
+- **Adapter:** code translating between SupportPilot's ticket model and an external system such as a helpdesk.
+- **Development set:** evaluation data used while tuning prompts.
+- **Test set (held-out):** evaluation data used only for reported numbers.
+- **Groundedness:** the share of a draft's claims supported by verified facts or cited passages.
+- **Unsupported business fact:** a business fact in a draft that doesn't match any lookup result.
+- **Baseline:** the reference result a metric is compared against (a simple classifier, or handling a ticket without SupportPilot).
