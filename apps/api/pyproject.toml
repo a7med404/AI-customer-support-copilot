@@ -1,0 +1,34 @@
+[project]
+name = "supportpilot"
+version = "0.1.0"
+description = "SupportPilot backend: FastAPI service for the AI customer support copilot."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "email-validator>=2.4.0",
+    "fastapi>=0.165.2",
+    "uvicorn>=0.55.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.10.10,<0.11.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, isort, pyupgrade, bugbear, simplify
+select = ["E", "W", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers"]
