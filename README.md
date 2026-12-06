@@ -24,6 +24,7 @@ It's a full-stack product: agents work in a Nuxt.js agent workspace backed by a 
 
 - **Backend:** Python 3.12+, FastAPI, Pydantic, the OpenAI Python SDK behind a provider interface, Pytest, Ruff, uv. PostgreSQL is added when persistence is needed. See [ADR 0005](docs/adr/0005-tech-stack.md).
 - **Agent workspace:** Nuxt.js, TypeScript, Tailwind CSS; Nuxt UI proposed. No React. See [ADR 0010](docs/adr/0010-nuxt-agent-workspace.md).
+- **Repository:** a monorepo with `apps/api/` (FastAPI), `apps/web/` (Nuxt), `data/`, `docs/` and `scripts/`.
 - **Running it:** Docker for the full demo.
 
 ## Documentation
@@ -43,6 +44,7 @@ It's a full-stack product: agents work in a Nuxt.js agent workspace backed by a 
 | [Decisions register](docs/open-decisions.md) | Every decision marked DECIDED or OPEN, with recommendations |
 | [Evaluation strategy](docs/evaluation.md) | Synthetic dataset, metrics and how each is calculated |
 | [Glossary](docs/glossary.md) | Terms used across docs and code |
-| [Roadmap](docs/roadmap.md) | Milestones 0–8 with backend and workspace exit criteria |
+| [Draft lifecycle](docs/architecture/draft-lifecycle.md) | Draft states, versions, approval and rejection |
+| [Roadmap](docs/roadmap.md) | Milestones 0–7 with backend and workspace exit criteria |
 | [Review package](docs/project-review-package.md) | Self-contained summary for independent review |
 | [Contributing](CONTRIBUTING.md) | Branches, commits and pull requests |

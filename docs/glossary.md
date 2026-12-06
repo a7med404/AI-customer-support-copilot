@@ -31,9 +31,10 @@ Each term has one meaning across the docs and the code.
 - **Blocking subcategory:** a subcategory where the customer is typically stuck right now (for example `shuttle_not_arrived`); used by escalation rules R1 and R7.
 - **Escalation rule:** deterministic code that can raise a ticket's priority, never lower it, and records why.
 - **Next action:** a step the agent should take, chosen by the deterministic decision table from a fixed list. Suggested only; SupportPilot never carries it out.
-- **Draft:** a reply SupportPilot proposes for a ticket. Never sent by SupportPilot.
-- **Draft decision:** the agent's verdict on a draft: approve, edit then approve, or reject.
-- **Ready to send:** a draft with an approval decision. Sending happens outside SupportPilot.
+- **Draft:** a reply SupportPilot proposes for a ticket, with states `generated`, `edited`, `approved` or `rejected` ([draft lifecycle](architecture/draft-lifecycle.md)). Never sent by SupportPilot.
+- **Draft version:** one immutable text of a draft. Version 1 is the generated text; each saved agent edit adds a version.
+- **Draft decision:** the agent's final verdict: approve a named version (acknowledging any fact-check flags) or reject with a reason. Terminal.
+- **Ready to send:** a draft whose status is `approved`. Sending happens outside SupportPilot.
 
 ## Grounding and trust
 

@@ -93,4 +93,4 @@ The Nuxt workspace ([ADR 0010](../adr/0010-nuxt-agent-workspace.md)) presents ea
 
 ## Drafts (Milestone 4, for context)
 
-The draft call is the only LLM call that sees business data. It receives the verified facts and retrieved passages for this ticket only. After generation, a fact check compares every amount, date, status and reference in the draft against `verified_facts` and flags mismatches. Unknown facts must appear as a question to the customer or an explicit "we're checking", never as a value.
+The draft call is the only LLM call that sees business data. It receives the verified facts and retrieved passages for this ticket only. After generation, a fact check compares every amount, date, status and reference in the draft against `verified_facts` and flags mismatches. Unknown facts must appear as a question to the customer or an explicit "we're checking", never as a value. The fact check runs again on every agent edit; versions, approval and rejection are described in the [draft lifecycle](draft-lifecycle.md).

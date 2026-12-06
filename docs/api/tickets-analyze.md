@@ -256,4 +256,4 @@ The contract above is the MVP target. Sections are filled in as milestones land;
 | Request validation, `analysis_id`, `meta` (without LLM fields) | 1 |
 | `interpretation`, LLM fields in `meta` | 2 |
 | `verified_facts`, `policies`, `decision.priority`, `warnings` | 3 |
-| `decision.next_action` | 4 (deterministic decision table, [ADR 0007](../adr/0007-single-llm-call-deterministic-decisions.md)) |
+| `decision.next_action` | 3 (deterministic decision table, [ADR 0007](../adr/0007-single-llm-call-deterministic-decisions.md)) |

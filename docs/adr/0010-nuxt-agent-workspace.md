@@ -17,6 +17,9 @@ SupportPilot's users are support agents. Earlier documents treated Swagger as th
 - Swagger (FastAPI's OpenAPI UI) remains, as a developer tool, not the end-user interface.
 - The agent workspace eventually includes: ticket inbox and list; ticket details and the customer's message; AI summary, classification, sentiment and priority; verified booking and payment information; relevant policies; recommended next action; a suggested response with editing, approval and rejection.
 - No frontend feature is built before the API contract it uses is defined and approved.
+- Keep the interface focused: no dashboards, complex administration or functionality beyond the agent workspace.
+- **A monorepo with independent applications:** `apps/api/` (FastAPI backend) and `apps/web/` (Nuxt workspace), plus shared `data/`, `docs/` and `scripts/` at the root (D17; layout in the [architecture overview](../architecture/overview.md#repository-layout)).
+- **Ownership:** the backend owns business rules, AI orchestration, verified facts and approval validation. The frontend owns presentation, user interactions and API communication. Business rules are not duplicated in TypeScript.
 
 **Follows from accepted decisions:**
 
@@ -30,7 +33,6 @@ SupportPilot's users are support agents. Earlier documents treated Swagger as th
 - **Nuxt UI** as the component library (D13).
 - How the frontend talks to the backend: through Nuxt server routes acting as a proxy, with TypeScript types generated from FastAPI's OpenAPI schema (D12).
 - Frontend tooling: package manager, unit/component and end-to-end test tools, accessibility target (D15).
-- Repository layout with separate `backend/` and `frontend/` folders (D17).
 
 ## Alternatives
 

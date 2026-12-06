@@ -1,6 +1,6 @@
 # Architecture overview
 
-Status: the shape is DECIDED through ADRs 0003–0005 and 0007–0010: a Nuxt.js + TypeScript agent workspace in front of one FastAPI backend process with layered modules, a fixed analysis pipeline, in-process mocks, a replay provider and in-memory approval state. The repository layout, module names, ticket storage before persistence (D11) and the frontend–backend integration (D12) are PROPOSED or OPEN. Nothing is implemented. How facts, policies and the LLM interact is in [Grounding](grounding.md); risks are in [Security](../security.md).
+Status: the shape is DECIDED through ADRs 0003–0005 and 0007–0010: a monorepo with a Nuxt.js + TypeScript agent workspace (`apps/web`) and one FastAPI backend process (`apps/api`) with layered modules, a fixed analysis pipeline, in-process mocks, a replay provider and in-memory approval state. Module and file names are PROPOSED; ticket storage before persistence (D11), the frontend–backend integration (D12) and the draft lifecycle (D18) are OPEN. Nothing is implemented. How facts, policies and the LLM interact is in [Grounding](grounding.md); risks are in [Security](../security.md).
 
 ## System context
 
@@ -17,7 +17,7 @@ flowchart LR
         policies[Policy retriever]
     end
     llm[(OpenAI API)]
-    data[(Synthetic data, ParkFly policies,<br/>recordings: backend data folder)]
+    data[(Synthetic data, ParkFly policies,<br/>recordings: data folder)]
     helpdesk[Helpdesk adapter<br/>future, not in MVP]
 
     agent --> ui --> server --> api
@@ -27,53 +27,57 @@ flowchart LR
     helpdesk -. future .-> api
 ```
 
-- **Two applications, one repository:** the Nuxt workspace and the FastAPI backend. This is a frontend and its API, not microservices ([ADR 0010](../adr/0010-nuxt-agent-workspace.md)). The backend stays one process: no database until Milestone 7, no queue, no separate services.
-- **The workspace displays; the backend decides.** Priority, escalation, next action and all business rules are computed only in the backend.
+- **Two independent applications, one repository:** `apps/web` (Nuxt workspace) and `apps/api` (FastAPI backend). This is a frontend and its API, not microservices ([ADR 0010](../adr/0010-nuxt-agent-workspace.md)). The backend stays one process: no database until Milestone 6, no queue, no separate services.
+- **Ownership (DECIDED):** the backend owns business rules, AI orchestration, verified facts and approval validation. The frontend owns presentation, user interactions and API communication. Business rules are never duplicated in TypeScript.
 - **Swagger** is a developer tool. Agents use the workspace.
 - The only external call is to OpenAI, and it only receives synthetic ticket text ([data and privacy](../product/data-and-privacy.md)).
 - Mock business services run **in-process** behind interfaces ([ADR 0005](../adr/0005-tech-stack.md)). Policies are documents searched in memory; there is no policy API.
 - Without an OpenAI key, the replay provider serves recorded responses for known tickets ([ADR 0008](../adr/0008-replay-llm-provider.md)), which also lets the workspace be developed without a key.
 - Nothing leaves the system towards customers ([ADR 0002](../adr/0002-human-in-the-loop-assist.md)).
 
-## Repository layout — PROPOSED (D17)
+## Repository layout
+
+The top level (`apps/api/`, `apps/web/`, `data/`, `docs/`, `scripts/`) is the owner's structure (D17, DECIDED). Folders inside each application are PROPOSED.
 
 ```
 .
-├── backend/                     # FastAPI service (uv project)
-│   ├── pyproject.toml
-│   ├── src/supportpilot/
-│   │   ├── main.py              # app factory, wires dependencies
-│   │   ├── config.py            # settings from environment, incl. rule thresholds (D9)
-│   │   ├── api/v1/              # routes and HTTP schemas
-│   │   ├── application/         # use cases: analyze_ticket, later drafts and approvals
-│   │   ├── domain/              # taxonomy, models, escalation rules, next-action table, ports
-│   │   ├── ai/                  # openai_provider, replay_provider, prompts/, schemas, telemetry
-│   │   ├── integrations/        # mock business services, policy search, in-memory stores
-│   │   └── evaluation/          # keyword baseline, evaluation runner
-│   ├── data/
-│   │   ├── business/            # synthetic bookings, payments, refunds
-│   │   ├── policies/            # ParkFly policy documents with category tags
-│   │   ├── recordings/          # replay provider recordings
-│   │   └── evaluation/          # development, held-out and adversarial sets (JSONL)
-│   └── tests/
-│       ├── unit/                # domain rules, validation, decision table
-│       ├── integration/         # API endpoints with fake or replay provider
-│       └── evaluation/          # opt-in runs against the real LLM
-├── frontend/                    # Nuxt.js + TypeScript agent workspace
-│   ├── nuxt.config.ts
-│   ├── app.vue
-│   ├── pages/                   # inbox (index), tickets/[id]
-│   ├── components/              # ticket list, analysis panel, facts panel, policies, next action, draft editor
-│   ├── composables/             # API access (useTickets, useAnalysis, ...)
-│   ├── server/api/              # proxy routes to the backend (D12)
-│   ├── types/                   # API types generated from the backend's OpenAPI schema (D12)
-│   └── tests/                   # component tests and end-to-end tests (tools: D15)
+├── apps/
+│   ├── api/                     # FastAPI backend (uv project)
+│   │   ├── pyproject.toml
+│   │   ├── src/supportpilot/
+│   │   │   ├── main.py          # app factory, wires dependencies
+│   │   │   ├── config.py        # settings from environment, incl. rule thresholds (D9)
+│   │   │   ├── api/v1/          # routes and HTTP schemas
+│   │   │   ├── application/     # use cases: analyze_ticket, drafts, approvals
+│   │   │   ├── domain/          # taxonomy, models, escalation rules, next-action table, ports
+│   │   │   ├── ai/              # openai_provider, replay_provider, prompts/, schemas, telemetry
+│   │   │   ├── integrations/    # mock business services, policy search, in-memory stores
+│   │   │   └── evaluation/      # keyword baseline, evaluation runner
+│   │   └── tests/
+│   │       ├── unit/            # domain rules, validation, decision table
+│   │       ├── integration/     # API endpoints with fake or replay provider
+│   │       └── evaluation/      # opt-in runs against the real LLM
+│   └── web/                     # Nuxt.js + TypeScript agent workspace
+│       ├── nuxt.config.ts
+│       ├── app.vue
+│       ├── pages/               # index (inbox), tickets/new (submission), tickets/[id]
+│       ├── components/          # ticket list, analysis, facts, policies, next action, draft editor
+│       ├── composables/         # API access (useTickets, useAnalysis, ...)
+│       ├── server/api/          # proxy routes to the backend (D12)
+│       ├── types/               # API types generated from the backend's OpenAPI schema (D12)
+│       └── tests/               # component and end-to-end tests (tools: D15)
+├── data/                        # synthetic data, read by the backend
+│   ├── business/                # bookings, payments, refunds
+│   ├── policies/                # ParkFly policy documents with category tags
+│   ├── recordings/              # replay provider recordings
+│   └── evaluation/              # development, held-out and adversarial sets (JSONL)
+├── scripts/                     # developer scripts: seeded synthetic-data generation, recording refresh
 ├── docs/
 ├── CLAUDE.md, README.md, CONTRIBUTING.md
-└── docker-compose.yml           # Milestone 8
+└── docker-compose.yml           # Milestone 7
 ```
 
-This is a target, not a scaffold to create up front: each folder is created by the first task that needs it. The empty `data/` and `tests/` folders currently at the repository root would move into `backend/`.
+This is a target, not a scaffold to create up front: each folder is created by the first task that needs it. The existing empty root `data/` folder is already in place; the empty root `tests/` folder would move to `apps/api/tests/`.
 
 ### Backend dependency rules
 
@@ -99,6 +103,8 @@ flowchart LR
 - Each trust level has its own clearly labelled area: AI interpretation, verified facts (with unknowns shown), policies, decision. The labels come from the response's `source` fields.
 - Customer and LLM text is rendered as text (interpolation), never as HTML.
 - A view is built only after the API contract it uses is approved ([API contracts](../api/README.md)).
+- The frontend owns presentation, user interactions and API communication only. Approval validation (for example "a flagged draft needs acknowledgement") is enforced by the backend; the workspace may show the same requirement, but the backend's answer is authoritative.
+- Keep the interface focused: no dashboards or administration screens.
 
 ## Request flow: analysing a ticket
 
@@ -147,7 +153,7 @@ One LLM call per analysis ([ADR 0007](../adr/0007-single-llm-call-deterministic-
 | Mock business services | Read-only, in-process lookups over synthetic data | [ADR 0005](../adr/0005-tech-stack.md) |
 | Policy retriever | Category filter plus lexical ranking, in memory | [ADR 0005](../adr/0005-tech-stack.md) |
 | Ticket store | Holds tickets for the inbox before persistence | OPEN (D11) |
-| Draft store | Drafts and decisions, in memory until Milestone 7 | [ADR 0009](../adr/0009-approval-state-before-persistence.md) |
+| Draft store | Draft versions and decisions ([lifecycle](draft-lifecycle.md)), in memory until Milestone 6 | [ADR 0009](../adr/0009-approval-state-before-persistence.md), [ADR 0011](../adr/0011-draft-lifecycle.md) |
 | Evaluation | Keyword baseline and runner | [Evaluation strategy](../evaluation.md) |
 
 ## Failure behaviour

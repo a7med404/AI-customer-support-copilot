@@ -159,7 +159,14 @@ Keep responsibilities separated:
 - Integration layer: Mock booking, payment and refund services, and policy retrieval.
 - Evaluation layer: Dataset and AI quality measurement.
 
-The Nuxt agent workspace is a separate frontend application that consumes the backend's REST API. It displays analysis, decisions and drafts; it never computes priorities, escalation, next actions or other business rules. It renders customer and LLM text as text, never as HTML. No workspace view is built before the API contract it uses is approved (`docs/api/README.md`).
+The repository is a monorepo with two independent applications: `apps/api/` (FastAPI backend) and `apps/web/` (Nuxt agent workspace), plus `data/` (synthetic data), `docs/` and `scripts/` at the root.
+
+- The backend owns business rules, AI orchestration, verified facts and approval validation.
+- The frontend owns presentation, user interactions and API communication. It never computes priorities, escalation, next actions or other business rules, and business rules are never duplicated in TypeScript.
+- The workspace renders customer and LLM text as text, never as HTML.
+- No workspace view is built before the API contract it uses is approved (`docs/api/README.md`).
+- Keep the interface focused: no dashboards or administration screens.
+- There is no sending capability anywhere: an approved draft is only marked ready to send.
 
 Do not create layers or modules without a real responsibility.
 
@@ -183,7 +190,7 @@ Testing expectations:
 - Test escalation decisions.
 - Add evaluation cases for AI behavior.
 
-Frontend features need component tests, and the main agent journey needs end-to-end tests by Milestone 8 (tools per D15).
+Frontend features need component tests, and the main agent journey needs frontend-to-backend end-to-end tests by Milestone 5 (tools per D15).
 
 Never make automated tests dependent on real OpenAI API calls unless explicitly writing an opt-in evaluation or integration test.
 
@@ -280,23 +287,21 @@ A task is complete only when:
 
 Milestone 0: Product discovery and requirements.
 
-Milestone 1: Foundation (FastAPI and Nuxt projects, layout, API integration).
+Milestone 1: Foundation (FastAPI and Nuxt foundations, initial layout, ticket submission page, API connection and basic response display).
 
-Milestone 2: Ticket analysis (LLM interpretation; inbox and analysis views).
+Milestone 2: LLM ticket analysis (classification, summary, sentiment and priority, displayed in the workspace).
 
-Milestone 3: Business context (verified facts, policies, escalation rules; their views).
+Milestone 3: Business context and policy retrieval (verified facts and policies, displayed in the workspace).
 
-Milestone 4: Copilot: recommendations and response drafts.
+Milestone 4: Response generation and human approval (drafts, editing, approval and rejection).
 
-Milestone 5: Human approval.
+Milestone 5: AI evaluation and reliability (full evaluation; frontend and backend end-to-end testing).
 
-Milestone 6: AI evaluation and reliability.
+Milestone 6: Persistence and observability.
 
-Milestone 7: Persistence and observability.
+Milestone 7: Deployment, accessibility, UX polish and portfolio presentation.
 
-Milestone 8: Finalization (accessibility, end-to-end testing, polish, deployment).
-
-Each capability milestone delivers the backend API and the workspace view that uses it.
+Each capability milestone delivers the backend capability and the workspace view that uses it.
 
 Do not assume future milestones have been completed.
 
@@ -311,6 +316,7 @@ Project documentation (read the relevant parts before planning a task):
 - `docs/api/README.md`: index of API contracts and their status; `docs/api/tickets-analyze.md`: the analyze endpoint contract.
 - `docs/architecture/overview.md`: system context, repository layout, backend and frontend rules, request flow.
 - `docs/architecture/grounding.md`: how verified facts, policies and LLM output interact; conflict handling.
+- `docs/architecture/draft-lifecycle.md`: draft states, versions and approval decisions.
 - `docs/security.md`: threats, prompt injection defences, validation, human approval.
 - `docs/adr/`: architecture decisions. Add a new ADR for any significant decision; don't rewrite accepted ones.
 - `docs/open-decisions.md`: decisions register, marking each decision DECIDED or OPEN; don't build on an OPEN one without asking.

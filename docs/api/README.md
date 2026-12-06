@@ -5,10 +5,10 @@ All endpoints live under `/api/v1` on the FastAPI backend. The Nuxt agent worksp
 | Endpoint | Purpose | Contract | Milestone |
 |---|---|---|---|
 | `GET /api/v1/health` | Liveness check; lets the workspace confirm the backend is reachable | PROPOSED, below | 1 |
-| `POST /api/v1/tickets/analyze` | Stateless analysis of one ticket | PROPOSED: [tickets-analyze.md](tickets-analyze.md) | 1 (validation) → 2 → 3 → 4 (next action) |
+| `POST /api/v1/tickets/analyze` | Stateless analysis of one ticket; used by the Milestone 1 ticket submission page | PROPOSED: [tickets-analyze.md](tickets-analyze.md) | 1 (validation) → 2 → 3 |
 | Ticket inbox endpoints (create, list, get, analyse a stored ticket) | Feed the inbox and ticket view | NOT WRITTEN; depends on D11 and D14 | 2 |
-| Draft endpoints (generate, edit) | Suggested response | NOT WRITTEN | 4 |
-| Draft decision endpoint (approve, reject) | Human approval | NOT WRITTEN; depends on D16 | 5 |
+| Draft endpoints (generate, edit, get) | Suggested response | NOT WRITTEN; outline below; depends on D18 | 4 |
+| Draft decision endpoint (approve, reject) | Human approval | NOT WRITTEN; outline below; depends on D16, D18 | 4 |
 
 ## `GET /api/v1/health` — PROPOSED
 
@@ -32,3 +32,14 @@ The inbox needs tickets that persist between requests, which the stateless analy
 - `POST /api/v1/tickets/{id}/analysis`: analyse a stored ticket using the same `analyze_ticket` use case as the stateless endpoint, so there's one implementation of the pipeline.
 
 The contract must be written and approved at the start of Milestone 2, before the inbox is built.
+
+## Draft endpoints — outline only
+
+Follows the [draft lifecycle](../architecture/draft-lifecycle.md) (D18). To be written as a contract at the start of Milestone 4:
+
+- `POST /api/v1/tickets/{id}/drafts`: generate a draft (version 1) from the ticket's latest analysis.
+- `GET /api/v1/drafts/{draft_id}`: the draft with all versions and the decision, if any.
+- `POST /api/v1/drafts/{draft_id}/versions`: save an agent edit as a new version; the backend re-runs the fact check. Refused after a decision.
+- `POST /api/v1/drafts/{draft_id}/decision`: approve a named version (with acknowledged flags if it has any) or reject with a reason. Refused if the draft already has a decision.
+
+There is no send endpoint.

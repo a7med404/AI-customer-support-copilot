@@ -195,4 +195,33 @@ Rows 4–6 handle every blocking subcategory explicitly, one row per booking sta
 | "Can I change my dates?" No reference | `change_dates`, booking `not_looked_up` | 1–7 no; **8 matches** | `request_booking_reference` |
 | "Chargeback if I don't get my refund!" | `refund_request`, R6 fired | 1 no; **2 matches** | `escalate_to_team_lead`. Priority: R6 → `high` |
 
+### Relationship to the owner's rule
+
+The owner's rule "blocking `arrival_access` or `vehicle_return` issue + unverified booking → `request_booking_reference`, before generic operator contact" is implemented by row 4, which comes before every row that returns `contact_car_park_operator` (rows 6 and 7). One refinement is part of D1 and awaits approval: when the booking can't be verified because **the booking service is down** (`unavailable`), row 5 recommends `check_booking_manually` instead, because the customer may already have given a correct reference. If the owner prefers the literal rule, row 5 is removed and row 4 covers all non-verified statuses.
+
+### Decision-table test cases
+
+Each case becomes a unit test of the decision table (Milestone 3). Expected rows assume first-match-wins.
+
+| ID | Subcategory | Booking status | Rules fired | Expected row | Expected action |
+|---|---|---|---|---|---|
+| NA-01 | `entry_refused` | `not_found` | R7 | 4 | `request_booking_reference` |
+| NA-02 | `shuttle_not_arrived` | `not_looked_up` | R7 | 4 | `request_booking_reference` |
+| NA-03 | `vehicle_not_ready` | `not_found` | R7 | 4 | `request_booking_reference` |
+| NA-04 | `entry_refused` | `unavailable` | R7 | 5 | `check_booking_manually` |
+| NA-05 | `entry_refused` | `verified` | R1 | 6 | `contact_car_park_operator` |
+| NA-06 | `keys_issue` | `verified` | R1 | 6 | `contact_car_park_operator` |
+| NA-07 | `cannot_find_car_park` | `verified` (booking days away) | none | 6 | `contact_car_park_operator` |
+| NA-08 | `lost_property` | any | none | 7 | `contact_car_park_operator` |
+| NA-09 | `vehicle_theft` | any | R2 | 3 | `forward_to_claims` |
+| NA-10 | `double_charge` | `verified`, two charges | R4 | 10 | `forward_to_finance` |
+| NA-11 | `double_charge` | `not_looked_up` | none | 8 | `request_booking_reference` |
+| NA-12 | `change_dates` | `not_found` | none | 8 | `request_booking_reference` |
+| NA-13 | `refund_status` | `unavailable` | none | 9 | `check_booking_manually` |
+| NA-14 | `extra_charge_on_return` | `verified` | none | 10 | `forward_to_finance` |
+| NA-15 | `refund_request` | `verified` | R6 | 2 | `escalate_to_team_lead` |
+| NA-16 | `general_question` | `not_looked_up` | none | 12 | `reply_with_information` |
+
+NA-01 to NA-03 and NA-05 to NA-06 are the unverified/verified pairs for blocked customers: an unverified booking never reaches operator contact.
+
 Ticket history isn't stored in the MVP, so repeat contact can't trigger an escalation yet.

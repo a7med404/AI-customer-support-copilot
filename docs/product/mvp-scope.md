@@ -1,6 +1,6 @@
 # MVP scope
 
-Status: proposed. Workflows W1–W3 are defined in the [product brief](brief.md); labels in the [ticket taxonomy](ticket-taxonomy.md). SupportPilot is a full-stack product: a FastAPI backend and a Nuxt.js + TypeScript agent workspace ([ADR 0010](../adr/0010-nuxt-agent-workspace.md)).
+Status: scope DECIDED by the owner (full-stack, focused agent workspace); stories and requirements PROPOSED. Workflows W1–W3 are defined in the [product brief](brief.md); labels in the [ticket taxonomy](ticket-taxonomy.md). SupportPilot is a full-stack product: a FastAPI backend (`apps/api`) and a Nuxt.js + TypeScript agent workspace (`apps/web`) ([ADR 0010](../adr/0010-nuxt-agent-workspace.md)).
 
 ## User stories
 
@@ -16,17 +16,18 @@ Status: proposed. Workflows W1–W3 are defined in the [product brief](brief.md)
 | S8 | As an agent, I want the relevant ParkFly policies retrieved with their source, so that I answer according to policy. | Must | W1 | 3 |
 | S9 | As an agent, I want a final priority with the AI suggestion and every escalation rule that fired, so that urgent tickets are handled first and I trust the flag. | Must | W3 | 3 |
 | S10 | As an agent, I want warnings when something needs checking (booking belongs to another email, conflicting references, a service failed), so that I don't act on a wrong assumption. | Must | W1 | 3 |
-| S11 | As an agent, I want a recommended next action that I carry out myself, so that I know what to do without working it out. | Must | W1 | 4 |
+| S11 | As an agent, I want a recommended next action that I carry out myself, so that I know what to do without working it out. | Must | W1 | 3 |
 | S12 | As an agent, I want a draft reply that cites the facts and policies it relies on, and I want to edit it, so that I can check and adjust it quickly. | Must | W2 | 4 |
-| S13 | As an agent, I want to approve or reject a draft, with nothing ready to send without my approval, so that I stay in control. | Must | W2 | 5 |
+| S13 | As an agent, I want to approve or reject a draft, with nothing ready to send without my approval, so that I stay in control. | Must | W2 | 4 |
 | S14 | As a developer, I want the API documented in Swagger, so that I can explore and test it during development. | Must | All | 1 |
 | S15 | As a developer, I want model, latency, tokens and cost recorded for every AI call, so that AI behaviour and spend are observable. | Must | All | 2 |
-| S16 | As a team lead, I want every draft decision recorded durably, so that quality can be reviewed. | Should | W2 | 7 |
+| S16 | As a team lead, I want every draft decision recorded durably, so that quality can be reviewed. | Should | W2 | 6 |
 | S17 | As an agent, I want to regenerate a draft with an instruction (for example "shorter"), so that I edit less. | Could | W2 | Later |
-| S18 | As an agent, I want an inbox listing my tickets with their status and priority, so that I know what to work on next. | Must | W1, W3 | 2 |
+| S18 | As an agent, I want an inbox listing tickets with their status and priority, so that I know what to work on next. | Must | W1, W3 | 2 |
 | S19 | As an agent, I want a ticket view showing the customer's message next to SupportPilot's analysis, so that I can check the analysis against what the customer wrote. | Must | W1 | 2 |
 | S20 | As an agent, I want the workspace to make clear which information is AI-generated, which is verified, and which is unknown, so that I don't over-trust the AI. | Must | W1, W2 | 2–3 |
-| S21 | As an agent, I want the workspace to be usable with a keyboard and a screen reader, so that everyone on the team can use it. | Must | All | 8 |
+| S21 | As an agent, I want the workspace to be usable with a keyboard and a screen reader, so that everyone on the team can use it. | Must | All | 7 |
+| S22 | As an agent (or tester), I want to submit a ticket from a form in the workspace and see the response, so that tickets can be entered without other tools. | Must | W1 | 1 |
 
 ## Functional requirements for `POST /api/v1/tickets/analyze`
 
@@ -34,7 +35,7 @@ The full contract, with examples, is in [`tickets-analyze.md`](../api/tickets-an
 
 | ID | Requirement | Stories |
 |---|---|---|
-| FR1 | Validate the request strictly (field formats, lengths, unknown fields rejected) and return `422` with field details on failure | S14 |
+| FR1 | Validate the request strictly (field formats, lengths, unknown fields rejected) and return `422` with field details on failure | S14, S22 |
 | FR2 | Produce `interpretation`: summary, category, subcategory, intent, sentiment, priority suggestion with reason, entities, all marked `source: llm` | S1–S4 |
 | FR3 | Reject LLM output that breaks the schema or taxonomy; null invalid entities with a warning | S1, S2 |
 | FR4 | Look up booking, payment and refund using the request's booking reference, or else the extracted one | S5 |
@@ -47,21 +48,26 @@ The full contract, with examples, is in [`tickets-analyze.md`](../api/tickets-an
 | FR11 | Return `meta` with model, prompt, taxonomy and rules versions, latency, token usage and estimated cost | S15 |
 | FR12 | Perform no action beyond returning the analysis; return `advisory: true` | S13 |
 
+Draft requirements follow the [draft lifecycle](../architecture/draft-lifecycle.md) (D18).
+
 ## Agent workspace requirements
+
+The interface stays focused on the agent's ticket work: no dashboards, administration or extra functionality.
 
 | ID | Requirement | Stories | Milestone |
 |---|---|---|---|
-| WR1 | A layout shell and backend status (including a replay-mode banner) | — | 1 |
-| WR2 | Inbox: list of tickets with status and final priority, most urgent first | S18 | 2 (AI priority), 3 (final priority) |
-| WR3 | Ticket view: the customer's message and its metadata | S19 | 2 |
-| WR4 | Interpretation panel labelled as AI-generated: summary, labels, sentiment, AI priority suggestion with reason, entities | S1–S4, S20 | 2 |
-| WR5 | Verified facts panel labelled as verified, with every unknown fact and its reason visible | S5–S7, S20 | 3 |
-| WR6 | Policies panel with document and passage references; final priority with fired rules; warnings shown prominently | S8–S10 | 3 |
-| WR7 | Next action with its reason; draft with citations and fact-check flags; editable text | S11, S12 | 4 |
-| WR8 | Approve (as is or edited) and reject, each with confirmation; acknowledging fact-check flags before approval; no send action | S13 | 5 |
-| WR9 | The workspace computes no business rule: everything shown comes from the API | S20 | All |
-| WR10 | Customer, LLM and policy text rendered as text, never as HTML | — | All |
-| WR11 | Loading, empty and error states for every panel | — | 2–5 |
+| WR1 | Initial layout with backend status (including a replay-mode banner) | — | 1 |
+| WR2 | Ticket submission page: a form mirroring the analyze request; field-level validation errors from the backend; basic response display | S22 | 1 |
+| WR3 | Inbox: tickets with status and priority, most urgent first | S18 | 2 (AI priority), 3 (final priority) |
+| WR4 | Ticket view: the customer's message and its metadata | S19 | 2 |
+| WR5 | Analysis panel labelled as AI-generated: summary, labels, sentiment, AI priority suggestion with reason, entities | S1–S4, S20 | 2 |
+| WR6 | Verified facts panel labelled as verified, with every unknown fact and its reason visible | S5–S7, S20 | 3 |
+| WR7 | Policies panel; final priority with fired rules; next action with reason; warnings shown prominently | S8–S11 | 3 |
+| WR8 | Draft with citations and fact-check flags; editing saved as versions | S12 | 4 |
+| WR9 | Approve (a named version) and reject (with a reason), each with confirmation; acknowledging fact-check flags before approval; no send action | S13 | 4 |
+| WR10 | The workspace computes no business rule and duplicates none in TypeScript: everything shown comes from the API; the backend validates approvals | S20 | All |
+| WR11 | Customer, LLM and policy text rendered as text, never as HTML | — | All |
+| WR12 | Loading, empty and error states for every panel | — | 1–4 |
 
 ## Non-functional requirements (proposed targets)
 
@@ -70,17 +76,17 @@ The full contract, with examples, is in [`tickets-analyze.md`](../api/tickets-an
 | NFR1 | p95 analysis latency ≤ 8 s on the evaluation set |
 | NFR2 | Exactly one LLM call per analysis |
 | NFR3 | Automated tests never call the real LLM |
-| NFR4 | Runs locally with uv and Node.js, plus an OpenAI key or the replay provider; no database before Milestone 7 |
+| NFR4 | Runs locally with uv and Node.js, plus an OpenAI key or the replay provider; no database before Milestone 6 |
 | NFR5 | Logs contain no ticket bodies, emails or secrets by default |
 | NFR6 | Business-service failures degrade the response (unknown facts) instead of failing it |
 | NFR7 | Rule thresholds, limits and retry counts are configuration with documented defaults (D9) |
-| NFR8 | The workspace meets the accessibility target in D15 (proposed WCAG 2.2 AA) |
+| NFR8 | The workspace meets the accessibility target in D15 (proposed WCAG 2.2 AA) by Milestone 7 |
 
 ## In scope
 
 - A FastAPI backend with Swagger documentation for developers.
-- A Nuxt.js + TypeScript + Tailwind CSS agent workspace, built milestone by milestone.
-- Ticket submission through the API and from synthetic datasets.
+- A focused Nuxt.js + TypeScript + Tailwind CSS agent workspace, built milestone by milestone.
+- Ticket submission through the workspace, the API and synthetic datasets.
 - In-process mock booking, payment and refund services over synthetic data.
 - Fictional ParkFly policy documents for retrieval.
 - An evaluation runner for the metrics in the [evaluation strategy](../evaluation.md).
@@ -93,8 +99,8 @@ The full contract, with examples, is in [`tickets-analyze.md`](../api/tickets-an
 - Customer contact history across tickets, so repeat contacts can't be detected.
 - Multi-message conversation threads, if D14 confirms one message per ticket.
 - Languages other than English.
-- Team lead and operations dashboards, admin tools.
-- Authentication for local use (needed before public deployment, Milestone 8).
+- Dashboards, team-lead or operations views, administration tools.
+- Authentication for local use (needed before public deployment, Milestone 7).
 - Any real customer data or real company system.
 - Multi-agent orchestration, model fine-tuning, distributed architecture.
 - React or React-based frameworks.

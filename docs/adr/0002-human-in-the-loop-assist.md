@@ -1,6 +1,6 @@
 # 0002. Assist human agents; never act autonomously
 
-- **Status:** accepted
+- **Status:** accepted; the draft lifecycle detail is refined by [ADR 0011](0011-draft-lifecycle.md) (proposed)
 - **Date:** 2026-12-06
 
 ## Context

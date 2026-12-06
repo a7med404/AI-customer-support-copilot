@@ -1,6 +1,6 @@
 # Security, validation and human approval
 
-Status: proposed, except where marked DECIDED. Covers the MVP: the FastAPI backend and the Nuxt agent workspace, run locally with synthetic data. Items marked **Milestone 8** matter once the product is deployed publicly.
+Status: proposed, except where marked DECIDED. Covers the MVP: the FastAPI backend and the Nuxt agent workspace, run locally with synthetic data. Items marked **Milestone 7** matter once the product is deployed publicly.
 
 ## Threats and mitigations
 
@@ -12,12 +12,13 @@ Status: proposed, except where marked DECIDED. Covers the MVP: the FastAPI backe
 | T4 | **Social engineering with someone else's booking reference** | Disclosure of another customer's booking | Email comparison and `booking_customer_mismatch` warning; drafts must not disclose details while it's raised | Unit tests, adversarial cases |
 | T5 | **Missed urgent ticket** | A traveller stuck at a car park waits hours | Rules that only raise priority, with time-based urgency from verified booking facts (R1); R7 guarantees at least `high` for blocking problems with unverifiable bookings, and the AI suggestion can still make them `urgent` | Urgent recall ≥ 0.95, reported separately for the unverified-booking scenario |
 | T6 | **Automation bias**: agents trust AI output too much | Unchecked errors reach customers | `advisory: true`, source labels on every section, rules and reasons shown, human approval for drafts | Draft-acceptance study notes |
-| T7 | **Secret leakage** (OpenAI key) | Cost abuse, account compromise | Environment variables only; `.env` git-ignored; `.env.example` with placeholders; key never logged or returned in errors; the key never reaches the browser (the workspace has no access to backend secrets) | Code review, secret scanning in CI (Milestone 8) |
+| T7 | **Secret leakage** (OpenAI key) | Cost abuse, account compromise | Environment variables only; `.env` git-ignored; `.env.example` with placeholders; key never logged or returned in errors; the key never reaches the browser (the workspace has no access to backend secrets) | Code review, secret scanning in CI (Milestone 7) |
 | T8 | **Sensitive data in logs** | Bad practice that would leak real PII in a real deployment | Logs carry IDs, labels, timings and token counts, not ticket bodies or emails. Debug logging of bodies is opt-in and off by default | Code review |
 | T9 | **Cost or denial-of-service abuse** of the LLM through the API | Unbounded spend | Body ≤ 5,000 chars, request timeout, bounded retries. Before any public deployment: see [Deployment access control](#deployment-access-control) | Load test before deployment |
 | T10 | **Unsafe rendering** of customer or LLM text in the workspace | Cross-site scripting: a ticket containing a script runs in the agent's browser | API returns plain text; the workspace renders it with Vue text interpolation, which escapes it; `v-html` (or any HTML rendering) of customer, LLM or policy text is not allowed | A component test rendering a ticket that contains HTML and script tags; code review |
 | T11 | **Malformed LLM output** accepted as valid | Wrong labels, crashes | Structured outputs + Pydantic validation + cross-field checks; one corrective retry; then explicit error | Unit tests with fake malformed responses |
-| T12 | **Vulnerable or tampered dependencies** | Supply-chain compromise | Few dependencies; `uv.lock` and the frontend lockfile committed; dependency audit for both in CI (Milestone 8) | CI |
+| T12 | **Vulnerable or tampered dependencies** | Supply-chain compromise | Few dependencies; `uv.lock` and the frontend lockfile committed; dependency audit for both in CI (Milestone 7) | CI |
+| T14 | **Approval rules bypassed through the frontend** | A draft marked ready to send without a valid approval | Approval validation lives in the backend only; the workspace's checks are convenience, never the enforcement point ([draft lifecycle](architecture/draft-lifecycle.md)) | Backend tests calling the decision endpoint directly with invalid requests |
 | T13 | **Exposing the backend to the browser** | Backend key in client code; open CORS | Proposed: the browser talks only to Nuxt server routes, which proxy to the backend (D12) | Review when D12 is decided |
 
 ## Prompt injection
@@ -49,10 +50,10 @@ Residual risk: a crafted ticket can still bias the summary or the AI's priority 
 
 - `POST /api/v1/tickets/analyze` is **advisory only**. It returns `advisory: true`, performs no action and sends nothing.
 - SupportPilot has **no capability** to send customer messages, issue refunds, cancel or change bookings. This is enforced by the code having no such functions, not by prompt instructions ([ADR 0002](adr/0002-human-in-the-loop-assist.md)).
-- From Milestone 5, a draft is "ready to send" only with an agent's approval record. Rejected and unapproved drafts can't be marked ready to send. An automated test asserts this.
-- The workspace has **no send action**. Approving marks a draft ready to send; sending happens outside SupportPilot.
-- Approving a draft that has fact-check flags requires an explicit acknowledgement in the workspace.
-- **DECIDED ([ADR 0009](adr/0009-approval-state-before-persistence.md)):** until Milestone 7, draft approval state is held in memory behind a storage interface. It is demo-only and lost on restart. From Milestone 7 the audit trail (who, when, which draft version, approved or edited) is persisted in PostgreSQL. Who the approver is without authentication is open (D16).
+- From Milestone 4, a draft is "ready to send" only with an agent's approval of a specific version. Rejected and undecided drafts can't be marked ready to send. An automated test asserts this.
+- The workspace has **no send action**, and the API has no send endpoint. Approving marks a draft ready to send; sending happens outside SupportPilot.
+- Approving a version that has fact-check flags requires explicitly acknowledging each flag; the backend refuses the approval otherwise ([draft lifecycle](architecture/draft-lifecycle.md), proposed as D18).
+- **DECIDED ([ADR 0009](adr/0009-approval-state-before-persistence.md)):** until Milestone 6, draft versions and decisions are held in memory behind a storage interface. It is demo-only and lost on restart. From Milestone 6 the audit trail (who, when, which version, approved or rejected) is persisted in PostgreSQL. Who the approver is without authentication is open (D16).
 
 ## Deployment access control
 
