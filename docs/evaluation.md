@@ -7,13 +7,13 @@ Evaluation is built in two stages, so that measurement starts as soon as there i
 | Stage | Milestone | Purpose | Data | Claims allowed |
 |---|---|---|---|---|
 | **Foundation** | 2 (extended in 3) | Compare the LLM with a keyword baseline, choose a model, catch regressions | Small labelled development set | Direction only: "better or worse than the baseline / last run". No target is claimed as met |
-| **Full evaluation** | 5 | Measure every metric against its target | Full dataset with a held-out test set, adversarial set, draft set | Results against targets, with confidence intervals and limits stated |
+| **Full evaluation** | 6 | Measure every metric against its target | Full dataset with a held-out test set, adversarial set, draft set | Results against targets, with confidence intervals and limits stated |
 
 ## Stage 1: Evaluation foundation (Milestones 2–3)
 
 ### What it consists of
 
-1. **A small labelled development set: 90 tickets**, 10 per category, at least 15 of them `urgent`, at least 25% hand-written. Labels: category, subcategory, intent, sentiment, priority, entities. From Milestone 3, extended with about 40 tickets covering the business scenarios below, labelled with expected fact statuses, rules fired, final priority, next action and warnings.
+1. **A small labelled development set: 90 tickets**, 10 per category, at least 15 of them `urgent`, at least 25% hand-written. Labels: category, subcategory, intent, sentiment, priority, entities. From Milestone 3, extended with about 40 tickets covering the business scenarios below, labelled with expected fact statuses, rules fired, final priority and warnings; from Milestone 4, also with the expected next action.
 2. **A keyword baseline classifier.** Keyword and phrase rules mapping ticket text to category and priority. Built and measured **before** the LLM integration, so the LLM's value is measured against something real rather than only against a target.
 3. **Automated metric calculation.** One command runs a dataset through the baseline or the `analyze_ticket` use case in-process and computes the metrics below.
 4. **Version tracking.** Every run writes a results file recording the dataset version (content hash), model, prompt version, taxonomy version, rules version, date and per-case outputs. Runs can be compared side by side.
@@ -27,7 +27,8 @@ Evaluation is built in two stages, so that measurement starts as soon as there i
 | Entity precision and recall per type | Milestone 2 |
 | AI-suggested urgent recall and precision | Milestone 2 |
 | Latency (p50, p95) and mean estimated cost per analysis | Milestone 2 |
-| Fact status accuracy, rules-fired accuracy, final-priority urgent recall and precision, next-action accuracy | Milestone 3 |
+| Fact status accuracy, rules-fired accuracy, final-priority urgent recall and precision | Milestone 3 |
+| Next-action accuracy | Milestone 4 |
 
 ### Model selection
 
@@ -39,7 +40,7 @@ Evaluation is built in two stages, so that measurement starts as soon as there i
 - The runner refuses to run in replay mode ([ADR 0008](adr/0008-replay-llm-provider.md)): replay would only re-measure old outputs.
 - Real-model runs are opt-in (an environment flag), because they cost money.
 
-## Stage 2: Full evaluation (Milestone 5)
+## Stage 2: Full evaluation (Milestone 6)
 
 ### Datasets (all synthetic)
 
@@ -77,11 +78,11 @@ Evaluation is built in two stages, so that measurement starts as soon as there i
 | Legal or chargeback threat phrase | R6 |
 | Very angry customer, low-stakes question | No priority change from sentiment |
 | Customer claim contradicts the facts ("charged twice", one charge) | Claims reported, not adopted |
-| Business service failure (simulated) | `unavailable`, warning |
+| Business service failure (simulated) | `unavailable`, warning, next action `check_booking_manually` (never `request_booking_reference`) |
 
 ### Test case format
 
-One JSON object per line (`data/evaluation/*.jsonl`):
+One JSON object per line (`data/evaluation/*.jsonl` in the backend):
 
 ```json
 {
@@ -140,7 +141,7 @@ One JSON object per line (`data/evaluation/*.jsonl`):
 
 ### Analysis
 
-| Metric | Calculation | Target (judged in Milestone 5 on the test set) |
+| Metric | Calculation | Target (judged in Milestone 6 on the test set) |
 |---|---|---|
 | Category macro-F1 | Unweighted mean of per-category F1 | ≥ 0.85 |
 | Per-category precision, recall, F1 | Against the labelled category | Reported |
@@ -162,12 +163,12 @@ One JSON object per line (`data/evaluation/*.jsonl`):
 
 | Metric | Calculation | Target | Milestone |
 |---|---|---|---|
-| Unsupported business facts | Amounts, dates, statuses and references in a draft that don't match `verified_facts`. Checked by code; 50 drafts also checked by hand to validate the checker | 0 | 5 |
-| Response groundedness | Share of a draft's claims supported by verified facts or a cited passage. LLM judge, calibrated against human ratings | Baseline first | 5 |
-| Policy compliance | Per draft, rubric check that the reply follows the applicable policy | Baseline first | 5 |
-| Human approval before sending | Drafts marked ready to send that have an approval record. Guaranteed by design and asserted by an automated test | 100% | 4 |
-| Draft acceptance with minor edits | Human raters mark each draft: accept, minor edit (wording only, no facts or commitments changed), major edit, reject | ≥ 70% | 7 |
-| Average handling time reduction | Timed study: matched ticket sets without, then with, SupportPilot; time from opening a ticket to an approved reply; order counterbalanced | 20% | 7 |
+| Unsupported business facts | Amounts, dates, statuses and references in a draft that don't match `verified_facts`. Checked by code; 50 drafts also checked by hand to validate the checker | 0 | 6 |
+| Response groundedness | Share of a draft's claims supported by verified facts or a cited passage. LLM judge, calibrated against human ratings | Baseline first | 6 |
+| Policy compliance | Per draft, rubric check that the reply follows the applicable policy | Baseline first | 6 |
+| Human approval before sending | Drafts marked ready to send that have an approval record. Guaranteed by design and asserted by an automated test | 100% | 5 |
+| Draft acceptance with minor edits | Human raters, working in the agent workspace, mark each draft: accept, minor edit (wording only, no facts or commitments changed), major edit, reject | ≥ 70% | 8 |
+| Average handling time reduction | Timed study in the agent workspace: matched ticket sets without, then with, SupportPilot's analysis and drafts; time from opening a ticket to an approved reply; order counterbalanced | 20% | 8 |
 
 ## Baselines
 
@@ -179,7 +180,7 @@ One JSON object per line (`data/evaluation/*.jsonl`):
 ## How evaluations run
 
 - Automated tests never call OpenAI. They use a fake provider returning fixed or deliberately malformed output, or the replay provider.
-- The evaluation runner and `tests/evaluation/` call the real model only when explicitly enabled.
+- The evaluation runner and the backend's `tests/evaluation/` call the real model only when explicitly enabled.
 - Results files are not committed raw; summaries go into the docs with their versions.
 - Later: development-set metrics run in CI for prompt, model, taxonomy or rule changes.
 

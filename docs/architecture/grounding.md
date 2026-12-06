@@ -69,7 +69,7 @@ Deterministic, defined in the [taxonomy](../product/ticket-taxonomy.md#escalatio
 
 ### 5. Next action
 
-An ordered decision table over category, subcategory, fact statuses and fired rules ([table](../product/ticket-taxonomy.md#next-action-decision-table)). For example: a booking-related ticket whose booking isn't `verified` → `request_booking_reference`. Sentiment and intent are not inputs.
+An ordered decision table over category, subcategory, fact statuses and fired rules ([table](../product/ticket-taxonomy.md#next-action-decision-table)). A missing or non-existent reference → `request_booking_reference`; the booking service being down → `check_booking_manually` (the customer isn't asked again); a blocked customer reaches `contact_car_park_operator` only with a verified booking. Sentiment and intent are not inputs.
 
 ## When sources disagree
 
@@ -80,11 +80,16 @@ An ordered decision table over category, subcategory, fact statuses and fired ru
 | LLM suggests `low`; a rule raises to `urgent` | Final is `urgent`; both values and the rule are shown |
 | LLM suggests `urgent`; no rule fires | Final is `urgent`. Rules never lower priority |
 | Booking reference in text belongs to another email | Facts shown with `booking_customer_mismatch` |
-| Customer says they're stuck at the gate, but the booking can't be verified | R7 sets at least `high`; the AI suggestion can still make it `urgent`; next action `request_booking_reference` |
+| Customer says they're stuck at the gate, but the reference doesn't exist or is missing | R7 sets at least `high`; the AI suggestion can still make it `urgent`; next action `request_booking_reference` |
+| Customer stuck at the gate while the booking service is down | R7 sets at least `high`; next action `check_booking_manually` |
 | Very angry customer with a low-stakes question | Sentiment `very_negative` is shown; priority isn't raised because of it |
 | Lookup service down | Fact `unavailable`, listed in `unknowns`, `business_service_unavailable` warning |
 
 The principle: **verified facts win for decisions; customer claims are reported, not adopted; nothing is silently dropped.**
+
+## How the agent workspace shows trust levels
+
+The Nuxt workspace ([ADR 0010](../adr/0010-nuxt-agent-workspace.md)) presents each section of the analysis in its own labelled area, driven by the response's `source` fields: **AI interpretation** (`llm`), **verified facts** (`business_api`), **policies** (`policy_retrieval`) and **decision** (`rules`). Unknown facts are shown with their reason, never hidden or left blank. Warnings are shown prominently. The workspace never recomputes or overrides anything the backend decided.
 
 ## Drafts (Milestone 4, for context)
 

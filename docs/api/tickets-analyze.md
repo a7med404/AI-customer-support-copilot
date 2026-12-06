@@ -2,7 +2,7 @@
 
 Status: PROPOSED contract, awaiting approval with the taxonomy (D1). Labels and the entity fields come from the [ticket taxonomy](../product/ticket-taxonomy.md) (see [entities](../product/ticket-taxonomy.md#entities-canonical-list)); the rules for which data is trusted are in [Grounding](../architecture/grounding.md).
 
-Analyses one support ticket and returns an advisory analysis for a human agent. It doesn't send anything, change any booking, or store the ticket (storage arrives in Milestone 6).
+Analyses one support ticket and returns an advisory analysis for a human agent. It doesn't send anything, change any booking, or store the ticket. Clients are the Nuxt agent workspace, the evaluation runner and developers using Swagger; other endpoints are listed in [API contracts](README.md).
 
 ## Request
 
@@ -134,7 +134,7 @@ The response has four sections with different trust levels. Every section states
         {
           "rule_id": "R1_active_booking_blocked",
           "raised_to": "urgent",
-          "reason": "arrival_access ticket and booking PF-48213 is active (started 2026-12-06T07:00:00Z)."
+          "reason": "shuttle_not_arrived and booking PF-48213 is active (started 2026-12-06T07:00:00Z)."
         }
       ]
     },
@@ -256,4 +256,4 @@ The contract above is the MVP target. Sections are filled in as milestones land;
 | Request validation, `analysis_id`, `meta` (without LLM fields) | 1 |
 | `interpretation`, LLM fields in `meta` | 2 |
 | `verified_facts`, `policies`, `decision.priority`, `warnings` | 3 |
-| `decision.next_action` | 3 (deterministic decision table, [ADR 0007](../adr/0007-single-llm-call-deterministic-decisions.md)) |
+| `decision.next_action` | 4 (deterministic decision table, [ADR 0007](../adr/0007-single-llm-call-deterministic-decisions.md)) |

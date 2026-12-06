@@ -14,8 +14,11 @@ Each term has one meaning across the docs and the code.
 
 ## Support workflow
 
-- **Ticket:** one customer message submitted to SupportPilot for handling.
+- **Ticket:** one customer message submitted to SupportPilot for handling (whether a ticket can hold a thread of messages is D14).
 - **Agent:** the human support agent handling a ticket and accountable for every reply.
+- **Agent workspace:** the Nuxt.js + TypeScript application agents use: inbox, ticket view, analysis, verified facts, policies, next action, draft editing and approval. It displays backend results and computes no business rules.
+- **Inbox:** the workspace's list of tickets, ordered by final priority.
+- **Swagger:** FastAPI's generated API documentation page; a developer tool, not the agents' interface.
 - **Analysis:** the response of `POST /api/v1/tickets/analyze`: interpretation, verified facts, policy passages, decision, warnings and meta.
 - **Interpretation:** the AI-generated part of an analysis (summary, labels, priority suggestion, entities). Never treated as fact.
 - **Decision:** the deterministic part of an analysis: final priority, rules fired and next action.

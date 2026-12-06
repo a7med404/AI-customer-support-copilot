@@ -42,6 +42,6 @@ How these pieces work together, including conflicts between sources, is describe
 - "0 unsupported business facts" becomes checkable by code, not only by judgement.
 - The fixed pipeline may handle unusual tickets badly; evaluation will show where.
 
-## Open question
+## Resolved question
 
-- **Can the public demo run without an OpenAI key?** If yes, the provider interface needs a replay implementation serving recorded responses. Decide before Milestone 2.
+- **Can the demo run without an OpenAI key?** Yes: decided as D4 and recorded in [ADR 0008](0008-replay-llm-provider.md) (replay provider).

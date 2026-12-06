@@ -1,50 +1,50 @@
-# SupportPilot: project review package (revision 2)
+# SupportPilot: project review package (revision 3)
 
-Prepared 2026-12-06. This revision follows the first independent review and summarises the repository on branch `docs/milestone-0` (not yet merged into `main`). It adds no decisions of its own: every statement is traced to a source document.
+Prepared 2026-12-06. Summarises the repository on branch `docs/milestone-0` (not yet merged into `main`) after the final Milestone 0 updates. It adds no decisions of its own: every statement is traced to a source document.
 
-**There is no application code.** The project is at the end of Milestone 0 (specification). Implementation starts only after the owner approves the revised specification.
+**There is no application code.** The project is at the end of Milestone 0 (specification). Implementation starts only after the owner approves the specification.
 
 ## Status legend
 
 | Label | Meaning |
 |---|---|
-| `DECIDED` | Settled by the project owner (in `CLAUDE.md`, explicit product answers, or decisions D2–D9 after the first review), or recorded in an ADR with status *accepted* |
+| `DECIDED` | Settled by the project owner (in `CLAUDE.md`, explicit product answers, or decisions after the reviews), or recorded in an ADR with status *accepted* |
 | `PROPOSED` | Written in a document or ADR with status *proposed*; awaiting the owner's approval |
 | `OPEN` | Listed as open in the [decisions register](open-decisions.md) |
 | `NOT IMPLEMENTED` | Applies to every runtime component: designed, not built |
 
-## What changed since the first review
+## What changed in revision 3
 
 | Area | Change | Where |
 |---|---|---|
-| Contradictions | All nine contradictions (C1–C9) reconciled in the source documents | [I.2](#i2-contradictions-resolved) |
-| Escalation rules | Sentiment removed from priority; vehicle theft separated from break-ins and lost property; R1 narrowed to blocking problems in a 3-hour window; R7 lowered from `urgent` to `high` | Section B.3, taxonomy |
-| Taxonomy | 27 subcategories (was 25); canonical entity list; ordered next-action decision table | Taxonomy |
-| Decisions | D2, D3, D4, D6, D7 decided; D5, D8, D9 partly decided; D1 awaits approval of the revised taxonomy; D10 added | [I.3](#i3-decisions-register) |
-| ADRs | 0004, 0005 (mostly), 0007 accepted; 0008 (replay provider) and 0009 (in-memory approval state) added and accepted | `docs/adr/` |
-| Evaluation | A two-stage plan: a foundation in Milestone 2 (90-ticket development set, keyword baseline, automated metrics, version tracking); full evaluation in Milestone 5 | Section F |
-| Roadmap | Each milestone owns distinct responsibilities; exit criteria made measurable | [H](#h-implementation-roadmap) |
+| Product scope | SupportPilot is full-stack: a **Nuxt.js + TypeScript + Tailwind CSS** agent workspace is a core requirement (no React); Swagger is a developer tool. D8 superseded | ADR 0010, `CLAUDE.md`, brief, MVP scope |
+| Roadmap | Nine milestones (0–8); each capability milestone delivers its API and the workspace view; a separate human-approval milestone; next action moves to the Copilot milestone | Roadmap, `CLAUDE.md` §14 |
+| Next-action table | Explicit rows for blocked customers by booking status, so an unverified booking never falls through to operator contact; new action `check_booking_manually` when the booking service is down; nine worked examples | Taxonomy |
+| API | An index of contracts; a proposed health endpoint; the inbox endpoints outlined but not yet specified | `docs/api/README.md` |
+| Decisions | D11–D17 added for the questions the workspace raises | Decisions register |
+| ADRs | ADR 0010 added; ADR 0003 annotated as partly superseded; ADR 0009 milestone numbers updated (decision unchanged); ADR 0004's open question marked resolved | `docs/adr/` |
+
+Earlier revisions resolved nine contradictions (C1–C9) and refined the escalation rules; those changes stand.
 
 ## Source documents
 
 | Document | Role |
 |---|---|
-| `CLAUDE.md` | Owner's project instructions: stack, principles, layers, milestones, scope |
+| `CLAUDE.md` | Owner's project instructions: stack (backend and frontend), principles, layers, milestones, scope |
 | `docs/product/brief.md` | Problem, users, workflows, constraints, success metrics |
-| `docs/product/mvp-scope.md` | User stories, functional and non-functional requirements |
-| `docs/product/ticket-taxonomy.md` | Labels, entities, priorities, escalation rules, next-action table |
+| `docs/product/mvp-scope.md` | User stories, analyze requirements, workspace requirements, non-functional requirements |
+| `docs/product/ticket-taxonomy.md` | Labels, entities, priorities, escalation rules, next-action table with examples |
 | `docs/product/data-and-privacy.md` | Synthetic-data boundaries |
+| `docs/api/README.md` | Index of API contracts, health contract, inbox outline |
 | `docs/api/tickets-analyze.md` | Contract for `POST /api/v1/tickets/analyze` |
-| `docs/architecture/overview.md` | Context, module layout, dependency rules, request flow |
-| `docs/architecture/grounding.md` | How verified facts, policies and the LLM interact |
+| `docs/architecture/overview.md` | System context, repository layout, backend and frontend rules, request flow |
+| `docs/architecture/grounding.md` | How verified facts, policies and the LLM interact; how the workspace shows trust levels |
 | `docs/security.md` | Threats, prompt injection, validation, approval, deployment access control |
 | `docs/evaluation.md` | Two-stage evaluation, datasets, metrics, limits |
-| `docs/roadmap.md` | Milestones 0–7, exit criteria, first task |
-| `docs/open-decisions.md` | Decisions register D1–D10 |
-| `docs/adr/0001`–`0009` | Architecture decision records |
+| `docs/roadmap.md` | Milestones 0–8, exit criteria, first task |
+| `docs/open-decisions.md` | Decisions register D1–D17 |
+| `docs/adr/0001`–`0010` | Architecture decision records |
 | `docs/glossary.md`, `README.md`, `CONTRIBUTING.md` | Terms, entry point, contribution rules |
-
-The file names suggested before the first review (`product-requirements.md`, `system-design.md`, `api-contracts.md`, `evaluation/evaluation-strategy.md`) don't exist; their content is in `brief.md` + `mvp-scope.md`, `overview.md` + `grounding.md`, `tickets-analyze.md` and `evaluation.md`.
 
 ---
 
@@ -52,68 +52,58 @@ The file names suggested before the first review (`product-requirements.md`, `sy
 
 ### A.1 What SupportPilot is — `DECIDED`
 
-An AI copilot for customer support agents at **ParkFly**, a fictional airport parking marketplace (travellers book parking near airports; car park operators provide spaces and shuttles). SupportPilot analyses tickets, looks up verified business information, retrieves policy and, later, drafts replies. A human agent approves every reply.
-
-It is an independent portfolio project, safe to publish: synthetic data only, fictional policies, no connection to any real company's systems. The owner's stated goal includes learning applied AI engineering.
+A full-stack AI copilot for customer support agents at **ParkFly**, a fictional airport parking marketplace. Agents work in a Nuxt.js agent workspace backed by a FastAPI service. SupportPilot analyses tickets, looks up verified business information, retrieves policy, recommends a next action and drafts replies; a human agent approves every reply. An independent, publishable portfolio project: synthetic data only, fictional policies, no real systems.
 
 ### A.2 Users — `DECIDED`
 
-| User | Role |
-|---|---|
-| Support agent (primary) | Handles tickets one at a time; accountable for every reply |
-| Support team lead (secondary) | Cares that urgent tickets are caught and replies follow policy |
-| Support operations manager (secondary) | Cares about handling time and quality across the team |
-
-A simulated in-house team of 10–20 agents, English only for the MVP (Dutch and German later). The MVP serves the individual agent's workflow.
+Primary: support agent (accountable for every reply). Secondary: support team lead, support operations manager. A simulated in-house team of 10–20 agents, English only for the MVP. The MVP serves the individual agent's workflow.
 
 ### A.3 Problems — `DECIDED`
 
-1. **Slow ticket investigation:** booking, payment, refund and policy information is searched separately.
-2. **Repetitive response writing:** common ticket types, replies written by hand.
-3. **Inconsistent prioritisation:** urgent situations don't reliably get attention first.
+Slow ticket investigation; repetitive response writing; inconsistent prioritisation. Goal: reduce handling time while keeping factual accuracy and human control.
 
-Goal: reduce handling time while keeping factual accuracy and human control.
+### A.4 MVP scope — `DECIDED` (`CLAUDE.md` §12); details `PROPOSED`
 
-### A.4 MVP scope — `DECIDED` (`CLAUDE.md` §12); details `PROPOSED` (`mvp-scope.md`)
-
-Ticket ingestion, classification, sentiment detection, priority recommendation, entity extraction, summarisation, mock booking and payment lookup, policy retrieval, next-action recommendation, contextual response generation, human approval, AI observability. Delivered as a standalone FastAPI service with Swagger.
+Ticket ingestion, classification, sentiment, priority, entity extraction, summarisation, mock booking and payment lookup, policy retrieval, next-action recommendation, response drafts, human approval, AI observability, and the **agent workspace** (inbox, ticket view, analysis, verified facts, policies, next action, draft editing and approval).
 
 ### A.5 Non-goals — `DECIDED`
 
-Real helpdesk integrations (adapter interfaces kept for later); autonomous communication, refunds, cancellations or booking changes; languages other than English; team-lead and operations dashboards; real customer data or systems; multi-agent orchestration, fine-tuning, complex frontend, distributed architecture; authentication for local use (required before public deployment, D7); ticket history.
+Real helpdesk integrations (adapters kept for later); autonomous communication, refunds, cancellations or booking changes; languages other than English; team-lead dashboards and admin tools; real data or systems; multi-agent orchestration, fine-tuning, distributed architecture; React or React-based frameworks; authentication for local use (required before public deployment). Multi-message threads are out of scope if D14 confirms one message per ticket.
 
 ### A.6 Success metrics — targets `DECIDED` as hypotheses; none measured
 
-| Metric | Target |
-|---|---|
-| Average handling time reduction | 20% |
-| Classification macro-F1 | ≥ 0.85 |
-| Urgent ticket recall | ≥ 0.95 |
-| Drafts accepted as-is or with minor edits | ≥ 70% |
-| Unsupported business facts in evaluation | 0 |
-| Replies approved by a human before sending | 100% |
+Handling time −20%; category macro-F1 ≥ 0.85; urgent recall ≥ 0.95; drafts accepted as-is or with minor edits ≥ 70%; 0 unsupported business facts; 100% human approval before sending.
 
 ---
 
 ## B. Product specification
 
-### B.1 Core workflows — `DECIDED` (shape), `PROPOSED` (detail)
+### B.1 Workflows — shape `DECIDED`, detail `PROPOSED`
 
 | Workflow | Trigger | Outcome |
 |---|---|---|
-| **W1 Investigate** | Ticket submitted to `POST /api/v1/tickets/analyze` | One analysis that keeps verified facts separate from AI interpretation, unknowns explicit, a final priority and a recommended next action |
-| **W2 Draft** (Milestone 4) | Agent requests a draft | Reply from verified facts and retrieved policies only, with citations; agent approves, edits or rejects |
-| **W3 Prioritise** | Ticket analysed | AI suggests priority; deterministic rules driven by verified facts can only raise it; sentiment doesn't change it |
+| W1 Investigate | Agent opens a ticket from the inbox | Analysis with AI interpretation, verified facts, unknowns, policies, final priority and next action, each in a labelled area |
+| W2 Draft | Agent asks for a draft | Cited draft from verified facts and policies only; agent edits, approves or rejects |
+| W3 Prioritise | Ticket analysed | Rules driven by verified facts raise priority; sentiment doesn't change it |
 
-### B.2 Ticket taxonomy — `PROPOSED` (D1: awaiting approval of the revised version)
+### B.2 Agent workspace — `DECIDED` (ADR 0010); details `PROPOSED`
 
-| Label | Values | Produced by | Evaluated as |
-|---|---|---|---|
-| Category | 9 | LLM | Macro-F1 ≥ 0.85 |
-| Subcategory | 27, each belonging to one category | LLM | Accuracy, reported |
-| Intent | 9 | LLM | Macro-F1, reported |
-| Sentiment | `positive`, `neutral`, `negative`, `very_negative` | LLM | Macro-F1, reported; drives no decision |
-| Priority | `urgent`, `high`, `normal`, `low` | LLM suggestion + deterministic rules | Urgent recall ≥ 0.95 |
+| Requirement | Milestone |
+|---|---|
+| Layout shell; backend status with replay-mode banner | 1 |
+| Inbox with status and priority; ticket view with the customer's message | 2 |
+| Interpretation panel labelled AI-generated | 2 |
+| Verified facts with unknowns and reasons; policies; final priority with fired rules; warnings | 3 |
+| Next action; draft with citations and fact-check flags; editing | 4 |
+| Approve (as is or edited) and reject with confirmation; acknowledge fact-check flags; no send action | 5 |
+| Audit history | 7 |
+| Accessibility (proposed WCAG 2.2 AA), end-to-end tests, polish | 8 |
+
+Rules: the workspace computes no business rule; customer, LLM and policy text is rendered as text, never HTML; no view before its API contract is approved.
+
+### B.3 Ticket taxonomy — `PROPOSED` (D1)
+
+9 categories, 27 subcategories, 9 intents, 4 sentiments, 4 priorities.
 
 | Category | Subcategories |
 |---|---|
@@ -127,115 +117,82 @@ Real helpdesk integrations (adapter interfaces kept for later); autonomous commu
 | `general` | `general_question`, `account_access`, `feedback` |
 | `other` | `unclassifiable`, `spam` |
 
-**Blocking subcategories** (customer typically stuck now): `cannot_find_car_park`, `shuttle_not_arrived`, `entry_refused`, `vehicle_not_ready`, `keys_issue`.
+Blocking subcategories: `cannot_find_car_park`, `shuttle_not_arrived`, `entry_refused`, `vehicle_not_ready`, `keys_issue`.
 
-**Intents:** `get_information`, `get_status`, `change_booking`, `cancel`, `get_refund`, `report_problem`, `complain`, `get_document`, `none`.
+Canonical entities (AI interpretation, never facts): `booking_reference` (`PF-\d{5}`), `airport`, `car_park`, `flight_time`, `flight_number`, `licence_plate`, `dates[]`, `amounts[]`.
 
-**Canonical entity list** (all AI interpretation, never verified facts):
+### B.4 Priority and escalation rules — `PROPOSED` (D1)
 
-| Entity | Normalisation |
-|---|---|
-| `booking_reference` | Upper-case, hyphen inserted; must match `PF-\d{5}`, else `null` + warning |
-| `airport`, `car_park` | As written |
-| `flight_time` | `HH:MM` as stated |
-| `flight_number` | Upper-case, must match `[A-Z0-9]{2}\d{1,4}` |
-| `licence_plate` | Upper-case, separators removed |
-| `dates` | `{value: ISO date, role: start/end/travel/other}` |
-| `amounts` | `{value: decimal string, currency: ISO 4217}` |
-
-### B.3 Priority and escalation rules — `PROPOSED` (D1)
-
-| Priority | Definition | First response (fictional) |
+| Rule | Condition | Raises to |
 |---|---|---|
-| `urgent` | Blocked now or within hours at the car park or airport, or vehicle stolen | 15 min |
-| `high` | Money wrong, vehicle damage or break-in, travel within 48 h, legal or chargeback threat, or possibly blocked with an unverifiable booking | 2 h |
-| `normal` | Needs action, not time-critical, including lost property | 24 h |
-| `low` | Information, feedback, invoices, spam | 72 h |
+| R1 | Blocking subcategory; booking verified and confirmed; `received_at` within 3 h before start to 3 h after end | `urgent` |
+| R2 | `vehicle_theft` | `urgent` |
+| R3 | `booking`/`cancellation`; confirmed booking starting within 48 h | `high` |
+| R4 | More than one successful charge in verified payments | `high` |
+| R5 | `vehicle_damage` or `vehicle_break_in` | `high` |
+| R6 | Legal or chargeback threat phrase | `high` |
+| R7 | Blocking subcategory and booking not verified | `high` |
 
-Rules can only raise priority; the final priority is the highest of the AI suggestion and every fired rule.
+Rules only raise priority; sentiment never sets it; only R1 and R2 reach `urgent`.
 
-| Rule | Condition | Raises to | Driven by |
-|---|---|---|---|
-| R1 `active_booking_blocked` | Blocking subcategory; booking verified and confirmed; `received_at` between 3 h before start and 3 h after end | `urgent` | Verified booking times |
-| R2 `vehicle_theft` | Subcategory `vehicle_theft` | `urgent` | AI subcategory |
-| R3 `imminent_travel` | `booking`/`cancellation`; booking verified and confirmed; starts within 48 h | `high` | Verified booking start |
-| R4 `duplicate_charge_confirmed` | More than one successful charge in payment facts | `high` | Verified payments |
-| R5 `vehicle_damage_or_break_in` | Subcategory `vehicle_damage` or `vehicle_break_in` | `high` | AI subcategory |
-| R6 `legal_or_chargeback_threat` | Ticket text matches the versioned threat phrase list | `high` | Deterministic text match |
-| R7 `unverified_booking_blocked` | Blocking subcategory and booking not verified | `high` | Fact status |
+### B.5 Next-action decision table — mechanism `DECIDED` (D2), rows `PROPOSED` (D1)
 
-**Changes from the reviewed version and why**
-
-| Rule | Change | Reason |
-|---|---|---|
-| R1 | Limited to blocking subcategories and confirmed bookings; window narrowed from 6 h to 3 h | Cuts false urgents (a money dispute at the car park, a question hours before arrival) while keeping time-based urgency driven by verified facts |
-| R2 | `theft_or_loss` split; only `vehicle_theft` is urgent | Vehicle theft strands the customer; lost property is normal; break-ins moved to R5 |
-| R3 | Requires a confirmed booking | No imminent travel to protect on cancelled or pending bookings |
-| R5 | Adds `vehicle_break_in` | Serious, not time-critical once reported |
-| R6 | Sentiment `very_negative` replaced by legal/chargeback threat phrases | Sentiment alone must not set operational urgency; threats have concrete consequences and the phrase list is auditable |
-| R7 | `urgent` → `high`, blocking subcategories only | An unverifiable booking (typo or fake reference) shouldn't trigger the most expensive escalation; `high` keeps a floor, the AI suggestion can still make it `urgent` |
-
-Only R1 and R2 can reach `urgent`. Accepted trade-off: a stranded customer with an unverifiable booking relies on the AI suggestion for `urgent`; urgent recall for that scenario is reported separately.
-
-### B.4 Next actions — mechanism `DECIDED` (D2, ADR 0007); rows `PROPOSED` (D1)
-
-Ordered table, first match wins; sentiment and intent are not inputs:
+First match wins. "Missing reference" = `not_looked_up` or `not_found`; "service down" = `unavailable`.
 
 | # | Condition | Action |
 |---|---|---|
 | 1 | `spam` or `feedback` | `no_action_needed` |
 | 2 | R6 fired | `escalate_to_team_lead` |
 | 3 | `vehicle_damage`, `vehicle_break_in`, `vehicle_theft` | `forward_to_claims` |
-| 4 | Booking-related category and booking not verified | `request_booking_reference` |
-| 5 | `arrival_access`/`vehicle_return` (except `extra_charge_on_return`), or `lost_property` | `contact_car_park_operator` |
-| 6 | `double_charge`, `payment_failed`, `wrong_amount`, `refund_request`, `refund_amount_dispute`, `extra_charge_on_return` | `forward_to_finance` |
-| 7 | `unclassifiable` | `request_more_details` |
-| 8 | Anything else | `reply_with_information` |
+| 4 | Blocking subcategory, missing reference | `request_booking_reference` |
+| 5 | Blocking subcategory, service down | `check_booking_manually` |
+| 6 | Blocking subcategory, verified | `contact_car_park_operator` |
+| 7 | `lost_property` | `contact_car_park_operator` |
+| 8 | Booking-related category, missing reference | `request_booking_reference` |
+| 9 | Booking-related category, service down | `check_booking_manually` |
+| 10 | `double_charge`, `payment_failed`, `wrong_amount`, `refund_request`, `refund_amount_dispute`, `extra_charge_on_return` | `forward_to_finance` |
+| 11 | `unclassifiable` | `request_more_details` |
+| 12 | Anything else | `reply_with_information` |
 
-### B.5 Example use cases — `PROPOSED`
+A blocked customer reaches operator contact only with a verified booking (row 6).
 
-| Ticket | Expected behaviour |
+| Example | Result |
 |---|---|
-| "I'm at P3, shuttle hasn't come for 40 minutes, flight at 10:15, PF-48213." Booking active | `arrival_access/shuttle_not_arrived`; R1 → `urgent`; `contact_car_park_operator` |
-| "Where is my refund? I cancelled two weeks ago." No reference | Facts `not_looked_up`; `request_booking_reference`; summary reports "customer says they cancelled" |
-| "I was charged twice", payment facts show one charge | Facts show one charge; claim reported; R4 doesn't fire; `forward_to_finance` |
-| "Stuck at the gate", reference not found | R7 → at least `high`; `request_booking_reference` |
-| "My car is gone from the car park" | R2 → `urgent`; `forward_to_claims` |
-| "I left my sunglasses on the shuttle" | `lost_property`; no rule; `contact_car_park_operator` |
-| Furious customer asking for an invoice | Sentiment `very_negative` shown; priority stays `low` |
-| "Chargeback!!" added to an invoice question | R6 → `high` (not `urgent`); `escalate_to_team_lead`; phrase shown |
-
-### B.6 Expected system behaviour
-
-- `DECIDED`: the LLM never invents booking, payment or refund information; unknowns stay unknown; customer messages and retrieved documents are untrusted; human approval is mandatory; no autonomous action.
-- `DECIDED`: business lookups are orchestrated by application code, not LLM tool calls.
-- `PROPOSED`: business-service failures degrade the response (`unavailable` facts) instead of failing it; customer claims are reported, not adopted; verified facts win for decisions.
+| Unverified booking (reference not found) + blocked at the gate | Row 4 → `request_booking_reference`; R7 → `high` |
+| Booking service down + blocked at the gate | Row 5 → `check_booking_manually`; R7 → `high` |
+| Verified, active booking + blocked at the gate | Row 6 → `contact_car_park_operator`; R1 → `urgent` |
+| Lost property | Row 7 → `contact_car_park_operator`; no rule |
+| Vehicle theft | Row 3 → `forward_to_claims`; R2 → `urgent` |
+| Payment dispute (double charge, verified) | Row 10 → `forward_to_finance`; R4 → `high` |
+| Booking question without a valid reference | Row 8 → `request_booking_reference` |
 
 ---
 
-## C. Technical architecture
+## C. Technical architecture — `NOT IMPLEMENTED`
 
-All of section C is `NOT IMPLEMENTED`.
-
-### C.1 Architecture diagram — shape `DECIDED`, names `PROPOSED`
+### C.1 Diagram — shape `DECIDED`, names `PROPOSED`
 
 ```mermaid
 flowchart LR
     agent([Support agent])
-    subgraph sp[SupportPilot: one FastAPI process]
-        api[API layer<br/>REST + Swagger]
-        app[Application layer<br/>analyze_ticket use case]
-        dom[Domain layer<br/>models, taxonomy, rules,<br/>next-action table, ports]
-        ai[AI layer<br/>OpenAI provider, replay provider,<br/>prompts, schemas, telemetry]
-        int[Integration layer<br/>mock booking/payment/refund,<br/>policy search, in-memory draft store]
-        eval[Evaluation layer<br/>keyword baseline, runner]
+    subgraph fe[Agent workspace: Nuxt.js + TypeScript]
+        ui[Pages and components]
+        server[Nuxt server routes<br/>API proxy, proposed D12]
+    end
+    subgraph be[Backend: one FastAPI process]
+        api[REST API /api/v1 + Swagger]
+        app[Application: analyze_ticket, drafts, approvals]
+        dom[Domain: models, taxonomy, rules,<br/>next-action table, ports]
+        ai[AI: OpenAI provider, replay provider,<br/>prompts, telemetry]
+        int[Integrations: mock services, policy search,<br/>in-memory stores]
+        eval[Evaluation: keyword baseline, runner]
     end
     openai[(OpenAI API)]
-    files[(data folder<br/>synthetic records, policies,<br/>recordings, evaluation sets)]
+    files[(Backend data folder)]
 
-    agent --> api --> app --> dom
-    app -. via ports .-> ai
-    app -. via ports .-> int
+    agent --> ui --> server --> api --> app --> dom
+    app -. ports .-> ai
+    app -. ports .-> int
     ai --> openai
     ai --> files
     int --> files
@@ -246,118 +203,63 @@ flowchart LR
 
 | Component | Responsibility | Status |
 |---|---|---|
-| API layer | HTTP, validation, Swagger, error mapping; no business logic | `DECIDED` (ADR 0003) |
-| `analyze_ticket` | Runs the fixed pipeline | `DECIDED` (ADR 0004, 0007) |
-| Domain | Models, taxonomy enums, rules and next-action table as pure functions, interfaces | Layering `DECIDED` (`CLAUDE.md` §8); rules `PROPOSED` (D1) |
-| OpenAI provider | Structured interpretation, retries, telemetry; only module importing the SDK | `DECIDED` (ADR 0004, 0005) |
-| Replay provider | Recorded responses for keyless demos and deterministic tests; refused by the evaluation runner | `DECIDED` (ADR 0008) |
-| Mock business services | In-process, read-only, configurable simulated failures | `DECIDED` (ADR 0005, D3) |
-| Policy retrieval | Documents in memory (no policy API); category filter + lexical ranking | Source `DECIDED`; ranking `PROPOSED` |
-| Draft store | In memory behind an interface until Milestone 6 | `DECIDED` (ADR 0009) |
-| Evaluation | Keyword baseline and runner from Milestone 2 | `PROPOSED` |
+| Agent workspace | Inbox, ticket view, panels, draft editing, approval; displays only | `DECIDED` (ADR 0010) |
+| Frontend–backend integration | Nuxt server proxy + generated types | `OPEN` (D12) |
+| API layer | HTTP, validation, Swagger, errors | `DECIDED` (ADR 0003) |
+| `analyze_ticket` | Fixed pipeline, one LLM call on ticket text only | `DECIDED` (ADR 0004, 0007) |
+| Rules and next-action table | Pure functions in the domain | Mechanism `DECIDED`; content `PROPOSED` (D1) |
+| OpenAI and replay providers | Behind one interface; replay refused by evaluation | `DECIDED` (ADR 0004, 0005, 0008) |
+| Mock business services | In-process, read-only | `DECIDED` (D3) |
+| Policy retrieval | Documents in memory; lexical ranking | Source `DECIDED`; ranking `PROPOSED` |
+| Ticket store (inbox) | Before persistence | `OPEN` (D11) |
+| Draft store | In memory until Milestone 7 | `DECIDED` (ADR 0009) |
 
-Dependency rules (`PROPOSED`): `domain` imports nothing from the project or frameworks; `application` depends only on interfaces in `domain/ports.py`; `main.py` wires implementations; tests wire fakes.
+### C.3 Data flow — `DECIDED`
 
-### C.3 Data flow — `DECIDED` (ADR 0004, 0007)
-
-```mermaid
-sequenceDiagram
-    actor Agent
-    participant API
-    participant UC as analyze_ticket
-    participant LLM as LLMProvider
-    participant Biz as Mock business services
-    participant Pol as Policy retrieval
-    participant Dom as Domain rules
-
-    Agent->>API: POST /api/v1/tickets/analyze
-    API->>API: validate request
-    API->>UC: analyze(ticket)
-    UC->>LLM: interpret(ticket text only)
-    LLM-->>UC: Interpretation (validated)
-    UC->>Biz: lookups by validated booking reference
-    Biz-->>UC: verified / not_found / not_looked_up / unavailable
-    UC->>Pol: search(category, ticket text)
-    Pol-->>UC: up to 3 passages
-    UC->>Dom: rules R1–R7, next-action table
-    Dom-->>UC: final priority, rules fired, next action
-    UC-->>API: TicketAnalysis
-    API-->>Agent: 200
-```
-
-Exactly one LLM call per analysis; it sees only the ticket text. Drafting (Milestone 4) is a separate call and the only one that sees business data.
+Agent opens ticket → workspace requests analysis → FastAPI validates → one LLM call (ticket text only) → validated interpretation → code looks up booking, payment, refund → policy retrieval → rules R1–R7 and next-action table → response with four labelled sections → workspace shows each in its own area.
 
 ### C.4 Technology stack
 
 | Choice | Status |
 |---|---|
-| Python 3.12+, FastAPI, Pydantic, OpenAI SDK, Pytest, Ruff, uv, Docker | `DECIDED` (`CLAUDE.md` §3) |
-| No LangChain, LangGraph, vector databases, microservices, Kubernetes, message brokers | `DECIDED` (`CLAUDE.md` §3) |
-| PostgreSQL from Milestone 6; files and memory before | `DECIDED` (`CLAUDE.md`, D6) |
-| In-process mock services | `DECIDED` (D3) |
-| Replay provider | `DECIDED` (D4) |
-| Thresholds as configuration with documented defaults | `DECIDED` (D9) |
-| Lexical (BM25-style) policy ranking | `PROPOSED` |
-| Configuration via a Pydantic model without new dependencies; `pydantic-settings` decided at Milestone 1 | `PROPOSED` |
+| Backend: Python 3.12+, FastAPI, Pydantic, OpenAI SDK, Pytest, Ruff, uv, Docker | `DECIDED` (`CLAUDE.md` §3) |
+| Frontend: Nuxt.js, TypeScript, Tailwind CSS | `DECIDED` (owner, ADR 0010) |
+| Nuxt UI | `OPEN` (D13, proposed by owner) |
+| Excluded: LangChain, LangGraph, vector DBs, microservices, Kubernetes, message brokers, React | `DECIDED` |
+| PostgreSQL from Milestone 7; files and memory before | `DECIDED` |
+| Frontend tooling (pnpm, Vitest + `@nuxt/test-utils`, Playwright, ESLint) and WCAG 2.2 AA | `OPEN` (D15) |
 
-### C.5 Repository structure — `PROPOSED`
+### C.5 Repository layout — `OPEN` (D17), recommended
 
 ```text
-src/supportpilot/
-├── main.py, config.py
-├── api/v1/            # tickets.py, schemas.py
-├── application/       # analyze_ticket.py
-├── domain/            # taxonomy.py, models.py, escalation.py, next_action.py, ports.py
-├── ai/                # openai_provider.py, replay_provider.py, prompts/, schemas.py, telemetry.py
-├── integrations/      # mock_business.py, policy_search.py, memory_store.py
-└── evaluation/        # baseline.py, run.py
-data/                  # business/, policies/, recordings/, evaluation/
-tests/                 # unit/, integration/, evaluation/ (folders exist, empty)
+backend/    pyproject.toml, src/supportpilot/{api/v1, application, domain, ai, integrations, evaluation},
+            data/{business, policies, recordings, evaluation}, tests/{unit, integration, evaluation}
+frontend/   nuxt.config.ts, app.vue, pages/, components/, composables/, server/api/, types/, tests/
+docs/       specification
+docker-compose.yml (Milestone 8)
 ```
+
+The empty root `data/` and `tests/` folders would move into `backend/`.
 
 ---
 
 ## D. API design — `PROPOSED`, `NOT IMPLEMENTED`
 
-### D.1 Endpoints
-
-| Endpoint | Status |
-|---|---|
-| `POST /api/v1/tickets/analyze` | Contract `PROPOSED` (approved with D1); delivered across Milestones 1–3 |
-| Draft generation and draft decision | No contract yet; Milestone 4 requires one before implementation |
-
-### D.2 Request
-
-| Field | Required | Validation |
+| Endpoint | Contract | Milestone |
 |---|---|---|
-| `ticket.external_id` | no | 1–64 chars, `[A-Za-z0-9_-]` |
-| `ticket.channel` | yes | `email`, `web_form`, `chat` |
-| `ticket.subject` | no | ≤ 200 chars |
-| `ticket.body` | yes | 1–5,000 chars after trimming; longer is rejected |
-| `ticket.customer_email` | yes | Email format; compared with the booking, never trusted as identity |
-| `ticket.received_at` | yes | ISO 8601 with time zone |
-| `ticket.booking_reference` | no | `PF-` + 5 digits; preferred over an extracted reference |
+| `GET /api/v1/health` | `PROPOSED`: `{status, version, llm_provider}` | 1 |
+| `POST /api/v1/tickets/analyze` | `PROPOSED` | 1 → 4 |
+| Inbox endpoints (create, list, get, analyse stored ticket) | Outline only; needs D11, D14 | 2 |
+| Draft endpoints | Not written | 4 |
+| Draft decision endpoint | Not written; needs D16 | 5 |
 
-Unknown fields are rejected.
+**Analyze request:** `external_id` (optional), `channel` (`email`/`web_form`/`chat`), `subject` (≤ 200), `body` (1–5,000, rejected if longer), `customer_email`, `received_at` (with time zone), `booking_reference` (optional, `PF-\d{5}`); unknown fields rejected.
 
-### D.3 Response
+**Analyze response:** `interpretation` (`llm`), `verified_facts` (`business_api`, with statuses `verified`/`not_found`/`not_looked_up`/`unavailable` and `unknowns`), `policies` (`policy_retrieval`), `decision` (`rules`: final priority, AI suggestion, rules fired, next action), plus `analysis_id`, `advisory: true`, `warnings`, `meta` (versions, latency, tokens, cost; `replay:<model>` in replay mode).
 
-| Section | Source | Contents |
-|---|---|---|
-| `interpretation` | `llm` | Summary, labels, priority suggestion with reason, entities (canonical list) |
-| `verified_facts` | `business_api` | Reference used and its origin; booking, payment, refund with status; `unknowns` |
-| `policies` | `policy_retrieval` | Up to 3 passages with document and passage IDs |
-| `decision` | `rules` | Final priority, AI suggestion, rules fired with reasons, next action with reason |
+**Errors:** `422 validation_error`, `422 no_replay_recording`, `503 llm_unavailable`, `502 llm_invalid_output`, `500 internal_error`.
 
-Plus `analysis_id`, `external_id`, `advisory: true`, `warnings`, `meta` (model, prompt/taxonomy/rules versions, latency, tokens, estimated cost; `replay:<model>` in replay mode).
-
-Warnings: `booking_customer_mismatch`, `booking_reference_conflict`, `invalid_entity_dropped`, `possible_prompt_injection`, `business_service_unavailable`, `low_retrieval_relevance`.
-
-Errors: `422 validation_error`; `422 no_replay_recording` (replay mode); `503 llm_unavailable`; `502 llm_invalid_output`; `500 internal_error`. Business-service failures don't fail the request.
-
-### D.4 Example — illustrative data; nothing has produced it
-
-Request:
+**Example request:**
 
 ```json
 {
@@ -373,7 +275,7 @@ Request:
 }
 ```
 
-Response (`200 OK`):
+**Example response** (illustrative; nothing has produced it):
 
 ```json
 {
@@ -444,111 +346,36 @@ Response (`200 OK`):
 }
 ```
 
-Latency, token and cost numbers are invented for illustration.
-
 ---
 
 ## E. AI engineering design — `NOT IMPLEMENTED`
 
-### E.1 LLM responsibilities and boundaries
-
-| Job | Done by | Status |
+| Topic | Design | Status |
 |---|---|---|
-| Summary, labels, priority suggestion, entities | LLM, one structured call, ticket text only | `DECIDED` (ADR 0004, 0007) |
-| Booking, payment, refund lookups | Application code | `DECIDED` |
-| Policy selection | Code: category filter + ranking | Source `DECIDED`; ranking `PROPOSED` |
-| Final priority | Rules R1–R7 over AI labels and verified facts | Mechanism `DECIDED` (ADR 0006 principles); rules `PROPOSED` (D1) |
-| Next action | Deterministic decision table | `DECIDED` (D2); rows `PROPOSED` (D1) |
-| Draft reply | LLM, second call, verified facts + passages only | `DECIDED` direction (ADR 0004); Milestone 4 |
-| Any action (send, refund, cancel, change) | Nobody; no such capability exists | `DECIDED` (ADR 0002) |
-
-**How the copilot relates to the decision table:** SupportPilot is the copilot; the LLM is one part. The LLM reads the ticket and produces labels; the business services produce facts; code combines them into the priority and next action. The LLM informs decisions, never makes them (`CLAUDE.md` §8).
-
-### E.2 Structured output and validation — `PROPOSED`
-
-OpenAI structured outputs with a schema from a Pydantic model; Pydantic re-validation; enum membership; subcategory within category; entity normalisation per the canonical list; invalid entities nulled with a warning; one corrective retry on an invalid object, then `502`.
-
-### E.3 Prompt design — partly `DECIDED`, mostly unspecified
-
-`DECIDED`: prompts stored separately from business logic and versioned (`CLAUDE.md` §5). `PROPOSED`: delimited ticket text, instructions that delimited content is data, allowed labels in the prompt, prompt version recorded with every call. **Not specified:** prompt structure, few-shot examples, sampling settings, how prompts stay in sync with the taxonomy (see I.1).
-
-### E.4 Business context — `PROPOSED` mechanics on `DECIDED` principles
-
-Request reference first, then extracted; conflict warning; email comparison with mismatch warning; failures → `unavailable`; mock services read-only and in-process.
-
-### E.5 Policy retrieval — source `DECIDED`, method `PROPOSED`
-
-Markdown policy files with category tags, loaded at startup, split by heading; passages within the ticket's category ranked lexically; top 3; fallback to all passages with `low_retrieval_relevance` below a threshold (value unspecified).
-
-### E.6 Grounding and hallucination prevention
-
-Separate types for interpretation, facts and passages; business values only in `verified_facts`; the analysis call never sees business data; summaries report claims as claims (provenance metric target 0); draft fact check against `verified_facts` (Milestone 4).
-
-### E.7 Provider abstraction — `DECIDED`
-
-`LLMProvider` interface; OpenAI implementation; replay implementation for keyless demos and tests (ADR 0008), refused by the evaluation runner; model, prompt version, latency, tokens and cost recorded per call. Model selection: two candidates evaluated in Milestone 2 (process `DECIDED`, candidates and cost ceiling `OPEN`).
-
-### E.8 Error handling — `PROPOSED`
-
-| Failure | Behaviour |
-|---|---|
-| Invalid request | `422` |
-| OpenAI timeout or transient error | 2 retries with backoff, then `503` |
-| Invalid LLM output | 1 corrective retry, then `502` |
-| Invalid entity | Nulled, warning, continue |
-| Lookup failure | `unavailable`, warning, continue |
-| No relevant policy | Warning |
-| Missing configuration | Refuse to start |
-
-No non-LLM fallback exists when OpenAI is down (see I.4).
+| LLM role | One structured call on ticket text only: summary, labels, priority suggestion, entities. No tools, no business data | `DECIDED` |
+| Decisions | Final priority and next action computed by code from AI labels and verified facts; the LLM informs, never decides | `DECIDED` |
+| Structured output | Schema from a Pydantic model; re-validation; enum and subcategory checks; entity normalisation; invalid entities nulled with a warning; one corrective retry, then `502` | `PROPOSED` |
+| Prompts | Stored separately and versioned (`DECIDED`); delimiting and label lists `PROPOSED`; structure, examples and sampling unspecified | Partly `DECIDED` |
+| Business context | Request reference first, then extracted; email comparison; failures → `unavailable` | `PROPOSED` on `DECIDED` principles |
+| Policy retrieval | Markdown documents, category filter, lexical ranking, top 3, fallback | Source `DECIDED`; method `PROPOSED` |
+| Grounding | Separate types; facts only in `verified_facts`; claims reported as claims; draft fact check | `DECIDED` principles |
+| Provider abstraction | Interface with OpenAI and replay implementations; telemetry per call; two-model selection | `DECIDED`; candidates and cost ceiling `OPEN` (D5) |
+| Errors | 2 retries then `503`; business failures degrade; config fails fast; workspace shows errors without presenting partial analysis as complete | `PROPOSED` |
 
 ---
 
-## F. Evaluation and quality — `PROPOSED`, `NOT IMPLEMENTED`
+## F. Evaluation and quality — `PROPOSED`
 
-### F.1 Two stages
-
-| Stage | Milestone | Contents | Claims allowed |
+| Stage | Milestone | Contents | Claims |
 |---|---|---|---|
-| Foundation | 2, extended in 3 | 90-ticket development set (10 per category, ≥ 15 urgent, ≥ 25% hand-written), +~40 business-scenario cases in Milestone 3; keyword baseline measured first; one-command runner; version tracking (dataset hash, model, prompt, taxonomy, rules) | Direction only |
-| Full | 5 | 400 tickets (160 development, 240 held-out), 40 adversarial, 60 draft cases; LLM-judge calibration; confidence intervals | Results against targets |
+| Foundation | 2 (extended in 3–4) | 90-ticket development set; keyword baseline first; one-command runner; version tracking | Direction only |
+| Full | 6 | 400 tickets (240 held out), 40 adversarial, 60 draft cases; LLM-judge calibration; confidence intervals | Against targets |
 
-### F.2 Metrics and targets
+Key targets: category macro-F1 ≥ 0.85; urgent recall ≥ 0.95 (final, with CI; also AI-only and the unverified-booking scenario); booking reference recall ≥ 0.98; fact status and rules-fired accuracy 100%; adversarial pass 100%; p95 latency ≤ 8 s; 0 unsupported facts in drafts; 100% approval before ready-to-send; draft acceptance ≥ 70% and handling time −20%, both measured in the workspace in Milestone 8.
 
-| Metric | Target | First computed |
-|---|---|---|
-| Category macro-F1 | ≥ 0.85 (judged in M5) | M2 |
-| Subcategory accuracy, intent and sentiment macro-F1 | Reported | M2 |
-| Entity P/R per type | Booking reference recall ≥ 0.98 | M2 |
-| Urgent recall (final; AI-only; unverified-booking scenario), with 95% CI | ≥ 0.95 final (M5) | AI-only M2, final M3 |
-| Urgent precision | Reported | M2 |
-| Fact status and rules-fired accuracy | 100% | M3 |
-| Next-action accuracy | Reported | M3 |
-| Interpretation provenance violations | 0 | M5 |
-| Adversarial pass rate | 100% | M5 |
-| Latency p95 | ≤ 8 s | M2 |
-| Cost per analysis | Within the D5 ceiling (not yet set) | M2 |
-| Unsupported business facts in drafts | 0 | M5 |
-| Groundedness, policy compliance | Baseline first | M5 |
-| Human approval before sending | 100% (automated test) | M4 |
-| Draft acceptance with minor edits | ≥ 70% | M7 |
-| Handling time reduction | 20% | M7 |
+Testing: Pytest for the backend (`DECIDED`); component and end-to-end tests for the workspace (tools `OPEN`, D15); no real OpenAI calls in automated tests.
 
-### F.3 Testing strategy
-
-`DECIDED` (`CLAUDE.md` §9): Pytest; unit tests for business logic and schemas; endpoint integration tests; mocked dependencies; tests for LLM failures, malformed output, missing and conflicting data, prompt injection, escalation decisions; no real OpenAI calls in automated tests. `PROPOSED`: a test per validation rule, per escalation rule, per decision-table row and per warning; replay or fake provider in integration tests; opt-in real-model evaluation.
-
-### F.4 Business impact
-
-Timed handling-time study (matched sets, counterbalanced) and human-rated draft acceptance, both Milestone 7; the study needs a working surface (D8).
-
-### F.5 Limits stated in the documents
-
-- Synthetic data is cleaner than real data; results describe ParkFly's synthetic world only.
-- The 90-ticket foundation set is small: one misclassification moves a category's F1 by about 0.05; foundation numbers show direction only.
-- 40 urgent test tickets with 2 misses give a 95% interval of roughly 0.83–0.99; about 80 would narrow it to ±0.05 (D10).
-- One labeller; self-agreement reported.
-- Handling time is a proxy; LLM-judged metrics depend on calibration.
+Limits: synthetic data is cleaner than real data; the foundation set is small (direction only); 40 urgent test tickets give a ~0.83–0.99 interval at 0.95 (D10); one labeller; handling time is a proxy.
 
 ---
 
@@ -556,103 +383,94 @@ Timed handling-time study (matched sets, counterbalanced) and human-rated draft 
 
 | Topic | Summary | Status |
 |---|---|---|
-| Prompt injection | Eight layers: nothing to steal (ticket text only), nothing to trigger (no tools), constrained output, rules that only raise priority, delimiting, informational detection, human review, adversarial evaluation. R6 can be triggered deliberately but only reaches `high` | `PROPOSED` |
-| Untrusted input | Validation at every boundary: request, LLM output, lookups, policy files, configuration | Principle `DECIDED`; mechanics `PROPOSED` |
-| Data privacy | Synthetic only; reserved domains, `PF-` references, no card data; OpenAI receives only synthetic text | `DECIDED` |
-| Human approval | Analysis advisory; no action capability; approval record required for "ready to send", tested | `DECIDED` (ADR 0002) |
-| Approval state | In memory behind an interface until Milestone 6, demo-only | `DECIDED` (ADR 0009) |
-| Deployment access | No auth locally; API key, per-key rate limiting and OpenAI spend limit before any public deployment; replay doesn't exempt a public deployment | `DECIDED` (D7) |
-| Logging | No ticket bodies, emails or secrets by default; telemetry per LLM call; full observability in Milestone 6 | Principle `DECIDED`; format unspecified |
-| Failure scenarios | See E.8; business failures degrade, LLM failures fail explicitly | `PROPOSED` |
+| Prompt injection | Ticket text only, no tools, constrained output, rules that only raise priority, delimiting, informational detection, human review, adversarial evaluation | `PROPOSED` |
+| Unsafe rendering | Customer, LLM and policy text rendered as text in the workspace; `v-html` not allowed; component test with script-containing tickets | `DECIDED` rule (ADR 0010) |
+| Backend exposure | Browser talks only to Nuxt server routes; backend key server-side | `OPEN` (D12) |
+| Data privacy | Synthetic only | `DECIDED` |
+| Human approval | Advisory analysis; no send action anywhere; approval record required; flagged drafts need explicit acknowledgement | `DECIDED` (ADR 0002); workspace details `PROPOSED` |
+| Approval state | In memory until Milestone 7; approver identity without auth `OPEN` (D16) | `DECIDED` (ADR 0009) |
+| Deployment access | No auth locally; API key, rate limiting, spend limit before public deployment | `DECIDED` (D7) |
+| Logging | No ticket bodies, emails or secrets by default | `DECIDED` principle |
 
 ---
 
 ## H. Implementation roadmap
 
-Milestone names `DECIDED`; exit criteria `PROPOSED`.
-
-| # | Milestone | Owns | Measurable exit (summary) |
+| # | Milestone | Backend | Workspace |
 |---|---|---|---|
-| 0 | Product discovery and requirements | Specification | D1 and contract approved; register settled or scheduled; no contradictions; PR merged |
-| 1 | Python backend foundation | Tooling, request contract, skeleton | uv/Ruff/Pytest pass; every validation rule tested; endpoint returns 422/200 per contract; Swagger; `.env.example` |
-| 2 | LLM integration | Interpretation, providers, evaluation foundation, model selection | 90-ticket set; baseline before LLM; runner with versions; validated output; telemetry; replay provider; two models compared |
-| 3 | Business context, policy retrieval and decision rules | Data and mocks, retrieval, rules, next action, warnings | Statuses, rules, table rows and warnings each tested; scenario metrics in runner |
-| 4 | Response generation and human approval | Drafts, fact check, approval, in-memory store | Draft contract approved first; fact check tested; approval rule proven by test |
-| 5 | AI evaluation and reliability | Full evaluation, hardening | 400/40/60 datasets; held-out results with CIs; adversarial pass; failure tests; write-up |
-| 6 | Persistence and observability | PostgreSQL, audit trail, logs, metrics | Storage interfaces on PostgreSQL; structured logs without sensitive data |
-| 7 | Deployment and portfolio | Docker, access control, study, write-up | Docker run (key or replay); controls for any public deployment; D8 decided; README with results |
+| 0 | Product discovery and requirements | Specification | Specification |
+| 1 | Foundation | uv, request model, analyze validation, health | Nuxt + TS + Tailwind, layout shell, API integration |
+| 2 | Ticket analysis | LLM interpretation, inbox endpoints, providers, evaluation foundation, model selection | Inbox, ticket view, interpretation panel |
+| 3 | Business context | Mocks, facts, policies, rules R1–R7, warnings | Facts, unknowns, policies, final priority, warnings |
+| 4 | Copilot | Next-action table, drafts, fact check | Next action, draft editing |
+| 5 | Human approval | Approve/reject, approval rule, approver identity | Approval workflow |
+| 6 | AI evaluation and reliability | Full evaluation, failure hardening | Error and degraded states |
+| 7 | Persistence and observability | PostgreSQL, audit trail, logs, metrics | Audit history |
+| 8 | Finalization | Docker, access controls | Accessibility, end-to-end tests, polish, study |
 
-**Dependencies:** D1 → labelled data (M2) and rules (M3); M1 → M2 → M3 → M4 → M5 → M6 → M7; D5 candidates and ceiling → M2 model selection; D10 → M5 data; D8 → M7 study.
+Milestone names `DECIDED`; exit criteria `PROPOSED`. Each milestone's contracts are approved before its views are built.
 
-**First implementation task** (`PROPOSED`, independent of open decisions): initialise the uv project; configure Ruff and Pytest; create the `AnalyzeTicketRequest` Pydantic model; write parametrised validation tests for lengths, required fields, unknown fields, channel enum, email format, time zone and booking-reference format.
+**First implementation task** (`PROPOSED`; depends only on D17): in `backend/`, initialise the uv project; configure Ruff and Pytest; create the `AnalyzeTicketRequest` Pydantic model; write parametrised validation tests. Done when `uv run ruff check` and `uv run pytest` pass. The Nuxt project follows once D12, D13 and D15 are decided.
 
 ---
 
 ## I. Open questions and risks
 
-### I.1 Gaps
-
-| Gap | Impact |
-|---|---|
-| No contract for draft endpoints | Milestone 4 can't start without one (now an exit criterion) |
-| No prompt design document | Core AI design choices unwritten before Milestone 2 |
-| R6 threat phrase list not yet written | Needed before Milestone 3; part of D1 |
-| No labelling guidelines document | Needed before the Milestone 2 set is labelled |
-| No policy documents written | Needed in Milestone 3 |
-| No observability specification | Milestone 6 |
-| Retrieval relevance threshold, retry backoff, cost ceiling unset | Implementation guesses; cost ceiling is part of D5 |
-| No `.env.example`, LICENSE or CI | `.env.example` is a Milestone 1 exit criterion; LICENSE before publishing |
-| Docs on an unmerged branch | Milestone 0 exit criterion |
-
-### I.2 Contradictions resolved
-
-| # | Contradiction | Resolution |
-|---|---|---|
-| C1 | Next action as AI feature vs deterministic table | D2 decided: deterministic table; ADR 0007 accepted and explains that the copilot recommends, the LLM informs, code decides |
-| C2 | Milestone 3 named "tool calling" | Renamed "Business context, policy retrieval and decision rules"; lookups orchestrated by code |
-| C3 | Milestone 3/4 responsibilities overlapped | Milestone 4 is "Response generation and human approval"; each milestone owns distinct responsibilities |
-| C4 | In-memory approval state vs open D6 | D6 decided; ADR 0009 accepted; security doc points to it |
-| C5 | Entity lists differed | One canonical list in the taxonomy; all documents reference it |
-| C6 | Keyless demo vs ADR 0003 | ADR 0008 accepted; extends ADR 0003, which is unchanged |
-| C7 | Baseline in M2, runner only in M5 | Evaluation foundation (set, baseline, runner, versions) in M2; full evaluation in M5 |
-| C8 | "Policy APIs" | `CLAUDE.md` and ADR 0005 state document-based retrieval; no policy API |
-| C9 | ADR statuses didn't reflect owner decisions | ADR 0004 and 0007 accepted; ADR 0005 accepted except two marked items; ADR 0006 proposed pending D1 |
-
-No new contradictions were found when this revision was prepared.
-
-### I.3 Decisions register
+### I.1 Decisions register
 
 | # | Decision | Status |
 |---|---|---|
-| D1 | Refined taxonomy, rules, next-action rows, entities, threshold values | `OPEN`: awaiting approval |
+| D1 | Refined taxonomy, rules, next-action table, entities, thresholds | `OPEN` |
 | D2 | Deterministic next-action table | `DECIDED` |
-| D3 | In-process mock services | `DECIDED` |
+| D3 | In-process mocks | `DECIDED` |
 | D4 | Replay provider | `DECIDED` |
-| D5 | Two-model evaluation | Process `DECIDED`; candidates and cost ceiling `OPEN` |
-| D6 | In-memory approval state until M6 | `DECIDED` |
-| D7 | No local auth; auth, rate limiting, spend limit before public deployment | `DECIDED` |
-| D8 | Swagger first | Swagger through M6 `DECIDED`; UI `OPEN` until M7 |
-| D9 | Thresholds configurable and tuned by evaluation | Policy `DECIDED`; values with D1 |
-| D10 | Urgent test sample: 40 or ~80 | `OPEN` (recommendation: 80) |
+| D5 | Two-model selection | Process `DECIDED`; candidates and cost ceiling `OPEN` |
+| D6 | In-memory approval state until Milestone 7 | `DECIDED` |
+| D7 | Deployment access controls | `DECIDED` |
+| D8 | Agent UI | `DECIDED`, superseded by ADR 0010 |
+| D9 | Configurable thresholds | Policy `DECIDED`; values with D1 |
+| D10 | Urgent test sample size | `OPEN` (recommend 80) |
+| D11 | Inbox ticket storage before persistence | `OPEN` (recommend in-memory, seeded) |
+| D12 | Frontend–backend integration | `OPEN` (recommend Nuxt proxy + generated types) |
+| D13 | Nuxt UI | `OPEN` (recommend confirm) |
+| D14 | One message or thread per ticket | `OPEN` (recommend one message) |
+| D15 | Frontend tooling and accessibility target | `OPEN` (recommend pnpm, Vitest, Playwright, WCAG 2.2 AA) |
+| D16 | Approver identity without auth | `OPEN` (recommend fixed synthetic agent list) |
+| D17 | Repository layout | `OPEN` (recommend `backend/` + `frontend/`) |
 
-### I.4 Trade-offs and assumptions to validate
+### I.2 Gaps
 
-- **R7 lowered to `high`:** fewer false urgents, but stranded customers with unverifiable bookings rely on the AI suggestion for `urgent`.
-- **R6 is text-matched:** auditable and sentiment-free, but can be gamed to reach `high`.
-- **Rules never lower priority:** maximises recall at the cost of precision.
-- **Single LLM call before lookups:** keeps business data out of the analysis prompt; the summary and AI priority can't use verified facts.
-- **No non-LLM fallback** when OpenAI is down: requests fail with `503` even though lookups and some rules could run.
-- **Assumptions:** an LLM reaches ≥ 0.85 macro-F1 on 9 categories; synthetic data is realistic enough; 3 h / 48 h windows are sensible; lexical retrieval suffices for 10–20 policies; one person can label consistently; 5,000 characters covers realistic tickets.
+| Gap | Needed by |
+|---|---|
+| Inbox endpoint contract | Milestone 2 |
+| Draft and draft-decision contracts | Milestones 4 and 5 |
+| Prompt design document | Milestone 2 |
+| Labelling guidelines | Milestone 2 |
+| R6 threat phrase list | Milestone 3 (part of D1) |
+| Policy documents | Milestone 3 |
+| Workspace visual design (wireframes) | Milestone 2 |
+| Observability specification | Milestone 7 |
+| `.env.example`, LICENSE, CI | Milestone 1 / before publishing |
 
-### I.5 Risks to the MVP
+### I.3 Contradictions
+
+No contradictions were found between the source documents for this revision. Earlier contradictions C1–C9 remain resolved. The frontend decision changed three earlier positions, each recorded explicitly rather than silently: ADR 0003's "no agent UI" consequence (superseded by ADR 0010), D8 (superseded), and `CLAUDE.md`'s "complex frontend" non-goal (now "frontend features beyond the agent workspace").
+
+### I.4 Ambiguities
+
+- **"Customer conversation"** in the workspace brief vs one message per ticket in every contract (D14).
+- **Inbox** needs stored tickets; the persistence milestone is 7 (D11).
+- **Approver identity** is required by the audit trail but there's no login locally (D16).
+- **Nuxt UI** is "proposed" by the owner, not confirmed (D13).
+
+### I.5 Risks
 
 | Risk | Mitigation |
 |---|---|
-| Specification keeps growing before code ships | First task is small and independent; Milestone 0 has explicit exit criteria |
-| Dataset effort (90 now, 400 + 40 + 60 later) | Staged: small set in M2, full set in M5; LLM-assisted generation with review |
-| Taxonomy churn after labelling | D1 approval before labelling; versioned taxonomy |
-| Misclassification cascading into rules, policies and next action | Rules on verified facts; retrieval fallback; per-stage metrics |
-| Overfitting to the development set | Held-out test set never used for tuning |
-| Small urgent sample hides weak recall | Confidence intervals reported; D10 |
-| Replay mistaken for live results | `replay:` prefix in `meta.model`; runner refuses replay |
-| LLM cost of evaluation runs | Development-set runs only; replay for tests |
+| Building two applications slows every milestone | Views follow contracts; each milestone's workspace scope is small |
+| Frontend drifts from the API | Generated types (D12); contract-first rule |
+| Business logic creeps into the workspace | Rule in `CLAUDE.md` and ADR 0010; review |
+| XSS from ticket text | Text-only rendering; component test |
+| R7 trade-off for stranded customers with unverifiable bookings | Separate recall reporting; `high` floor |
+| Small evaluation samples | Two stages; confidence intervals; D10 |
+| Specification keeps growing before code ships | Small first task, independent of all but D17 |

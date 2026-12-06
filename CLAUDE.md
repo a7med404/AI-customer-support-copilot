@@ -17,6 +17,8 @@ It helps human support agents:
 
 The support agent always remains responsible for approving and sending responses.
 
+SupportPilot is a full-stack product: a FastAPI backend and a Nuxt.js + TypeScript agent workspace where agents do this work. Swagger is a developer tool, not the end-user interface.
+
 The objective is to build a realistic, production-oriented AI application and learn applied AI engineering through implementation.
 
 ## 2. Developer Context
@@ -40,7 +42,15 @@ Act as a senior AI engineer and technical pair programmer, not an autonomous cod
 
 ## 3. Technology Stack
 
-Preferred stack:
+Frontend (agent workspace):
+
+- Nuxt.js
+- TypeScript
+- Tailwind CSS
+- Nuxt UI (proposed component library; see `docs/open-decisions.md` D13)
+- Do not use React or React-based frameworks.
+
+Backend preferred stack:
 
 - Python 3.12+
 - FastAPI
@@ -134,6 +144,8 @@ For every AI feature, consider:
 - Use Ruff for formatting and linting.
 - Follow standard Python conventions.
 
+Frontend code is TypeScript and follows Nuxt conventions. Frontend tooling (package manager, linters, test tools) is decided in `docs/open-decisions.md` (D15).
+
 ## 8. Architecture Guidelines
 
 Start with a modular monolith.
@@ -146,6 +158,8 @@ Keep responsibilities separated:
 - AI layer: LLM provider integration, prompts and structured outputs.
 - Integration layer: Mock booking, payment and refund services, and policy retrieval.
 - Evaluation layer: Dataset and AI quality measurement.
+
+The Nuxt agent workspace is a separate frontend application that consumes the backend's REST API. It displays analysis, decisions and drafts; it never computes priorities, escalation, next actions or other business rules. It renders customer and LLM text as text, never as HTML. No workspace view is built before the API contract it uses is approved (`docs/api/README.md`).
 
 Do not create layers or modules without a real responsibility.
 
@@ -168,6 +182,8 @@ Testing expectations:
 - Test prompt injection scenarios.
 - Test escalation decisions.
 - Add evaluation cases for AI behavior.
+
+Frontend features need component tests, and the main agent journey needs end-to-end tests by Milestone 8 (tools per D15).
 
 Never make automated tests dependent on real OpenAI API calls unless explicitly writing an opt-in evaluation or integration test.
 
@@ -235,6 +251,7 @@ The initial MVP includes:
 - Contextual response generation.
 - Human approval.
 - AI observability.
+- Agent workspace (Nuxt.js): ticket inbox, ticket view, analysis, verified facts, policies, next action, draft editing and approval.
 
 Explicitly out of scope initially:
 
@@ -244,7 +261,7 @@ Explicitly out of scope initially:
 - Real company integrations.
 - Multi-agent orchestration.
 - Model fine-tuning.
-- Complex frontend.
+- Frontend features beyond the agent workspace (team-lead dashboards, admin tools).
 - Distributed architecture.
 
 ## 13. Definition of Done
@@ -263,19 +280,23 @@ A task is complete only when:
 
 Milestone 0: Product discovery and requirements.
 
-Milestone 1: Python backend foundation.
+Milestone 1: Foundation (FastAPI and Nuxt projects, layout, API integration).
 
-Milestone 2: LLM integration.
+Milestone 2: Ticket analysis (LLM interpretation; inbox and analysis views).
 
-Milestone 3: Business context, policy retrieval and decision rules.
+Milestone 3: Business context (verified facts, policies, escalation rules; their views).
 
-Milestone 4: Response generation and human approval.
+Milestone 4: Copilot: recommendations and response drafts.
 
-Milestone 5: AI evaluation and reliability.
+Milestone 5: Human approval.
 
-Milestone 6: Persistence and observability.
+Milestone 6: AI evaluation and reliability.
 
-Milestone 7: Deployment and portfolio documentation.
+Milestone 7: Persistence and observability.
+
+Milestone 8: Finalization (accessibility, end-to-end testing, polish, deployment).
+
+Each capability milestone delivers the backend API and the workspace view that uses it.
 
 Do not assume future milestones have been completed.
 
@@ -287,8 +308,8 @@ Project documentation (read the relevant parts before planning a task):
 - `docs/product/brief.md` and `docs/product/mvp-scope.md`: problem, users, workflows, user stories.
 - `docs/product/ticket-taxonomy.md`: the single source for labels, escalation rules and next actions; code enums must match it.
 - `docs/product/data-and-privacy.md`: synthetic-data rules; never use real customer data.
-- `docs/api/tickets-analyze.md`: the analyze endpoint contract.
-- `docs/architecture/overview.md`: module layout, dependency rules, request flow.
+- `docs/api/README.md`: index of API contracts and their status; `docs/api/tickets-analyze.md`: the analyze endpoint contract.
+- `docs/architecture/overview.md`: system context, repository layout, backend and frontend rules, request flow.
 - `docs/architecture/grounding.md`: how verified facts, policies and LLM output interact; conflict handling.
 - `docs/security.md`: threats, prompt injection defences, validation, human approval.
 - `docs/adr/`: architecture decisions. Add a new ADR for any significant decision; don't rewrite accepted ones.

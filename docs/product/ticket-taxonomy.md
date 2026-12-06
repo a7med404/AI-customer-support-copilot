@@ -138,17 +138,61 @@ Known limitation: R6 matches text, so a customer (or an injection) can add a thr
 
 **DECIDED ([ADR 0007](../adr/0007-single-llm-call-deterministic-decisions.md), D2):** the next action is chosen by this deterministic table, not by the LLM. The LLM contributes the labels it reads from; the business services contribute the facts. The rows are part of the proposed taxonomy and are approved with D1.
 
-Rows are evaluated in order; the first match wins.
+### Actions
+
+| Action | Meaning for the agent |
+|---|---|
+| `no_action_needed` | Nothing to do beyond closing or acknowledging |
+| `escalate_to_team_lead` | Hand to the team lead (legal or chargeback threat) |
+| `forward_to_claims` | Hand to the claims process (damage, break-in, theft) |
+| `request_booking_reference` | Ask the customer for their booking reference; there is none, or the one given doesn't exist |
+| `check_booking_manually` | The booking service is unavailable; look the booking up by hand before acting, without asking the customer again |
+| `contact_car_park_operator` | Contact the operator running the car park or shuttle |
+| `forward_to_finance` | Hand to finance (payment problems, refund requests and disputes) |
+| `request_more_details` | Ask the customer what they need |
+| `reply_with_information` | Verified facts and policy are enough to answer |
+
+### Fact-status groups used by the table
+
+- **Missing reference:** booking status `not_looked_up` (no valid reference) or `not_found` (reference doesn't exist). The customer has to supply a correct reference.
+- **Service down:** booking status `unavailable`. The reference may be fine; asking the customer again would be wrong.
+- **Verified:** booking status `verified`.
+
+A **booking-related category** is any of `booking`, `cancellation`, `refund`, `payment`, `arrival_access`, `vehicle_return`.
+
+### Rows
+
+Rows are evaluated in order; the first match wins. Sentiment and intent are not inputs.
 
 | # | Condition | Action |
 |---|---|---|
 | 1 | Subcategory `spam` or `feedback` | `no_action_needed` |
 | 2 | R6 fired | `escalate_to_team_lead` |
 | 3 | Subcategory `vehicle_damage`, `vehicle_break_in` or `vehicle_theft` | `forward_to_claims` |
-| 4 | Category in `booking`, `cancellation`, `refund`, `payment`, `arrival_access`, `vehicle_return`, and booking not `verified` | `request_booking_reference` |
-| 5 | Category `arrival_access` or `vehicle_return` (except `extra_charge_on_return`), or subcategory `lost_property` | `contact_car_park_operator` |
-| 6 | Subcategory `double_charge`, `payment_failed`, `wrong_amount`, `refund_request`, `refund_amount_dispute` or `extra_charge_on_return` | `forward_to_finance` |
-| 7 | Subcategory `unclassifiable` | `request_more_details` |
-| 8 | Anything else | `reply_with_information` |
+| 4 | Blocking subcategory and booking **missing reference** | `request_booking_reference` |
+| 5 | Blocking subcategory and booking **service down** | `check_booking_manually` |
+| 6 | Blocking subcategory and booking **verified** | `contact_car_park_operator` |
+| 7 | Subcategory `lost_property` | `contact_car_park_operator` |
+| 8 | Booking-related category and booking **missing reference** | `request_booking_reference` |
+| 9 | Booking-related category and booking **service down** | `check_booking_manually` |
+| 10 | Subcategory `double_charge`, `payment_failed`, `wrong_amount`, `refund_request`, `refund_amount_dispute` or `extra_charge_on_return` | `forward_to_finance` |
+| 11 | Subcategory `unclassifiable` | `request_more_details` |
+| 12 | Anything else | `reply_with_information` |
 
-Sentiment and intent are not inputs. Ticket history isn't stored in the MVP, so repeat contact can't trigger an escalation yet.
+Rows 4–6 handle every blocking subcategory explicitly, one row per booking status, before any generic row. A blocked customer can only reach `contact_car_park_operator` when the booking is verified (row 6), so an unverified booking never falls through to operator contact. Every blocking subcategory belongs to `arrival_access` or `vehicle_return`, so rows 4–6 cover all statuses for them; rows 8–9 then catch the remaining booking-related tickets.
+
+### Worked examples
+
+| Ticket | Inputs | Rows checked | Result |
+|---|---|---|---|
+| "I'm stuck at the gate, it won't open. Booking PF-11111." Reference doesn't exist | `entry_refused` (blocking), booking `not_found` | 1–3 no; **4 matches** | `request_booking_reference`. Priority: R7 → at least `high` |
+| Same ticket, booking service down | `entry_refused`, booking `unavailable` | 1–4 no; **5 matches** | `check_booking_manually`. Priority: R7 → at least `high` |
+| "Gate won't open." PF-48213, active and confirmed | `entry_refused`, booking `verified` | 1–5 no; **6 matches** | `contact_car_park_operator`. Priority: R1 → `urgent` |
+| "I left my sunglasses on the shuttle." | `lost_property`, any booking status | 1–6 no; **7 matches** | `contact_car_park_operator`. Priority: no rule; AI suggestion (typically `normal`) |
+| "My car is gone from the car park." | `vehicle_theft` | 1–2 no; **3 matches** | `forward_to_claims`. Priority: R2 → `urgent` |
+| "I was charged twice for PF-48213." Verified, two successful charges | `double_charge`, booking `verified` | 1–9 no; **10 matches** | `forward_to_finance`. Priority: R4 → `high` |
+| "I was charged twice." No reference | `double_charge`, booking `not_looked_up` | 1–7 no; **8 matches** | `request_booking_reference`. Priority: AI suggestion; R4 can't fire without verified payments |
+| "Can I change my dates?" No reference | `change_dates`, booking `not_looked_up` | 1–7 no; **8 matches** | `request_booking_reference` |
+| "Chargeback if I don't get my refund!" | `refund_request`, R6 fired | 1 no; **2 matches** | `escalate_to_team_lead`. Priority: R6 → `high` |
+
+Ticket history isn't stored in the MVP, so repeat contact can't trigger an escalation yet.

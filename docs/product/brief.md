@@ -1,10 +1,12 @@
 # Product brief: SupportPilot
 
-Status: draft for agreement in Milestone 0.
+Status: product direction DECIDED by the owner; details PROPOSED for agreement in Milestone 0.
 
 ## What this is
 
 SupportPilot is an AI copilot for customer support agents at **ParkFly**, a fictional airport parking marketplace. Travellers book parking at car parks near airports through ParkFly; car park operators provide the spaces and shuttles.
+
+It is a full-stack product: agents work in a **Nuxt.js agent workspace** (inbox, ticket view, analysis, verified facts, policies, next action, draft editing and approval), backed by a FastAPI service. Swagger is a developer tool, not the agents' interface.
 
 SupportPilot is an independent portfolio project. ParkFly, its customers, bookings, policies and systems are all fictional, and all data is synthetic. See [Data and privacy boundaries](data-and-privacy.md).
 
@@ -27,7 +29,7 @@ The MVP serves the agent's individual workflow. Team management features are out
 ## Workflows
 
 **W1. Investigate a ticket**
-- *Trigger:* a ticket is submitted to `POST /api/v1/tickets/analyze` ([contract](../api/tickets-analyze.md)).
+- *Trigger:* the agent opens a ticket from the inbox in the workspace (or a client calls `POST /api/v1/tickets/analyze`, [contract](../api/tickets-analyze.md)).
 - *Steps:* SupportPilot summarises the ticket, labels its category, subcategory, intent and sentiment ([taxonomy](ticket-taxonomy.md)), extracts the entities in the [canonical list](ticket-taxonomy.md#entities-canonical-list), looks up booking, payment and refund facts through the business services, and retrieves the relevant policies.
 - *Outcome:* the agent sees one analysis that keeps **verified facts** (from the business services) visibly separate from **AI interpretation** (summary, labels, entities), with anything unknown marked as unknown and a recommended next action for the agent to take.
 

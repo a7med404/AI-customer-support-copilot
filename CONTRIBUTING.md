@@ -24,4 +24,4 @@ Types: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `eval` (evaluation da
 
 A change is done when it meets the definition of done in [`CLAUDE.md`](CLAUDE.md): acceptance criteria met, relevant tests passing, contracts documented, security and error handling considered, and trade-offs explained.
 
-Build, lint and test commands will be listed here once the Python project is set up in Milestone 1.
+Build, lint and test commands for the backend and the Nuxt workspace will be listed here once both projects are set up in Milestone 1.

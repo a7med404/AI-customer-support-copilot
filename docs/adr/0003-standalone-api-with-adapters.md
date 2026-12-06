@@ -1,7 +1,9 @@
 # 0003. Standalone FastAPI service, with adapters for future integrations
 
-- **Status:** accepted
+- **Status:** accepted; the consequence about the agent UI is superseded by [ADR 0010](0010-nuxt-agent-workspace.md)
 - **Date:** 2026-12-06
+
+> Later decisions, recorded without rewriting this ADR: the mock services are in-process (D3, [ADR 0005](0005-tech-stack.md)); a replay provider allows running without an LLM key ([ADR 0008](0008-replay-llm-provider.md)); a Nuxt.js agent workspace is part of the MVP and Swagger is a developer tool ([ADR 0010](0010-nuxt-agent-workspace.md)).
 
 ## Context
 
