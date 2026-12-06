@@ -1,6 +1,10 @@
 # Grounding: how trusted data, policy retrieval and the LLM interact
 
-Status: proposed. The decisions are in [ADR 0004](../adr/0004-grounding-and-untrusted-input.md) and [ADR 0007](../adr/0007-single-llm-call-deterministic-decisions.md); this page describes how they work together.
+Status: the pipeline and the division of responsibilities are DECIDED ([ADR 0004](../adr/0004-grounding-and-untrusted-input.md), [ADR 0007](../adr/0007-single-llm-call-deterministic-decisions.md)). The rule definitions and the next-action rows are PROPOSED with the [taxonomy](../product/ticket-taxonomy.md) (D1); the policy ranking method is PROPOSED ([ADR 0005](../adr/0005-tech-stack.md)). Nothing here is implemented.
+
+## How the AI copilot and the deterministic decisions fit together
+
+SupportPilot is the copilot; the LLM is one part of it. The LLM reads the ticket and produces an interpretation. Application code then looks up business facts, retrieves policies, applies escalation rules and chooses the next action from that interpretation and those facts. Business decisions (final priority, next action) are always made by code, using AI labels as inputs. The LLM informs decisions; it never makes them, and it never calls a tool.
 
 ## Three kinds of information
 
@@ -41,7 +45,7 @@ flowchart TD
 - Output: a structured object matching the `Interpretation` schema, requested through OpenAI structured outputs and validated again with Pydantic.
 - Validation after the call:
   - Enum values must be in the taxonomy; the subcategory must belong to the category.
-  - Entities are normalised and checked: booking reference `PF-\d{5}`, amounts as decimal with an ISO currency, times parseable. Invalid values become `null` with an `invalid_entity_dropped` warning.
+  - Entities are normalised and checked as defined in the [canonical entity list](../product/ticket-taxonomy.md#entities-canonical-list). Invalid values become `null` (or are dropped from lists) with an `invalid_entity_dropped` warning.
   - If the whole object fails validation, one retry includes the validation error; a second failure returns `502 llm_invalid_output`.
 
 ### 2. Business lookups
@@ -53,6 +57,7 @@ flowchart TD
 
 ### 3. Policy retrieval
 
+- Policies are **documents** (Markdown files under `data/policies/`), not an API. They're loaded into memory at startup.
 - Each policy document has category tags in its front matter (for example `refunds` → `refund`, `cancellation`).
 - Documents are split into passages by heading. Passages from documents tagged with the ticket's category are ranked by lexical (BM25-style) similarity to the ticket text. The top 3 are returned.
 - If the category is wrong, retrieval falls back to ranking all passages and adds `low_retrieval_relevance` if nothing scores above the threshold.
@@ -60,11 +65,11 @@ flowchart TD
 
 ### 4. Escalation rules
 
-Deterministic, defined in the [taxonomy](../product/ticket-taxonomy.md#escalation-rules). Rules read AI labels (category, sentiment) **and** verified facts (booking times, charge counts). Each fired rule is reported with its reason.
+Deterministic, defined in the [taxonomy](../product/ticket-taxonomy.md#escalation-rules). Rules read AI labels (category, subcategory), the ticket's `received_at`, **verified facts** (booking status and times, charge counts) and, for R6 only, a fixed list of legal or chargeback threat phrases. Time-based urgency always comes from verified booking times, never from the customer's text. Sentiment is not an input. Each fired rule is reported with its reason.
 
 ### 5. Next action
 
-A decision table over category, subcategory, intent, sentiment and fact statuses, picking one action from the [fixed list](../product/ticket-taxonomy.md#recommended-next-actions). For example: any category with `booking.status != verified` that needs the booking → `request_booking_reference`.
+An ordered decision table over category, subcategory, fact statuses and fired rules ([table](../product/ticket-taxonomy.md#next-action-decision-table)). For example: a booking-related ticket whose booking isn't `verified` → `request_booking_reference`. Sentiment and intent are not inputs.
 
 ## When sources disagree
 
@@ -75,6 +80,8 @@ A decision table over category, subcategory, intent, sentiment and fact statuses
 | LLM suggests `low`; a rule raises to `urgent` | Final is `urgent`; both values and the rule are shown |
 | LLM suggests `urgent`; no rule fires | Final is `urgent`. Rules never lower priority |
 | Booking reference in text belongs to another email | Facts shown with `booking_customer_mismatch` |
+| Customer says they're stuck at the gate, but the booking can't be verified | R7 sets at least `high`; the AI suggestion can still make it `urgent`; next action `request_booking_reference` |
+| Very angry customer with a low-stakes question | Sentiment `very_negative` is shown; priority isn't raised because of it |
 | Lookup service down | Fact `unavailable`, listed in `unknowns`, `business_service_unavailable` warning |
 
 The principle: **verified facts win for decisions; customer claims are reported, not adopted; nothing is silently dropped.**

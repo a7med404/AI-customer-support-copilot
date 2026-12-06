@@ -28,7 +28,7 @@ The MVP serves the agent's individual workflow. Team management features are out
 
 **W1. Investigate a ticket**
 - *Trigger:* a ticket is submitted to `POST /api/v1/tickets/analyze` ([contract](../api/tickets-analyze.md)).
-- *Steps:* SupportPilot summarises the ticket, labels its category, subcategory, intent and sentiment ([taxonomy](ticket-taxonomy.md)), extracts entities (booking reference, dates, car park, amounts), looks up booking, payment and refund facts through the business services, and retrieves the relevant policies.
+- *Steps:* SupportPilot summarises the ticket, labels its category, subcategory, intent and sentiment ([taxonomy](ticket-taxonomy.md)), extracts the entities in the [canonical list](ticket-taxonomy.md#entities-canonical-list), looks up booking, payment and refund facts through the business services, and retrieves the relevant policies.
 - *Outcome:* the agent sees one analysis that keeps **verified facts** (from the business services) visibly separate from **AI interpretation** (summary, labels, entities), with anything unknown marked as unknown and a recommended next action for the agent to take.
 
 **W2. Draft a reply**
@@ -38,7 +38,7 @@ The MVP serves the agent's individual workflow. Team management features are out
 
 **W3. Prioritise and escalate**
 - *Trigger:* a ticket is analysed.
-- *Steps:* the AI suggests a category and priority; deterministic escalation rules apply on top and can only raise priority, never lower it.
+- *Steps:* the AI suggests a category and priority; deterministic escalation rules, driven by verified booking and payment facts where time or money matters, apply on top and can only raise priority, never lower it. Sentiment doesn't change priority.
 - *Outcome:* urgent tickets are flagged with the reason (which rule or signal fired).
 
 ## Product constraints

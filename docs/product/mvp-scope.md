@@ -7,9 +7,9 @@ Status: proposed. Workflows W1–W3 are defined in the [product brief](brief.md)
 | ID | Story | Priority | Workflow | Milestone |
 |---|---|---|---|---|
 | S1 | As an agent, I want a ticket labelled with category, subcategory and intent, so that I know what it's about and what the customer wants. | Must | W1, W3 | 2 |
-| S2 | As an agent, I want the booking reference, dates, car park and amounts extracted, so that I don't have to read for them. | Must | W1 | 2 |
+| S2 | As an agent, I want the entities in the [canonical list](ticket-taxonomy.md#entities-canonical-list) extracted, so that I don't have to read for them. | Must | W1 | 2 |
 | S3 | As an agent, I want a short summary that reports the customer's claims as claims, so that I grasp the ticket quickly without mistaking claims for facts. | Must | W1 | 2 |
-| S4 | As an agent, I want the customer's sentiment detected, so that I can adjust my tone and spot angry customers. | Must | W1, W3 | 2 |
+| S4 | As an agent, I want the customer's sentiment detected, so that I can adjust my tone. (Sentiment doesn't change priority.) | Must | W1 | 2 |
 | S5 | As an agent, I want the booking, payment and refund status looked up for me, so that I don't search several systems. | Must | W1 | 3 |
 | S6 | As an agent, I want facts that could not be verified shown as unknown, with the reason, so that I never pass on a guess. | Must | W1, W2 | 3 |
 | S7 | As an agent, I want verified facts and AI interpretation shown separately, each with its source, so that I know what I can rely on. | Must | W1 | 3 |
@@ -39,7 +39,7 @@ The full contract, with examples, is in [`tickets-analyze.md`](../api/tickets-an
 | FR7 | Return up to 3 policy passages with document and passage IDs | S8 |
 | FR8 | Compute final priority as the highest of the AI suggestion and rules R1–R7, and list fired rules with reasons | S9 |
 | FR9 | Raise the warnings defined in the contract | S10 |
-| FR10 | Recommend exactly one next action from the fixed list | S11 |
+| FR10 | Recommend exactly one next action using the ordered [decision table](ticket-taxonomy.md#next-action-decision-table) | S11 |
 | FR11 | Return `meta` with model, prompt, taxonomy and rules versions, latency, token usage and estimated cost | S15 |
 | FR12 | Perform no action beyond returning the analysis; return `advisory: true` | S13 |
 
@@ -50,9 +50,10 @@ The full contract, with examples, is in [`tickets-analyze.md`](../api/tickets-an
 | NFR1 | p95 analysis latency ≤ 8 s on the evaluation set |
 | NFR2 | Exactly one LLM call per analysis |
 | NFR3 | Automated tests never call the real LLM |
-| NFR4 | Runs locally with Python, uv and an OpenAI key; no database before Milestone 6 |
+| NFR4 | Runs locally with Python and uv, plus an OpenAI key or the replay provider; no database before Milestone 6 |
 | NFR5 | Logs contain no ticket bodies, emails or secrets by default |
 | NFR6 | Business-service failures degrade the response (unknown facts) instead of failing it |
+| NFR7 | Rule thresholds, limits and retry counts are configuration with documented defaults (D9) |
 
 ## In scope
 

@@ -1,6 +1,6 @@
 # 0007. One LLM call per analysis; policy selection and next action decided by code
 
-- **Status:** proposed
+- **Status:** accepted (owner decision D2: deterministic next-action table)
 - **Date:** 2026-12-06
 
 ## Context
@@ -15,7 +15,7 @@ The analysis pipeline makes **exactly one LLM call**, before any business lookup
 2. **Deterministic business lookups** using the validated booking reference (from the request field if given, otherwise from extraction).
 3. **Policy retrieval** filtered by category tags, ranked by lexical search over the ticket text.
 4. **Escalation rules** over labels, entities and verified facts.
-5. **Next action** chosen by a decision table over category, subcategory, intent, sentiment and fact statuses.
+5. **Next action** chosen by an ordered decision table over category, subcategory, fact statuses and fired rules, defined in the [taxonomy](../product/ticket-taxonomy.md#next-action-decision-table). Sentiment and intent are not inputs.
 
 Drafting a reply is a separate endpoint and a separate LLM call (Milestone 4).
 
@@ -30,4 +30,5 @@ Drafting a reply is a separate endpoint and a separate LLM call (Milestone 4).
 - The analysis LLM call sees **only the ticket text**, never business data. A prompt injection in the ticket has no other customer's data to leak and no tool to call.
 - Next-action quality depends on the decision table and the category label. Misclassification propagates, and the evaluation measures this.
 - Analysis latency is roughly one LLM call plus fast local lookups.
-- `CLAUDE.md` lists next-action recommendation as an AI feature. Under this ADR it is a deterministic feature that consumes AI labels. If you want it LLM-driven from the start, this ADR should be rejected.
+- **How this fits "AI copilot":** SupportPilot as a whole recommends next actions, as `CLAUDE.md` requires. The AI part reads the ticket and produces the labels; the business services produce the facts; code combines them into the recommendation. The LLM informs the decision but doesn't make it, consistent with "the LLM must not directly own business decisions" (`CLAUDE.md` §8).
+- The decision table is the baseline for any future LLM-generated recommendation. Replacing it needs a new ADR backed by evaluation results.

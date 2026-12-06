@@ -1,6 +1,6 @@
 # Architecture overview
 
-Status: proposed, describing the intended MVP design before code exists. The reasons behind each part are in the [ADRs](../adr/). How facts, policies and the LLM interact is in [Grounding](grounding.md); risks are in [Security](../security.md).
+Status: the shape (one process, layers, fixed pipeline, in-process mocks, replay provider, in-memory approval state) is DECIDED through ADRs 0003–0005 and 0007–0009; module and file names are PROPOSED. Nothing is implemented. The reasons behind each part are in the [ADRs](../adr/). How facts, policies and the LLM interact is in [Grounding](grounding.md); risks are in [Security](../security.md).
 
 ## System context
 
@@ -27,7 +27,9 @@ flowchart LR
 
 - One process, one deployable. No database until Milestone 6, no queue, no separate services.
 - The only external call is to OpenAI, and it only receives synthetic ticket text ([data and privacy](../product/data-and-privacy.md)).
-- Mock business services run **in-process** behind interfaces, not as HTTP services. See [open decisions](../open-decisions.md).
+- Mock business services run **in-process** behind interfaces, not as HTTP services ([ADR 0005](../adr/0005-tech-stack.md)).
+- Policies are documents searched in memory; there is no policy API.
+- Without an OpenAI key, the replay provider serves recorded responses for known demo tickets ([ADR 0008](../adr/0008-replay-llm-provider.md)).
 - Nothing leaves the system towards customers ([ADR 0002](../adr/0002-human-in-the-loop-assist.md)).
 
 ## Module layout (modular monolith)
@@ -35,7 +37,7 @@ flowchart LR
 ```
 src/supportpilot/
 ├── main.py               # FastAPI app factory, wires dependencies
-├── config.py             # settings from environment, validated at startup
+├── config.py             # settings from environment, validated at startup, incl. rule thresholds (D9)
 ├── api/
 │   └── v1/
 │       ├── tickets.py    # POST /api/v1/tickets/analyze
@@ -47,21 +49,25 @@ src/supportpilot/
 │   ├── models.py         # Ticket, Interpretation, VerifiedFact, PolicyPassage, Decision, Warning
 │   ├── escalation.py     # escalation rules R1–R7 (pure functions)
 │   ├── next_action.py    # next-action decision table (pure function)
-│   └── ports.py          # interfaces: LLMProvider, BookingService, PaymentService, RefundService, PolicyRetriever
+│   └── ports.py          # interfaces: LLMProvider, BookingService, PaymentService, RefundService, PolicyRetriever, DraftStore (M4)
 ├── ai/
 │   ├── openai_provider.py   # LLMProvider implementation using the OpenAI SDK
+│   ├── replay_provider.py   # LLMProvider serving recorded responses (ADR 0008)
 │   ├── prompts/             # versioned prompt files, e.g. analyze-v1.md
 │   ├── schemas.py           # the structured-output schema for the LLM
 │   └── telemetry.py         # model, latency, tokens, estimated cost per call
 ├── integrations/
 │   ├── mock_business.py  # booking/payment/refund services reading data/business/*.json
-│   └── policy_search.py  # loads data/policies/*.md, lexical ranking
+│   ├── policy_search.py  # loads data/policies/*.md, lexical ranking
+│   └── memory_store.py   # in-memory DraftStore, demo-only (M4, ADR 0009)
 └── evaluation/
+    ├── baseline.py       # keyword baseline classifier (M2)
     └── run.py            # runs datasets through the use case and scores the metrics
 
 data/
 ├── business/             # bookings.json, payments.json, refunds.json (synthetic)
 ├── policies/             # ParkFly policy documents with category tags
+├── recordings/           # replay provider recordings (ADR 0008)
 └── evaluation/           # dev and held-out test sets, adversarial set (JSONL)
 
 tests/
@@ -128,10 +134,11 @@ One LLM call per analysis ([ADR 0007](../adr/0007-single-llm-call-deterministic-
 | Escalation rules | Raise priority from labels and verified facts | [ADR 0006](../adr/0006-classification-and-escalation.md) |
 | Next-action table | Pick one action from a fixed list | [ADR 0007](../adr/0007-single-llm-call-deterministic-decisions.md) |
 | LLM provider | Structured interpretation, telemetry, retries | [ADR 0004](../adr/0004-grounding-and-untrusted-input.md), [ADR 0005](../adr/0005-tech-stack.md) |
-| Mock business services | Read-only lookups over synthetic data | [ADR 0003](../adr/0003-standalone-api-with-adapters.md) |
+| Replay provider | Recorded responses for keyless demos and deterministic tests; refused by the evaluation runner | [ADR 0008](../adr/0008-replay-llm-provider.md) |
+| Mock business services | Read-only, in-process lookups over synthetic data | [ADR 0003](../adr/0003-standalone-api-with-adapters.md), [ADR 0005](../adr/0005-tech-stack.md) |
 | Policy retriever | Category filter plus lexical ranking, in memory | [ADR 0005](../adr/0005-tech-stack.md) |
 | Evaluation runner | Scores the metrics on datasets | [Evaluation strategy](../evaluation.md) |
-| Draft generation and approval | Milestone 4; second LLM call, fact check, approval lifecycle | [ADR 0002](../adr/0002-human-in-the-loop-assist.md) |
+| Draft generation and approval | Milestone 4; second LLM call, fact check, approval lifecycle; in-memory store until Milestone 6 | [ADR 0002](../adr/0002-human-in-the-loop-assist.md), [ADR 0009](../adr/0009-approval-state-before-persistence.md) |
 
 ## Failure behaviour
 

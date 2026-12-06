@@ -144,7 +144,7 @@ Keep responsibilities separated:
 - Domain layer: Business concepts and domain rules.
 - Application layer: Use cases and orchestration.
 - AI layer: LLM provider integration, prompts and structured outputs.
-- Integration layer: Mock booking, payment and policy APIs.
+- Integration layer: Mock booking, payment and refund services, and policy retrieval.
 - Evaluation layer: Dataset and AI quality measurement.
 
 Do not create layers or modules without a real responsibility.
@@ -267,9 +267,9 @@ Milestone 1: Python backend foundation.
 
 Milestone 2: LLM integration.
 
-Milestone 3: Business context and tool calling.
+Milestone 3: Business context, policy retrieval and decision rules.
 
-Milestone 4: Recommendations and response generation.
+Milestone 4: Response generation and human approval.
 
 Milestone 5: AI evaluation and reliability.
 
@@ -292,7 +292,7 @@ Project documentation (read the relevant parts before planning a task):
 - `docs/architecture/grounding.md`: how verified facts, policies and LLM output interact; conflict handling.
 - `docs/security.md`: threats, prompt injection defences, validation, human approval.
 - `docs/adr/`: architecture decisions. Add a new ADR for any significant decision; don't rewrite accepted ones.
-- `docs/open-decisions.md`: decisions awaiting approval; don't build on an open one without asking.
+- `docs/open-decisions.md`: decisions register, marking each decision DECIDED or OPEN; don't build on an OPEN one without asking.
 - `docs/evaluation.md`: synthetic dataset and how each metric is calculated.
 - `docs/glossary.md`: domain terms; use them consistently in code.
 

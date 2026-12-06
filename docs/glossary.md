@@ -23,10 +23,11 @@ Each term has one meaning across the docs and the code.
 - **Subcategory:** the specific issue within a category; always belongs to its category.
 - **Intent:** what the customer wants done (for example `get_refund`, `get_status`), separate from what the ticket is about.
 - **Priority:** `urgent`, `high`, `normal` or `low`. The **final priority** is the highest of the AI's suggestion and every escalation rule that fired.
-- **Sentiment:** the customer's tone as detected from the ticket.
-- **Entity:** a structured detail extracted from the ticket text (booking reference, dates, car park, amounts).
+- **Sentiment:** the customer's tone as detected from the ticket. Shown to the agent; never changes priority or next action.
+- **Entity:** a structured detail extracted from the ticket text, from the [canonical entity list](product/ticket-taxonomy.md#entities-canonical-list). Always AI interpretation, never a verified fact.
+- **Blocking subcategory:** a subcategory where the customer is typically stuck right now (for example `shuttle_not_arrived`); used by escalation rules R1 and R7.
 - **Escalation rule:** deterministic code that can raise a ticket's priority, never lower it, and records why.
-- **Next action:** a step the agent should take, chosen from a fixed list. Suggested only; SupportPilot never carries it out.
+- **Next action:** a step the agent should take, chosen by the deterministic decision table from a fixed list. Suggested only; SupportPilot never carries it out.
 - **Draft:** a reply SupportPilot proposes for a ticket. Never sent by SupportPilot.
 - **Draft decision:** the agent's verdict on a draft: approve, edit then approve, or reject.
 - **Ready to send:** a draft with an approval decision. Sending happens outside SupportPilot.
@@ -48,6 +49,8 @@ Each term has one meaning across the docs and the code.
 ## AI and evaluation
 
 - **Provider interface:** the boundary through which all LLM calls go, so the provider can be replaced.
+- **Replay provider:** an implementation of the provider interface that returns recorded responses, for keyless demos and deterministic tests. Never used for evaluation.
+- **Keyword baseline:** a simple classifier based on keyword rules, used as the comparison point for LLM classification.
 - **Prompt version:** an identifier for a stored prompt, recorded with every LLM call and evaluation result.
 - **Adapter:** code translating between SupportPilot's ticket model and an external system such as a helpdesk.
 - **Development set:** evaluation data used while tuning prompts.

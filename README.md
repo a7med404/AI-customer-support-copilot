@@ -35,7 +35,7 @@ Python 3.12+, FastAPI, Pydantic, the OpenAI Python SDK, Pytest, Ruff, uv and Doc
 | [Grounding](docs/architecture/grounding.md) | How verified facts, policies and the LLM interact |
 | [Security](docs/security.md) | Threats, prompt injection, validation, human approval |
 | [Architecture decisions](docs/adr/) | Why the system looks the way it does |
-| [Open decisions](docs/open-decisions.md) | What still needs deciding, with recommendations |
+| [Decisions register](docs/open-decisions.md) | Every decision marked DECIDED or OPEN, with recommendations |
 | [Evaluation strategy](docs/evaluation.md) | Synthetic dataset, metrics and how each is calculated |
 | [Glossary](docs/glossary.md) | Terms used across docs and code |
 | [Roadmap](docs/roadmap.md) | Milestones 0–7 with exit criteria |

@@ -1,77 +1,77 @@
-# Open decisions
+# Decisions register
 
-Decisions still needing approval, with a recommendation for each. When one is decided, record it in the relevant ADR or doc and remove it from this list.
+Status of every decision raised during Milestone 0. A decision is **DECIDED** only when the project owner has settled it; where it is recorded is listed. Everything else needs the owner's input.
 
-| # | Decision | Needed by | Blocks |
+## Summary
+
+| # | Decision | Status | Recorded in |
 |---|---|---|---|
-| D1 | Approve the ticket taxonomy | Milestone 1 (dataset) | Labelled dataset, escalation rules, LLM schema |
-| D2 | Next action: decision table or LLM | Milestone 3 | ADR 0007 |
-| D3 | Mock business services: in-process or HTTP | Milestone 1 | Integration layer shape |
-| D4 | Public demo without an OpenAI key (replay mode) | Milestone 2 | Provider interface |
-| D5 | OpenAI model and cost budget per analysis | Milestone 2 | Latency and cost targets |
-| D6 | Draft approval state before Milestone 6 persistence | Milestone 4 | Approval flow |
-| D7 | Authentication and rate limiting for a public demo | Milestone 7 | Deployment |
-| D8 | Swagger only, or a minimal agent screen | Milestone 7 (handling-time study) | Study design |
-| D9 | Proposed numeric thresholds | Milestones 2–3 | Targets and rules |
+| D1 | Approve the refined ticket taxonomy, escalation rules and next-action table | **OPEN: awaiting approval of the revised version** | [Taxonomy](product/ticket-taxonomy.md), [ADR 0006](adr/0006-classification-and-escalation.md) |
+| D2 | Next action by deterministic decision table | **DECIDED** | [ADR 0007](adr/0007-single-llm-call-deterministic-decisions.md) |
+| D3 | Mock business services in-process | **DECIDED** | [ADR 0005](adr/0005-tech-stack.md) |
+| D4 | Replay provider for keyless demos and deterministic tests | **DECIDED** | [ADR 0008](adr/0008-replay-llm-provider.md) |
+| D5 | Model selection | **DECIDED: process** (evaluate two candidates). **OPEN: candidates and cost ceiling** | [Evaluation](evaluation.md#model-selection) |
+| D6 | In-memory approval state behind an interface until Milestone 6 | **DECIDED** | [ADR 0009](adr/0009-approval-state-before-persistence.md) |
+| D7 | No auth locally; auth and rate limiting before public deployment | **DECIDED** | [Security](security.md#deployment-access-control) |
+| D8 | Swagger first; minimal agent UI later if needed | **DECIDED: Swagger for Milestones 1–6.** **OPEN: whether to build the UI** (decide at Milestone 7) | [Roadmap](roadmap.md) |
+| D9 | Numeric thresholds are initial, configurable values subject to evaluation | **DECIDED: policy.** Values approved with D1 | [ADR 0005](adr/0005-tech-stack.md), list below |
+| D10 | Size of the urgent test sample | **OPEN** (new) | [Evaluation](evaluation.md#honest-limits) |
 
-## D1. Approve the ticket taxonomy
+## Still needing the owner's input
 
-[Ticket taxonomy](product/ticket-taxonomy.md): 9 categories, 25 subcategories, 9 intents, 4 sentiments, 4 priorities, rules R1–R7, 8 next actions.
+### D1. Approve the refined taxonomy
 
-- **Trade-off:** more labels give agents finer information but need more training examples and lower per-label accuracy. Fewer labels are easier to hit 0.85 macro-F1 on.
-- **Recommendation:** approve as is. The macro-F1 target applies only to the 9 categories; subcategory, intent and sentiment are reported without targets until a baseline exists.
+The taxonomy was revised after the independent review. The reviewed version is no longer the one being approved. Changes:
 
-## D2. Next action: decision table or LLM
+- `theft_or_loss` split into `vehicle_break_in`, `vehicle_theft` and `lost_property` (27 subcategories instead of 25).
+- A canonical entity list added, with normalisation rules.
+- Escalation rules revised: sentiment removed (R6 now matches legal or chargeback threat phrases), R1 limited to blocking subcategories and a 3-hour window, R2 limited to vehicle theft, R7 lowered from `urgent` to `high`. Each change is explained in the [taxonomy](product/ticket-taxonomy.md#changes-from-the-reviewed-version).
+- An ordered next-action decision table added (its mechanism is decided by D2; its rows are part of D1).
+- The R6 threat phrase list needs its first version agreed.
 
-[ADR 0007](adr/0007-single-llm-call-deterministic-decisions.md) proposes a deterministic table over labels and fact statuses. `CLAUDE.md` describes next-action recommendation as an AI feature.
+**Recommendation:** approve. This blocks the labelled dataset and the LLM output schema.
 
-- **Table:** zero extra latency or cost, fully explainable, testable without the LLM, and no business data in a prompt alongside untrusted text. But rigid on unusual tickets, and misclassification carries through.
-- **LLM call after the lookups:** handles nuance, but doubles cost and latency, adds a failure mode, and mixes business data with untrusted text in one prompt.
-- **Recommendation:** table first; it becomes the baseline. Add an LLM recommendation only if evaluation shows the table underperforming.
+### D5. Model candidates and cost ceiling
 
-## D3. Mock business services: in-process or HTTP
+The process is decided: run the Milestone 2 development set on two candidate OpenAI models and select the cheapest that meets the category macro-F1 and urgent-recall targets. Still needed from the owner:
 
-- **In-process (proposed):** simpler, faster tests, one process. Doesn't exercise network failures, but the mock can simulate errors and latency by configuration.
-- **HTTP routes (for example `/mock/bookings/{ref}`) called through an HTTP client:** more realistic, closer to a real integration, a better portfolio signal for integration work. Adds an HTTP client, timeouts and serialisation to every lookup.
-- **Recommendation:** in-process behind interfaces now. Adding an HTTP implementation later is a contained change and could be a good Milestone 3 learning task.
+- **Which two candidates.** Recommendation: one small, low-cost model and one larger model from the current OpenAI line-up, chosen at Milestone 2 so they're current.
+- **A cost ceiling per analysis**, to judge results against. No figure has been set.
 
-## D4. Public demo without an OpenAI key
+### D8. Minimal agent UI
 
-- **Yes:** add a replay provider that serves recorded responses for the demo tickets. Anyone can try it free; responses are realistic but fixed.
-- **No:** visitors need their own key or a hosted demo you pay for.
-- **Recommendation:** yes. The replay provider is small, also useful for deterministic integration tests, and fits behind the existing provider interface.
+Swagger is the working surface through Milestone 6. A handling-time study needs a realistic surface; timing people in Swagger would measure Swagger. Decide at Milestone 7 whether to run the study and build the smallest possible screen (one page: ticket, analysis, draft, approve), without a frontend framework.
 
-## D5. OpenAI model and cost budget
+### D10. Size of the urgent test sample
 
-- A larger model probably classifies better but costs more and is slower. The evaluation decides; the choice is configuration, not code.
-- **Recommendation:** run the development set on two candidate models in Milestone 2 and pick the cheapest that meets the category and urgent-recall targets. Set a cost ceiling per analysis now, to judge the result against.
+The plan has at least 40 urgent tickets in the held-out test set. If the system misses 2 of 40 (observed recall 0.95), the 95% confidence interval is roughly 0.83–0.99, so the result can't show the true recall is above 0.90.
 
-## D6. Draft approval state before persistence
+- **Keep 40:** less labelling; report the interval and treat the target as indicative.
+- **Raise to about 80:** the interval narrows to roughly ±0.05; costs about 40 more hand-checked urgent tickets.
 
-Milestone 4 adds drafts and approvals; PostgreSQL arrives in Milestone 6.
+**Recommendation:** raise to 80 urgent test tickets, since urgent recall is the safety-critical metric.
 
-- **In-memory store until Milestone 6:** keeps the milestone order; approvals are lost on restart.
-- **Bring PostgreSQL forward to Milestone 4:** durable from the start; earlier infrastructure.
-- **Recommendation:** in-memory behind a storage interface, clearly documented as demo-only, so the switch is local.
+## Decided
 
-## D7. Authentication and rate limiting for a public demo
+| # | Decision | Notes |
+|---|---|---|
+| D2 | Next action chosen by a deterministic, ordered decision table over AI labels, fact statuses and fired rules | The LLM informs, code decides. An LLM-generated recommendation may be evaluated later against the table as baseline, via a new ADR |
+| D3 | Mock booking, payment and refund services run in-process behind interfaces | An HTTP implementation can be added later behind the same interfaces |
+| D4 | Replay provider for keyless demos and deterministic tests | Extends ADR 0003; evaluation never runs in replay mode |
+| D5 (process) | Two candidate models evaluated on the development set before selecting one | Candidates and cost ceiling still open |
+| D6 | Draft approval state in memory behind a storage interface until Milestone 6 | Demo-only; the approval rule is enforced in the application layer |
+| D7 | No authentication for local use; API key and rate limiting required before any public deployment, plus a hard spend limit on the OpenAI account | Recorded in security |
+| D8 (part) | Swagger is the working surface through Milestone 6 | UI decision at Milestone 7 |
+| D9 (policy) | Thresholds live in configuration with documented defaults and are tuned through evaluation | The default values are below |
 
-- **Recommendation:** none for local use. Before any public deployment: a static API key header and per-key rate limiting, plus a hard spend limit on the OpenAI account.
+### Initial threshold values (approved with D1)
 
-## D8. Swagger only, or a minimal agent screen
-
-- Swagger is enough to build and demo the API. A handling-time study needs a realistic working surface; timing people in Swagger would measure Swagger.
-- **Recommendation:** decide at Milestone 7. If the study is run, build the smallest possible screen (one page: ticket, analysis, draft, approve) without a frontend framework.
-
-## D9. Proposed numeric thresholds
-
-These are starting values to approve or adjust:
-
-| Value | Where |
-|---|---|
-| 6 h window for R1, 48 h for R3 | [Taxonomy](product/ticket-taxonomy.md#escalation-rules) |
-| Ticket body ≤ 5,000 characters | [API contract](api/tickets-analyze.md) |
-| p95 latency ≤ 8 s | [MVP scope](product/mvp-scope.md) |
-| Booking reference extraction recall ≥ 0.98 | [Evaluation](evaluation.md) |
-| Top 3 policy passages | [Grounding](architecture/grounding.md) |
-| 2 retries on LLM transient errors, 1 corrective retry on invalid output | [Architecture overview](architecture/overview.md) |
+| Value | Default | Where |
+|---|---|---|
+| R1 window around the booking | 3 h before start to 3 h after end | [Taxonomy](product/ticket-taxonomy.md#escalation-rules) |
+| R3 imminent travel window | 48 h | Taxonomy |
+| Ticket body length | ≤ 5,000 characters | [API contract](api/tickets-analyze.md) |
+| p95 analysis latency | ≤ 8 s | [MVP scope](product/mvp-scope.md) |
+| Booking reference extraction recall | ≥ 0.98 | [Evaluation](evaluation.md) |
+| Policy passages returned | Top 3 | [Grounding](architecture/grounding.md) |
+| LLM retries | 2 on transient errors, 1 corrective retry on invalid output | [Architecture overview](architecture/overview.md) |

@@ -1,6 +1,6 @@
 # `POST /api/v1/tickets/analyze`
 
-Status: proposed contract, awaiting approval. Labels come from the [ticket taxonomy](../product/ticket-taxonomy.md); the rules for which data is trusted are in [Grounding](../architecture/grounding.md).
+Status: PROPOSED contract, awaiting approval with the taxonomy (D1). Labels and the entity fields come from the [ticket taxonomy](../product/ticket-taxonomy.md) (see [entities](../product/ticket-taxonomy.md#entities-canonical-list)); the rules for which data is trusted are in [Grounding](../architecture/grounding.md).
 
 Analyses one support ticket and returns an advisory analysis for a human agent. It doesn't send anything, change any booking, or store the ticket (storage arrives in Milestone 6).
 
@@ -240,7 +240,10 @@ Errors use one body shape:
 | `422` | `validation_error` | The request breaks the rules above. FastAPI's field-level details are included |
 | `503` | `llm_unavailable` | The LLM call failed or timed out after bounded retries |
 | `502` | `llm_invalid_output` | The LLM output failed schema validation after one corrective retry |
+| `422` | `no_replay_recording` | Replay mode only ([ADR 0008](../adr/0008-replay-llm-provider.md)): no recorded response exists for this ticket and prompt version |
 | `500` | `internal_error` | Anything unexpected. No stack traces or internal details in the body |
+
+In replay mode, successful responses carry `meta.model = "replay:<original model>"`.
 
 Business-service failures don't fail the request: they show up as `unavailable` facts plus a warning, because a partial, honest analysis is more useful than none.
 
@@ -253,4 +256,4 @@ The contract above is the MVP target. Sections are filled in as milestones land;
 | Request validation, `analysis_id`, `meta` (without LLM fields) | 1 |
 | `interpretation`, LLM fields in `meta` | 2 |
 | `verified_facts`, `policies`, `decision.priority`, `warnings` | 3 |
-| `decision.next_action` | 3 (deterministic, per [ADR 0007](../adr/0007-single-llm-call-deterministic-decisions.md)) |
+| `decision.next_action` | 3 (deterministic decision table, [ADR 0007](../adr/0007-single-llm-call-deterministic-decisions.md)) |

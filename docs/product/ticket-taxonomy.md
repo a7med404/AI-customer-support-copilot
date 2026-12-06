@@ -1,18 +1,18 @@
 # Ticket taxonomy
 
-Status: proposed, awaiting approval. This is the single source for the labels SupportPilot predicts and the evaluation dataset uses. Code enums are generated from, or checked against, this document.
+Status: **PROPOSED, revised after the independent review; awaiting approval (D1).** This is the single source for the labels SupportPilot predicts, the entities it extracts, the escalation rules, the next-action table and the evaluation labels. Code enums and rule implementations must match it. All numeric thresholds are initial, configurable values ([D9](../open-decisions.md)).
 
 A ticket gets five labels:
 
 | Label | Answers | Produced by | Evaluated as |
 |---|---|---|---|
 | Category | What is the ticket about? | LLM | Macro-F1 (target ≥ 0.85) |
-| Subcategory | Which specific issue within the category? | LLM, must belong to the category | Accuracy (reported, no target yet) |
+| Subcategory | Which specific issue within the category? | LLM, must belong to the category | Accuracy (reported) |
 | Intent | What does the customer want done? | LLM | Macro-F1 (reported) |
 | Sentiment | How does the customer feel? | LLM | Macro-F1 (reported) |
 | Priority | How quickly must it be handled? | LLM suggestion, then deterministic rules | Urgent recall (target ≥ 0.95) |
 
-Category and intent are deliberately separate. "My refund still hasn't arrived, I want to cancel my next booking" is category `refund`, intent `cancel`. Combining them would multiply labels and make each one harder to predict and evaluate.
+Category and intent are deliberately separate. "My refund still hasn't arrived, I want to cancel my next booking" is category `refund`, intent `cancel`.
 
 ## Categories and subcategories
 
@@ -38,14 +38,18 @@ Category and intent are deliberately separate. "My refund still hasn't arrived, 
 | | `keys_issue` | "The staff can't find my keys." |
 | | `extra_charge_on_return` | "They want €40 extra because my flight was late." |
 | `damage_incident` | `vehicle_damage` | "There's a new dent in my door." |
-| | `theft_or_loss` | "My car was broken into at the car park." |
+| | `vehicle_break_in` | "My car was broken into and my bag was taken." |
+| | `vehicle_theft` | "My car is gone. It's not in the car park." |
+| | `lost_property` | "I left my sunglasses on the shuttle." |
 | `general` | `general_question` | "Do you offer parking at Eindhoven?" |
 | | `account_access` | "I can't log in to see my bookings." |
 | | `feedback` | "Great service, the shuttle driver was very helpful." |
 | `other` | `unclassifiable` | Unclear, empty or unrelated to ParkFly |
 | | `spam` | Advertising or automated messages |
 
-9 categories, 25 subcategories. `other` exists so the model has a correct answer for tickets that don't fit, instead of being forced into a wrong category.
+9 categories, 27 subcategories. `other` gives the model a correct answer for tickets that don't fit.
+
+**Blocking subcategories** are the ones where the customer is typically stuck right now: `cannot_find_car_park`, `shuttle_not_arrived`, `entry_refused`, `vehicle_not_ready`, `keys_issue`. Rules R1 and R7 use this set. `extra_charge_on_return` is not blocking: it's a money dispute, even if raised at the car park.
 
 ## Intent
 
@@ -70,48 +74,81 @@ When a ticket has several requests, the label is the one the customer most needs
 | `positive` | Satisfied or thankful |
 | `neutral` | Factual, no strong emotion |
 | `negative` | Unhappy, frustrated or disappointed |
-| `very_negative` | Angry, threatening (for example legal action, chargeback, public review) |
+| `very_negative` | Angry or hostile |
 
-Four levels, not more: finer scales are hard to label consistently, which makes the evaluation noisy. `very_negative` is kept separate because it feeds an escalation rule.
+Sentiment is shown to the agent (for tone) and evaluated, but **drives no deterministic decision**: no escalation rule and no next-action rule reads it. How upset a customer is doesn't tell us how time-critical the problem is.
+
+## Entities (canonical list)
+
+Every document and the API contract refer to this list. All entities are **AI interpretation**: extracted from untrusted text, validated for format, never treated as verified facts. A booking reference becomes meaningful only when a lookup returns `verified`.
+
+| Entity | Type | Normalisation and validation | Invalid value |
+|---|---|---|---|
+| `booking_reference` | string or null | Upper-case, hyphen inserted (`pf48213` → `PF-48213`); must match `PF-\d{5}` | `null` + `invalid_entity_dropped` |
+| `airport` | string or null | As written, trimmed | — |
+| `car_park` | string or null | As written, trimmed | — |
+| `flight_time` | string or null | `HH:MM`, 24-hour, as stated by the customer (no time zone assumed) | `null` + warning |
+| `flight_number` | string or null | Upper-case, no spaces; must match `[A-Z0-9]{2}\d{1,4}` | `null` + warning |
+| `licence_plate` | string or null | Upper-case, spaces and hyphens removed | — |
+| `dates` | list of `{value, role}` | `value` ISO date; `role` ∈ `start`, `end`, `travel`, `other` | Item dropped + warning |
+| `amounts` | list of `{value, currency}` | `value` decimal string; `currency` ISO 4217 | Item dropped + warning |
 
 ## Priority
 
 | Priority | Definition | First-response target (fictional ParkFly policy) |
 |---|---|---|
-| `urgent` | The customer is blocked right now or within hours, at or travelling to the car park or airport, or there is a safety or theft issue | 15 minutes |
-| `high` | Money is wrong (double charge, disputed refund), vehicle damage, travel within 48 hours, or legal or chargeback threats | 2 hours |
-| `normal` | A request that needs action but isn't time-critical | 24 hours |
+| `urgent` | The customer is blocked right now or within hours at the car park or airport, or the vehicle has been stolen | 15 minutes |
+| `high` | Money is wrong (double charge, disputed refund), vehicle damage or break-in, travel within 48 hours, a legal or chargeback threat, or a possibly blocked customer whose booking can't be verified | 2 hours |
+| `normal` | A request that needs action but isn't time-critical, including lost property | 24 hours |
 | `low` | Information, feedback, invoices, spam | 72 hours |
 
 ### Escalation rules
 
-The LLM suggests a priority from the text. These deterministic rules then run on the labels, the extracted entities and the **verified facts**. Rules can only raise priority. The final priority is the highest of the AI suggestion and every rule that fires.
+The LLM suggests a priority from the text. These deterministic rules then run on labels, entities, the ticket's `received_at`, the ticket text (R6 only) and **verified facts**. Rules can only raise priority. The final priority is the highest of the AI suggestion and every rule that fires.
 
-| Rule | Condition | Raises to | Uses verified facts? |
+| Rule | Condition | Raises to | Driven by |
 |---|---|---|---|
-| `R1_active_booking_blocked` | Category `arrival_access` or `vehicle_return`, and the booking is active now or starts or ends within 6 hours | `urgent` | Yes: booking times |
-| `R2_theft` | Subcategory `theft_or_loss` | `urgent` | No |
-| `R3_imminent_travel` | Booking starts within 48 hours, and category is `booking` or `cancellation` | `high` | Yes: booking start |
-| `R4_duplicate_charge_confirmed` | Payment lookup shows more than one successful charge for the booking | `high` | Yes: payments |
-| `R5_damage` | Subcategory `vehicle_damage` | `high` | No |
-| `R6_very_negative` | Sentiment `very_negative` | `high` | No |
-| `R7_text_urgency_without_booking` | Category `arrival_access` or `vehicle_return`, but the booking could not be verified | `urgent` | Yes: verification failed |
+| `R1_active_booking_blocked` | Blocking subcategory, booking `verified` with status `confirmed`, and `received_at` falls between 3 h before `starts_at` and 3 h after `ends_at` | `urgent` | Verified booking times + AI subcategory |
+| `R2_vehicle_theft` | Subcategory `vehicle_theft` | `urgent` | AI subcategory |
+| `R3_imminent_travel` | Category `booking` or `cancellation`, booking `verified` and `confirmed`, `starts_at` within 48 h after `received_at` | `high` | Verified booking start + AI category |
+| `R4_duplicate_charge_confirmed` | Payment facts show more than one successful charge for the booking | `high` | Verified payments only |
+| `R5_vehicle_damage_or_break_in` | Subcategory `vehicle_damage` or `vehicle_break_in` | `high` | AI subcategory |
+| `R6_legal_or_chargeback_threat` | Ticket text matches the versioned threat phrase list (for example "chargeback", "legal action", "lawyer", "solicitor", "small claims court") | `high` | Deterministic text match |
+| `R7_unverified_booking_blocked` | Blocking subcategory and booking not `verified` (`not_found`, `not_looked_up` or `unavailable`) | `high` | Fact status + AI subcategory |
 
-R7 exists because an unverifiable booking must not lower urgency: someone stuck at a gate who typed the booking reference wrong is still stuck.
+Each fired rule is reported with its reason (for example which phrase matched for R6, which booking times for R1).
 
-Rule thresholds (6 hours, 48 hours) are starting values to tune against the evaluation set.
+#### Changes from the reviewed version
 
-## Recommended next actions
+| Rule | Before | After | Why |
+|---|---|---|---|
+| R1 | Any `arrival_access`/`vehicle_return` ticket with booking active or within 6 h | Blocking subcategories only, `confirmed` bookings only, 3 h window around the booking | A money dispute raised at the car park isn't urgent; a question five hours before arrival isn't either. The narrower window and subcategory set cut false urgent escalations while still catching a customer stuck at the gate or waiting for their car. Still driven by verified booking times |
+| R2 | `theft_or_loss` → `urgent` | `vehicle_theft` → `urgent` only | Theft of the vehicle strands the customer and involves police, so it stays urgent. Lost property is now its own subcategory with no rule (normal). Break-ins moved to R5 |
+| R3 | Any booking starting within 48 h | Adds: booking `confirmed` | A cancelled or pending booking has no imminent travel to protect |
+| R4 | Unchanged | Unchanged | Already purely verified-fact driven |
+| R5 | `vehicle_damage` → `high` | Adds `vehicle_break_in` | Break-in (items stolen from the vehicle) is serious but not time-critical once reported |
+| R6 | Sentiment `very_negative` → `high` | Legal or chargeback threat phrases → `high`; sentiment no longer used | Sentiment alone must not set operational urgency: an angry customer with an invoice question isn't high priority. A legal or chargeback threat has a concrete business consequence, and a phrase list is deterministic and auditable |
+| R7 | Unverified booking on any access/return ticket → `urgent` | Blocking subcategory only → `high` | Raising every unverifiable access ticket to urgent would let a typo or a fake reference trigger the most expensive escalation, and would fire for past events too. `high` keeps a 2-hour floor; if the text itself shows urgency, the AI suggestion still makes it `urgent`, and rules never lower it |
 
-A fixed list, so recommendations can be evaluated and never turn into actions SupportPilot takes itself. How they're chosen is in [ADR 0007](../adr/0007-single-llm-call-deterministic-decisions.md).
+Trade-off accepted: a genuinely stranded customer whose booking can't be verified now relies on the AI suggestion for `urgent`, with R7 guaranteeing `high` and the next action asking for the booking reference. The evaluation reports urgent recall for this scenario separately.
 
-| Action | When |
-|---|---|
-| `request_booking_reference` | No booking reference found, or none could be verified |
-| `request_more_details` | The issue is unclear or key details are missing |
-| `reply_with_information` | Verified facts and policy are enough to answer |
-| `contact_car_park_operator` | Arrival, shuttle, vehicle-return or key issues that need the operator |
-| `forward_to_finance` | Payment problems, refund requests and refund disputes |
-| `forward_to_claims` | Damage, theft or loss |
-| `escalate_to_team_lead` | Legal or chargeback threats (ticket history isn't stored in the MVP, so repeat contact can't be detected yet) |
-| `no_action_needed` | Feedback and spam |
+Known limitation: R6 matches text, so a customer (or an injection) can add a threat phrase to reach `high`. It can't reach `urgent`, the matched phrase is shown to the agent, and false `high` is a cheap error compared with a missed legal threat.
+
+## Next-action decision table
+
+**DECIDED ([ADR 0007](../adr/0007-single-llm-call-deterministic-decisions.md), D2):** the next action is chosen by this deterministic table, not by the LLM. The LLM contributes the labels it reads from; the business services contribute the facts. The rows are part of the proposed taxonomy and are approved with D1.
+
+Rows are evaluated in order; the first match wins.
+
+| # | Condition | Action |
+|---|---|---|
+| 1 | Subcategory `spam` or `feedback` | `no_action_needed` |
+| 2 | R6 fired | `escalate_to_team_lead` |
+| 3 | Subcategory `vehicle_damage`, `vehicle_break_in` or `vehicle_theft` | `forward_to_claims` |
+| 4 | Category in `booking`, `cancellation`, `refund`, `payment`, `arrival_access`, `vehicle_return`, and booking not `verified` | `request_booking_reference` |
+| 5 | Category `arrival_access` or `vehicle_return` (except `extra_charge_on_return`), or subcategory `lost_property` | `contact_car_park_operator` |
+| 6 | Subcategory `double_charge`, `payment_failed`, `wrong_amount`, `refund_request`, `refund_amount_dispute` or `extra_charge_on_return` | `forward_to_finance` |
+| 7 | Subcategory `unclassifiable` | `request_more_details` |
+| 8 | Anything else | `reply_with_information` |
+
+Sentiment and intent are not inputs. Ticket history isn't stored in the MVP, so repeat contact can't trigger an escalation yet.

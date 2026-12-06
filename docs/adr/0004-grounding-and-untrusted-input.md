@@ -1,7 +1,9 @@
 # 0004. Business facts from deterministic lookups; policies from retrieval; LLM never the source of facts
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-06
+
+Basis for acceptance: the principles were set by the project owner in the [brief](../product/brief.md) and `CLAUDE.md` (the LLM never invents booking, payment or refund information; facts come only from trusted mocked services; unknowns stay unknown; customer messages and retrieved documents are untrusted). The owner's review confirmed that business lookups are orchestrated by application code, not LLM tool calling, and decided the next-action mechanism (D2, [ADR 0007](0007-single-llm-call-deterministic-decisions.md)).
 
 ## Context
 
