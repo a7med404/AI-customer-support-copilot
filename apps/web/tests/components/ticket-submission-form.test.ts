@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import TicketSubmissionForm from '~/components/TicketSubmissionForm.vue'
+import TicketSubmissionForm from '~/components/ticket/TicketSubmissionForm.vue'
 
 const REQUEST_FIELDS = [
   'external_id',
@@ -33,9 +33,9 @@ describe('TicketSubmissionForm', () => {
     expect(value).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
   })
 
-  it('keeps submission disabled until the analyze endpoint exists', async () => {
+  it('keeps submission disabled until it is connected', async () => {
     const wrapper = await mountSuspended(TicketSubmissionForm)
     expect(wrapper.find('button[type="submit"]').attributes('disabled')).toBeDefined()
-    expect(wrapper.text()).toContain('Submitting isn\'t available yet')
+    expect(wrapper.text()).toContain('Submitting isn\'t connected yet')
   })
 })
