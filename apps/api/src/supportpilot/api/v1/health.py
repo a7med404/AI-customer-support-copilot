@@ -1,17 +1,15 @@
 """`GET /api/v1/health`, per the health contract in `docs/api/README.md`."""
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
 from supportpilot import __version__
+from supportpilot.api.dependencies import get_settings
+from supportpilot.config import Settings
 
 router = APIRouter(tags=["health"])
-
-# No LLM provider is wired up in Milestone 1, so the health check reports the default.
-# Configuration (openai or replay) arrives with the provider interface in Milestone 2.
-_LLM_PROVIDER: Literal["openai", "replay"] = "openai"
 
 
 class HealthResponse(BaseModel):
@@ -21,5 +19,5 @@ class HealthResponse(BaseModel):
 
 
 @router.get("/health")
-def health() -> HealthResponse:
-    return HealthResponse(status="ok", version=__version__, llm_provider=_LLM_PROVIDER)
+def health(settings: Annotated[Settings, Depends(get_settings)]) -> HealthResponse:
+    return HealthResponse(status="ok", version=__version__, llm_provider=settings.llm_provider)

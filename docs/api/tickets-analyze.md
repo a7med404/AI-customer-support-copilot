@@ -339,6 +339,32 @@ Validation errors add a `fields` list with one entry per invalid field, using th
 | `502` | `llm_invalid_output` | The LLM output failed schema validation after one corrective retry |
 | `500` | `internal_error` | Anything unexpected. No stack traces or internal details in the body |
 
+**Read `error.code`, not just the status.** HTTP `422` carries two different errors: `validation_error` (the request is wrong; fix the input) and `no_replay_recording` (the request is valid, but replay mode has no recording for it). Clients must branch on `error.code`. Only `validation_error` includes a `fields` list.
+
+### Bodies that aren't a JSON object
+
+When the body can't be read as a JSON object, no single field is at fault. The response is still `422 validation_error`, with an **empty** `fields` list and a fixed message:
+
+```json
+{
+  "error": {
+    "code": "validation_error",
+    "message": "The request body must be a JSON object matching the API contract.",
+    "request_id": "…",
+    "fields": []
+  }
+}
+```
+
+This applies to:
+
+- valid JSON that isn't an object: an array, string, number, boolean or `null`;
+- an empty or missing body;
+- malformed JSON;
+- a body not sent as `application/json`.
+
+An empty object `{}` *is* an object, so it gets a normal field-level response listing each missing required field.
+
 In replay mode, successful responses carry `meta.model = "replay:<original model>"`.
 
 Business-service failures don't fail the request: they show up as `unavailable` facts plus a warning, because a partial, honest analysis is more useful than none.
@@ -350,8 +376,12 @@ The contract above is the MVP target. Sections are filled in as milestones land;
 | Section | Milestone |
 |---|---|
 | Request validation, `analysis_id`, `external_id`, `advisory`, `meta.latency_ms.total` | 1 |
-| `interpretation`, LLM fields in `meta` (`model`, `prompt_version`, `taxonomy_version`, `latency_ms.llm`, `usage`, `estimated_cost_usd`) | 2 |
-| `verified_facts`, `policies`, `decision` (priority and next action), `warnings`, `meta.rules_version` | 3 |
+| `interpretation`, LLM fields in `meta` (`model`, `prompt_version`, `taxonomy_version`, `latency_ms.llm`, `usage`, `estimated_cost_usd`), `warnings` (only `invalid_entity_dropped` until Milestone 3) | 2 |
+| `verified_facts`, `policies`, `decision` (priority and next action), the other warning codes, `meta.rules_version` | 3 |
+
+Owner decisions for Milestone 2:
+- `warnings` is delivered from Milestone 2, because entity normalisation already produces `invalid_entity_dropped`; an empty list means no warnings.
+- In replay mode, `meta.usage` and `meta.estimated_cost_usd` are `null` (not applicable: no tokens are used). `meta.model` starts with `replay:` to make this visible.
 
 ### What Milestone 1 returns
 

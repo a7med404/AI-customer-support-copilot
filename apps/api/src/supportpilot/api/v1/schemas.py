@@ -1,13 +1,13 @@
-"""Request and response models for API v1.
+"""Request and response models for API v1 (docs/api/tickets-analyze.md).
 
-The analyze request follows `docs/api/tickets-analyze.md`: one flat JSON object with seven
-fields, unknown fields rejected.
+The analyze request is one flat JSON object with seven fields, unknown fields rejected.
+The response carries only the sections delivered so far; later sections are absent.
 """
 
 import re
 from datetime import datetime
 from enum import StrEnum
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     AfterValidator,
@@ -19,6 +19,8 @@ from pydantic import (
     StringConstraints,
 )
 from pydantic_core import PydanticCustomError
+
+from supportpilot.domain.models import AnalysisWarning, Interpretation
 
 # [0-9] rather than \d: \d also matches non-ASCII digits such as "３".
 _BOOKING_REFERENCE = re.compile(r"PF-[0-9]{5}")
@@ -94,3 +96,73 @@ class AnalyzeTicketRequest(BaseModel):
         default=None,
         description="Booking reference from a form field (PF- followed by 5 digits).",
     )
+
+
+# Response (Milestone 2: interpretation, warnings and meta)
+
+
+class InterpretationSection(Interpretation):
+    """The `interpretation` section: AI-generated, never treated as fact."""
+
+    source: Literal["llm"] = "llm"
+
+
+class LatencyMs(BaseModel):
+    total: int
+    llm: int
+
+
+class Usage(BaseModel):
+    input_tokens: int
+    output_tokens: int
+
+
+class AnalysisMeta(BaseModel):
+    model: str = Field(
+        description='Model that produced the interpretation; "replay:<model>" in replay mode.'
+    )
+    prompt_version: str
+    taxonomy_version: str
+    latency_ms: LatencyMs
+    usage: Usage | None = Field(description="Token usage; null in replay mode.")
+    estimated_cost_usd: str | None = Field(description="Decimal string; null in replay mode.")
+
+
+class AnalyzeTicketResponse(BaseModel):
+    """Body of a successful `POST /api/v1/tickets/analyze` (Milestone 2 sections)."""
+
+    analysis_id: str
+    external_id: str | None
+    advisory: Literal[True] = True
+    interpretation: InterpretationSection
+    warnings: list[AnalysisWarning]
+    meta: AnalysisMeta
+
+
+# Errors (docs/api/tickets-analyze.md#errors)
+
+
+class ErrorCode(StrEnum):
+    VALIDATION_ERROR = "validation_error"
+    NO_REPLAY_RECORDING = "no_replay_recording"
+    LLM_UNAVAILABLE = "llm_unavailable"
+    LLM_INVALID_OUTPUT = "llm_invalid_output"
+    INTERNAL_ERROR = "internal_error"
+
+
+class FieldError(BaseModel):
+    field: str
+    message: str
+
+
+class ErrorDetail(BaseModel):
+    code: ErrorCode
+    message: str
+    request_id: str
+    fields: list[FieldError] | None = Field(
+        default=None, description="Validation errors only: one entry per invalid request field."
+    )
+
+
+class ErrorResponse(BaseModel):
+    error: ErrorDetail
