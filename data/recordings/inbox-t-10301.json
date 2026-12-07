@@ -1,0 +1,30 @@
+{
+  "ticket": {
+    "subject": null,
+    "body": "Landed 45 minutes ago and I'm standing at the pickup point at Eindhoven P1. Still no sign of my car and nobody picks up the phone. Booking PF-60417."
+  },
+  "model": "gpt-6-luna",
+  "prompt_version": "analyze-v2",
+  "taxonomy_version": "1",
+  "output": {
+    "summary": "The customer says they landed 45 minutes ago and are waiting at the pickup point at Eindhoven P1, but their car is not there and nobody answers the phone. They ask for help with booking PF-60417.",
+    "category": "vehicle_return",
+    "subcategory": "vehicle_not_ready",
+    "intent": "report_problem",
+    "sentiment": "negative",
+    "priority_suggestion": {
+      "level": "urgent",
+      "reason": "The customer is currently waiting at the pickup point and says their car is missing."
+    },
+    "entities": {
+      "booking_reference": "PF-60417",
+      "airport": "Eindhoven",
+      "car_park": "Eindhoven P1",
+      "flight_time": null,
+      "flight_number": null,
+      "licence_plate": null,
+      "dates": [],
+      "amounts": []
+    }
+  }
+}

@@ -1,0 +1,182 @@
+/**
+ * New ticket → ticket view, against the inbox contract (docs/api/tickets-inbox.md), with the
+ * backend mocked by registered endpoints.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import type { H3Event } from 'h3'
+import NewTicketPage from '~/pages/tickets/new.vue'
+import TicketPage from '~/pages/tickets/[id].vue'
+import replay from '../fixtures/replay-responses.json'
+import { describedBy } from '../helpers/a11y'
+
+const { navigateToMock } = vi.hoisted(() => ({ navigateToMock: vi.fn() }))
+mockNuxtImport('navigateTo', () => navigateToMock)
+
+const BACKEND_DETAIL = 'INTERNAL-BACKEND-DETAIL'
+const ID = '3f0c9a52-6a8e-4c1e-9d0b-2b7f1e4a9c11'
+
+const stored = (analysed: boolean) => ({
+  ticket_id: ID,
+  external_id: replay.shuttle.request.external_id ?? null,
+  channel: replay.shuttle.request.channel,
+  subject: replay.shuttle.request.subject,
+  body: replay.shuttle.request.body,
+  customer_email: replay.shuttle.request.customer_email,
+  received_at: replay.shuttle.request.received_at,
+  booking_reference: replay.shuttle.request.booking_reference ?? null,
+  created_at: '2026-12-07T08:00:00Z',
+  status: analysed ? 'analysed' : 'new',
+  latest_analysis: analysed ? replay.shuttle.response : null,
+})
+
+function endpoint(path: string, method: 'GET' | 'POST', respond: () => [number, unknown]) {
+  registerEndpoint(path, {
+    method,
+    handler: (event: H3Event) => {
+      const [status, body] = respond()
+      event.node.res.statusCode = status
+      return body
+    },
+  })
+}
+
+function errorBody(code: string, fields?: { field: string, message: string }[]) {
+  return { error: { code, message: BACKEND_DETAIL, request_id: 'r-1', ...(fields && { fields }) } }
+}
+
+async function fillAndSubmit(wrapper: Awaited<ReturnType<typeof mountSuspended>>) {
+  const ticket = replay.shuttle.request
+  await wrapper.find('#customer_email').setValue(ticket.customer_email)
+  await wrapper.find('#subject').setValue(ticket.subject)
+  await wrapper.find('#body').setValue(ticket.body)
+  await wrapper.find('form').trigger('submit')
+  await flushPromises()
+}
+
+beforeEach(() => {
+  navigateToMock.mockReset()
+  // Fetched data is shared by key within one Nuxt app; each test starts from a clean slate.
+  clearNuxtData()
+})
+
+describe('New ticket page', () => {
+  it('stores the ticket and opens its ticket view by ID only, asking it to analyse', async () => {
+    endpoint('/api/v1/tickets', 'POST', () => [201, stored(false)])
+    const wrapper = await mountSuspended(NewTicketPage)
+
+    await fillAndSubmit(wrapper)
+
+    expect(navigateToMock).toHaveBeenCalledWith({ path: `/tickets/${ID}`, query: { analyse: '1' } })
+    const url = JSON.stringify(navigateToMock.mock.calls[0]![0])
+    expect(url).not.toContain('@') // no email, no ticket text in the URL
+    expect(url).not.toContain('shuttle')
+  })
+
+  it('shows validation errors next to the fields and keeps the input', async () => {
+    endpoint('/api/v1/tickets', 'POST', () => [422, errorBody('validation_error', [
+      { field: 'customer_email', message: 'value is not a valid email address' },
+    ])])
+    const wrapper = await mountSuspended(NewTicketPage)
+
+    await fillAndSubmit(wrapper)
+
+    expect(navigateToMock).not.toHaveBeenCalled()
+    expect(describedBy(wrapper, '#customer_email')).toContain('value is not a valid email address')
+    expect((wrapper.find('#body').element as HTMLTextAreaElement).value)
+      .toBe(replay.shuttle.request.body)
+  })
+
+  it.each([
+    ['ticket_store_full', 409, 'The inbox is full'],
+    ['backend_unreachable', 502, 'Can\'t reach SupportPilot'],
+    ['internal_error', 500, 'Something went wrong'],
+  ])('shows the %s state and stays on the page', async (code, status, title) => {
+    endpoint('/api/v1/tickets', 'POST', () => [status, errorBody(code)])
+    const wrapper = await mountSuspended(NewTicketPage)
+
+    await fillAndSubmit(wrapper)
+
+    expect(navigateToMock).not.toHaveBeenCalled()
+    expect(wrapper.find('[role="alert"]').text()).toContain(title)
+    expect(wrapper.find('[role="alert"]').text()).not.toContain(BACKEND_DETAIL)
+  })
+})
+
+describe('Ticket view', () => {
+  it('shows a stored ticket with its latest analysis', async () => {
+    endpoint(`/api/v1/tickets/${ID}`, 'GET', () => [200, stored(true)])
+
+    const wrapper = await mountSuspended(TicketPage, { route: `/tickets/${ID}` })
+    const text = wrapper.text()
+
+    expect(wrapper.find('h1').text()).toBe(replay.shuttle.request.subject)
+    expect(text).toContain(replay.shuttle.request.body)
+    expect(text).toContain(replay.shuttle.response.interpretation.summary)
+    expect(text).toContain('AI-generated')
+    expect(text).not.toContain('Analyse ticket') // already analysed
+  })
+
+  it('analyses a new ticket on request and shows the result', async () => {
+    let analysed = false
+    endpoint(`/api/v1/tickets/${ID}`, 'GET', () => [200, stored(analysed)])
+    endpoint(`/api/v1/tickets/${ID}/analysis`, 'POST', () => {
+      analysed = true
+      return [200, replay.shuttle.response]
+    })
+    const wrapper = await mountSuspended(TicketPage, { route: `/tickets/${ID}` })
+    expect(wrapper.text()).toContain('No analysis yet.')
+
+    const button = wrapper.findAll('button').find(b => b.text() === 'Analyse ticket')!
+    await button.trigger('click')
+    await flushPromises()
+
+    await vi.waitFor(() =>
+      expect(wrapper.text()).toContain(replay.shuttle.response.interpretation.summary))
+  })
+
+  it('analyses straight away when opened from the new-ticket page', async () => {
+    const analyse = vi.fn(() => [200, replay.shuttle.response] as [number, unknown])
+    endpoint(`/api/v1/tickets/${ID}`, 'GET', () => [200, stored(analyse.mock.calls.length > 0)])
+    endpoint(`/api/v1/tickets/${ID}/analysis`, 'POST', analyse)
+
+    await mountSuspended(TicketPage, { route: `/tickets/${ID}?analyse=1` })
+    await flushPromises()
+
+    await vi.waitFor(() => expect(analyse).toHaveBeenCalledTimes(1))
+  })
+
+  it.each([
+    ['llm_unavailable', 503, 'Analysis is unavailable', true],
+    ['no_replay_recording', 422, 'No recorded analysis for this ticket', false],
+  ])('keeps the ticket and shows %s, with retry only when it may help', async (code, status, title, retry) => {
+    endpoint(`/api/v1/tickets/${ID}`, 'GET', () => [200, stored(false)])
+    endpoint(`/api/v1/tickets/${ID}/analysis`, 'POST', () => [status, errorBody(code)])
+    const wrapper = await mountSuspended(TicketPage, { route: `/tickets/${ID}` })
+
+    await wrapper.findAll('button').find(b => b.text() === 'Analyse ticket')!.trigger('click')
+    await flushPromises()
+
+    const alert = await vi.waitFor(() => {
+      const found = wrapper.find('[role="alert"]')
+      expect(found.exists()).toBe(true)
+      return found
+    })
+    expect(alert.text()).toContain(title)
+    expect(alert.text()).not.toContain(BACKEND_DETAIL)
+    const buttons = wrapper.findAll('button').map(button => button.text())
+    expect(buttons.includes('Try again')).toBe(retry)
+    expect(buttons).not.toContain('Analyse ticket')
+    expect(wrapper.text()).toContain(replay.shuttle.request.body) // the ticket stays visible
+  })
+
+  it('explains a missing ticket and links back to the inbox', async () => {
+    endpoint('/api/v1/tickets/gone', 'GET', () => [404, errorBody('ticket_not_found')])
+
+    const wrapper = await mountSuspended(TicketPage, { route: '/tickets/gone' })
+
+    expect(wrapper.text()).toContain('Ticket not found')
+    expect(wrapper.find('a[href="/"]').text()).toContain('Back to inbox')
+  })
+})

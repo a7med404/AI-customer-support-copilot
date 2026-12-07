@@ -1,0 +1,30 @@
+{
+  "ticket": {
+    "subject": "Scratch on my car",
+    "body": "Picked up my car yesterday and found a long scratch along the driver's door that wasn't there before. I have photos. Booking PF-33092."
+  },
+  "model": "gpt-6-luna",
+  "prompt_version": "analyze-v2",
+  "taxonomy_version": "1",
+  "output": {
+    "summary": "The customer reports finding a long scratch along the driver's door when picking up the car yesterday and says they have photos.",
+    "category": "damage_incident",
+    "subcategory": "vehicle_damage",
+    "intent": "report_problem",
+    "sentiment": "negative",
+    "priority_suggestion": {
+      "level": "high",
+      "reason": "The customer reports damage to the vehicle."
+    },
+    "entities": {
+      "booking_reference": "PF-33092",
+      "airport": null,
+      "car_park": null,
+      "flight_time": null,
+      "flight_number": null,
+      "licence_plate": null,
+      "dates": [],
+      "amounts": []
+    }
+  }
+}

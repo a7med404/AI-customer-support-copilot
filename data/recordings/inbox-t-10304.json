@@ -1,0 +1,35 @@
+{
+  "ticket": {
+    "subject": "Paid twice",
+    "body": "My bank statement shows two payments of 89.00 EUR to ParkFly on 3 December for the same booking, PF-27741. Please return one."
+  },
+  "model": "gpt-6-luna",
+  "prompt_version": "analyze-v2",
+  "taxonomy_version": "1",
+  "output": {
+    "summary": "The customer says their bank statement shows two payments of 89.00 EUR for the same booking and asks for one to be returned.",
+    "category": "payment",
+    "subcategory": "double_charge",
+    "intent": "get_refund",
+    "sentiment": "neutral",
+    "priority_suggestion": {
+      "level": "high",
+      "reason": "The customer reports being charged twice for the same booking."
+    },
+    "entities": {
+      "booking_reference": "PF-27741",
+      "airport": null,
+      "car_park": null,
+      "flight_time": null,
+      "flight_number": null,
+      "licence_plate": null,
+      "dates": [],
+      "amounts": [
+        {
+          "value": "89.00",
+          "currency": "EUR"
+        }
+      ]
+    }
+  }
+}

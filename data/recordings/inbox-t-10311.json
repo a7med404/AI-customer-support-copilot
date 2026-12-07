@@ -1,0 +1,30 @@
+{
+  "ticket": {
+    "subject": null,
+    "body": "The login link in your email says it has expired and I need to check my booking times for Friday."
+  },
+  "model": "gpt-6-luna",
+  "prompt_version": "analyze-v2",
+  "taxonomy_version": "1",
+  "output": {
+    "summary": "The customer says the login link in the email has expired and they need to check their booking times for Friday.",
+    "category": "general",
+    "subcategory": "account_access",
+    "intent": "report_problem",
+    "sentiment": "neutral",
+    "priority_suggestion": {
+      "level": "normal",
+      "reason": "The customer reports being unable to access their account to check booking times, with no time-critical issue stated."
+    },
+    "entities": {
+      "booking_reference": null,
+      "airport": null,
+      "car_park": null,
+      "flight_time": null,
+      "flight_number": null,
+      "licence_plate": null,
+      "dates": [],
+      "amounts": []
+    }
+  }
+}
