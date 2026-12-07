@@ -1,10 +1,18 @@
 <script setup lang="ts">
-import type { AnalysisWarning, Entities, InterpretationSection } from '~~/types/aliases'
+import type {
+  AnalysisMeta,
+  AnalysisWarning,
+  Entities,
+  InterpretationSection,
+} from '~~/types/aliases'
 
 const props = defineProps<{
   interpretation?: InterpretationSection | null
   warnings?: AnalysisWarning[]
+  meta?: AnalysisMeta | null
 }>()
+
+const isReplay = computed(() => props.meta?.model.startsWith('replay:') ?? false)
 
 const SINGLE_ENTITIES: ReadonlyArray<{ key: keyof Entities, label: string }> = [
   { key: 'booking_reference', label: 'Booking reference' },
@@ -130,6 +138,49 @@ const extracted = computed(() => {
             {{ warning.message }}
           </li>
         </ul>
+      </div>
+
+      <div
+        v-if="props.meta"
+        class="border-t border-slate-100 pt-4"
+      >
+        <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          About this analysis
+        </h3>
+        <p
+          v-if="isReplay"
+          class="mt-1 text-xs text-amber-800"
+        >
+          Recorded response (replay mode), not a live model call.
+        </p>
+        <dl class="mt-2 grid gap-x-6 gap-y-1 text-xs sm:grid-cols-[auto_1fr]">
+          <dt class="text-slate-500">
+            Model
+          </dt>
+          <dd class="font-mono text-slate-700">
+            {{ props.meta.model }}
+          </dd>
+          <dt class="text-slate-500">
+            Prompt · taxonomy
+          </dt>
+          <dd class="font-mono text-slate-700">
+            {{ props.meta.prompt_version }} · v{{ props.meta.taxonomy_version }}
+          </dd>
+          <dt class="text-slate-500">
+            Time
+          </dt>
+          <dd class="text-slate-700">
+            {{ props.meta.latency_ms.total }} ms total, {{ props.meta.latency_ms.llm }} ms model
+          </dd>
+          <template v-if="props.meta.usage">
+            <dt class="text-slate-500">
+              Tokens
+            </dt>
+            <dd class="text-slate-700">
+              {{ props.meta.usage.input_tokens }} in, {{ props.meta.usage.output_tokens }} out
+            </dd>
+          </template>
+        </dl>
       </div>
     </div>
   </WorkspaceSection>

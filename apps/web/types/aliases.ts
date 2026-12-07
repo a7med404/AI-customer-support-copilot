@@ -11,6 +11,7 @@ export type AnalyzeTicketResponse = Schemas['AnalyzeTicketResponse']
 export type InterpretationSection = Schemas['InterpretationSection']
 export type Entities = Schemas['Entities']
 export type AnalysisWarning = Schemas['AnalysisWarning']
+export type AnalysisMeta = Schemas['AnalysisMeta']
 export type ErrorResponse = Schemas['ErrorResponse']
 export type HealthResponse = Schemas['HealthResponse']
 

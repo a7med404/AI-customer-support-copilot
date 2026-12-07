@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import type { AnalysisWarning, AnalyzeTicketRequest, InterpretationSection } from '~~/types/aliases'
+import type {
+  AnalysisMeta,
+  AnalysisWarning,
+  AnalyzeTicketRequest,
+  InterpretationSection,
+} from '~~/types/aliases'
 
 /**
  * The ticket workspace: the customer's message and AI analysis on the left; customer and
@@ -10,6 +15,7 @@ const props = defineProps<{
   ticket: AnalyzeTicketRequest
   interpretation?: InterpretationSection | null
   warnings?: AnalysisWarning[]
+  meta?: AnalysisMeta | null
 }>()
 </script>
 
@@ -20,6 +26,7 @@ const props = defineProps<{
       <AnalysisPanel
         :interpretation="props.interpretation"
         :warnings="props.warnings"
+        :meta="props.meta"
       />
     </div>
     <div class="space-y-6">
