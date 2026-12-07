@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict
 from supportpilot.domain.models import RawInterpretation, TicketText
 
 if TYPE_CHECKING:  # tickets.py imports TokenUsage from here
+    from supportpilot.domain.business import BookingRecord, PaymentRecord, RefundRecord
     from supportpilot.domain.tickets import Ticket
 
 
@@ -60,4 +61,29 @@ class TicketStore(Protocol):
 
     def replace(self, ticket: "Ticket") -> None:
         """Replaces a stored ticket (same ID) with a newer version of it."""
+        ...
+
+
+# Business services (ADR 0014). Each answers for one key and either returns what it holds,
+# returns "nothing" (None or ()), or raises `BusinessServiceUnavailable`. None of them guesses,
+# fills in defaults or returns partial records. Implementations: in-process fixtures today
+# (`supportpilot.integrations.business_fixtures`), real clients later.
+
+
+class BookingDirectory(Protocol):
+    def find(self, reference: str) -> "BookingRecord | None":
+        """The booking with this reference (`PF-` and 5 digits), or None if there is none.
+        Raises `InvalidLookupKey` for a malformed reference."""
+        ...
+
+
+class PaymentLedger(Protocol):
+    def payment_for(self, booking_id: str) -> "PaymentRecord | None":
+        """All payment activity for a booking, or None if it has no payment record."""
+        ...
+
+
+class RefundLedger(Protocol):
+    def refunds_for(self, booking_id: str) -> "tuple[RefundRecord, ...]":
+        """The booking's refunds, oldest first; () when it has none."""
         ...
