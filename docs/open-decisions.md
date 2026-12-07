@@ -30,7 +30,7 @@ Status of every decision raised during Milestone 0. A decision is **DECIDED** on
 ### D1. Approve the refined taxonomy
 
 Includes:
-- 27 subcategories (`theft_or_loss` split into `vehicle_break_in`, `vehicle_theft`, `lost_property`).
+- 28 subcategories (`theft_or_loss` split into `vehicle_break_in`, `vehicle_theft`, `lost_property`).
 - A canonical entity list with normalisation rules.
 - Escalation rules R1–R7: no sentiment-driven priority, R1 limited to blocking subcategories in a 3-hour window, R2 vehicle theft only, R7 at `high`.
 - The ordered next-action table with nine actions (all listed, with workspace labels, in the API contract's enum) and test cases NA-01 to NA-20. Blocked customers with a missing or non-existent reference get `request_booking_reference` (row 4) before any operator-contact row, as the owner required.

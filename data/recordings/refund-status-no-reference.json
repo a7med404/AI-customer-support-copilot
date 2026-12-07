@@ -1,0 +1,30 @@
+{
+  "ticket": {
+    "subject": null,
+    "body": "Where is my refund?? I cancelled two weeks ago and still nothing."
+  },
+  "model": "synthetic-fixture",
+  "prompt_version": "analyze-v1",
+  "taxonomy_version": "1",
+  "output": {
+    "summary": "Customer says they cancelled a booking two weeks ago and asks where their refund is. No booking reference given.",
+    "category": "refund",
+    "subcategory": "refund_status",
+    "intent": "get_status",
+    "sentiment": "negative",
+    "priority_suggestion": {
+      "level": "normal",
+      "reason": "Refund delay, not time-critical."
+    },
+    "entities": {
+      "booking_reference": null,
+      "airport": null,
+      "car_park": null,
+      "flight_time": null,
+      "flight_number": null,
+      "licence_plate": null,
+      "dates": [],
+      "amounts": []
+    }
+  }
+}

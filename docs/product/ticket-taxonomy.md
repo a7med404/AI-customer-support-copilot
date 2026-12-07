@@ -47,7 +47,7 @@ Category and intent are deliberately separate. "My refund still hasn't arrived, 
 | `other` | `unclassifiable` | Unclear, empty or unrelated to ParkFly |
 | | `spam` | Advertising or automated messages |
 
-9 categories, 27 subcategories. `other` gives the model a correct answer for tickets that don't fit.
+9 categories, 28 subcategories. `other` gives the model a correct answer for tickets that don't fit.
 
 **Blocking subcategories** are the ones where the customer is typically stuck right now: `cannot_find_car_park`, `shuttle_not_arrived`, `entry_refused`, `vehicle_not_ready`, `keys_issue`. Rules R1 and R7 use this set. `extra_charge_on_return` is not blocking: it's a money dispute, even if raised at the car park.
 

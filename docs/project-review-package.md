@@ -98,7 +98,7 @@ Rules: no business rules in the workspace; text-only rendering of customer, LLM 
 
 ### B.3 Ticket taxonomy — `PROPOSED` (D1)
 
-9 categories, 27 subcategories, 9 intents, 4 sentiments, 4 priorities.
+9 categories, 28 subcategories, 9 intents, 4 sentiments, 4 priorities.
 
 | Category | Subcategories |
 |---|---|

@@ -1,0 +1,30 @@
+{
+  "ticket": {
+    "subject": null,
+    "body": "The gate won't open and nobody answers. Booking PF-48213."
+  },
+  "model": "synthetic-fixture",
+  "prompt_version": "analyze-v1",
+  "taxonomy_version": "1",
+  "output": {
+    "summary": "Customer reports the car park gate won't open and nobody answers the intercom; gives booking PF-48213.",
+    "category": "arrival_access",
+    "subcategory": "entry_refused",
+    "intent": "report_problem",
+    "sentiment": "negative",
+    "priority_suggestion": {
+      "level": "high",
+      "reason": "Customer can't enter the car park."
+    },
+    "entities": {
+      "booking_reference": "PF-48213",
+      "airport": null,
+      "car_park": null,
+      "flight_time": null,
+      "flight_number": null,
+      "licence_plate": null,
+      "dates": [],
+      "amounts": []
+    }
+  }
+}
