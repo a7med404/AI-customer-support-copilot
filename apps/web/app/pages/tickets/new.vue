@@ -2,6 +2,7 @@
 import type { AnalyzeTicketRequest } from '~~/types/aliases'
 
 useHead({ title: 'New ticket · SupportPilot' })
+usePageTrail(() => [{ label: 'Inbox', to: '/' }, { label: 'New ticket' }])
 
 const { run: createTicket, pending, error } = useApiAction(ticketsApi.create)
 
@@ -18,7 +19,7 @@ async function onSubmit(request: AnalyzeTicketRequest) {
   <div class="space-y-6">
     <PageHeader
       title="New ticket"
-      description="Enter a customer ticket to analyse it. Fields marked * are required."
+      description="Enter a customer's ticket to have SupportPilot read it. Fields marked * are required."
     />
     <TicketSubmissionForm
       :pending="pending"

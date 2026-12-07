@@ -19,6 +19,12 @@ In another terminal, start the backend from `apps/api`: `uv run uvicorn supportp
 "Wayfinding for trust": like airport signs, each workspace section starts with a sign plate whose colour says where its information comes from, before the agent reads it. Black: the customer's ticket. Yellow: AI interpretation. Green: verified business data. Blue: policy. White with a black border: escalation rules. Grey: no data yet. Each colour is used only for its source, and the plate's text label carries the meaning on its own.
 
 - Tokens (plate colours, page colour, typeface) are in `app/assets/css/main.css`; Nuxt UI's semantic colours are in `app/app.config.ts`; the source-to-plate mapping is `app/utils/sources.ts`.
+- Label colours (`app/utils/label-styles.ts`), so a ticket reads at a glance. Colour has exactly two jobs, always with an icon and the text label, never colour alone:
+  - **priority severity:** urgent red, high orange, normal blue, low grey;
+  - **category family:** bookings indigo, money violet, at the car park teal, incidents rose, other grey (registered as theme colours `booking`, `money`, `onsite`, `incident`).
+
+  Intent and sentiment are neutral badges with icons. Sentiment is never coloured: an angry customer isn't an urgent ticket. Sign-plate colours keep their own meaning (where information comes from) and are not reused for labels.
+- Liquid glass (`.glass`) only on chrome that floats over scrolling content (the toolbar, the mobile drawer), never on reading surfaces; solid under `prefers-reduced-transparency`.
 - One typeface, Atkinson Hyperlegible Next, self-hosted from npm (no third-party requests).
 - Codes such as booking references use tabular figures, not monospace. Labels are sentence case.
 

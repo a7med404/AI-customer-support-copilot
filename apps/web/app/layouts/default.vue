@@ -28,22 +28,22 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     />
 
     <div class="flex min-w-0 flex-1 flex-col">
-      <!-- Top bar on small screens: the sidebar becomes a drawer -->
-      <header class="flex h-14 items-center gap-3 border-b border-default bg-default px-4 lg:hidden">
-        <UButton
-          :icon="navOpen ? 'i-lucide-x' : 'i-lucide-menu'"
-          color="neutral"
-          variant="ghost"
-          aria-controls="app-sidebar"
-          :aria-expanded="navOpen"
-          @click="navOpen = !navOpen"
-        >
-          <span class="sr-only">{{ navOpen ? 'Close navigation' : 'Open navigation' }}</span>
-        </UButton>
-        <span class="text-base font-semibold tracking-tight text-highlighted">SupportPilot</span>
-      </header>
-
-      <ReplayModeBanner />
+      <!-- One sticky glass toolbar at every size; on small screens it also opens the drawer. -->
+      <PageToolbar>
+        <template #leading>
+          <UButton
+            class="lg:hidden"
+            :icon="navOpen ? 'i-lucide-x' : 'i-lucide-menu'"
+            color="neutral"
+            variant="ghost"
+            aria-controls="app-sidebar"
+            :aria-expanded="navOpen"
+            @click="navOpen = !navOpen"
+          >
+            <span class="sr-only">{{ navOpen ? 'Close navigation' : 'Open navigation' }}</span>
+          </UButton>
+        </template>
+      </PageToolbar>
 
       <main
         id="main"

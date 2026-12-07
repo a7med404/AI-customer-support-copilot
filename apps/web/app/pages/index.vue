@@ -3,6 +3,7 @@ import type { InboxTicket } from '~~/types/aliases'
 import type { AnalysisUiError } from '~/utils/api-errors'
 
 useHead({ title: 'Inbox · SupportPilot' })
+usePageTrail(() => [{ label: 'Inbox' }])
 
 // The order comes from the backend (docs/api/tickets-inbox.md); the workspace never re-sorts.
 const { data, status, refresh } = await useAsyncData(
@@ -47,18 +48,30 @@ const summary = computed(() => `${inboxSummary(data.value?.tickets ?? [])} Not a
       :actions="[{ label: 'Try again', color: 'neutral', variant: 'outline', onClick: () => refresh() }]"
     />
 
-    <p
+    <div
       v-else-if="status === 'pending' && !data"
-      class="text-sm text-muted"
+      class="space-y-px overflow-hidden rounded ring-1 ring-default"
       role="status"
     >
-      Loading tickets…
-    </p>
+      <span class="sr-only">Loading tickets…</span>
+      <div
+        v-for="n in 4"
+        :key="n"
+        class="flex gap-4 bg-default px-5 py-4"
+        aria-hidden="true"
+      >
+        <USkeleton class="h-6 w-24" />
+        <div class="flex-1 space-y-2">
+          <USkeleton class="h-4 w-1/3" />
+          <USkeleton class="h-4 w-3/4" />
+        </div>
+      </div>
+    </div>
 
     <section
       v-else-if="!data?.tickets.length"
       aria-labelledby="inbox-empty-title"
-      class="rounded border border-dashed border-accented bg-default px-6 py-12 text-center"
+      class="rounded border border-dashed border-accented bg-default px-6 py-8 text-center"
     >
       <h2
         id="inbox-empty-title"

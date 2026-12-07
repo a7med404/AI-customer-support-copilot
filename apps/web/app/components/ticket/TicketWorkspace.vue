@@ -8,7 +8,7 @@ import type {
 
 /**
  * The ticket workspace: what the customer wrote and how the AI reads it, as one sheet on the
- * left; customer and booking information and the suggested response on the right. Sign plates
+ * left; what the customer provided on the right. Sign plates
  * divide the sections. Presentation only: all data comes from the API through props.
  */
 const props = defineProps<{
@@ -39,8 +39,7 @@ const sheet = 'overflow-hidden rounded bg-default ring-1 ring-default'
       </AnalysisPanel>
     </div>
     <div :class="sheet">
-      <CustomerBookingPanel :ticket="props.ticket" />
-      <SuggestedResponsePanel />
+      <CustomerPanel :ticket="props.ticket" />
     </div>
   </div>
 </template>

@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import AnalysisPanel from '~/components/ticket/AnalysisPanel.vue'
-import CustomerBookingPanel from '~/components/ticket/CustomerBookingPanel.vue'
-import SuggestedResponsePanel from '~/components/ticket/SuggestedResponsePanel.vue'
+import CustomerPanel from '~/components/ticket/CustomerPanel.vue'
 import TicketMessage from '~/components/ticket/TicketMessage.vue'
 import TicketWorkspace from '~/components/ticket/TicketWorkspace.vue'
 import type { AnalysisMeta } from '~~/types/aliases'
@@ -85,11 +84,11 @@ describe('AnalysisPanel', () => {
 })
 
 describe('TicketMessage', () => {
-  it('shows the subject, message, channel and time, labelled as from the ticket', async () => {
+  it('shows the message, labelled as from the ticket', async () => {
     const wrapper = await mountSuspended(TicketMessage, { props: { ticket: exampleTicket } })
     const text = wrapper.text()
     expect(text).toContain('From the ticket')
-    expect(text).toContain('Email') // the channel
+    expect(text).not.toContain('Received') // time and channel are in the page header
     expect(text).not.toContain('sam.devries@example.com') // shown once, in Customer & booking
     expect(text).not.toContain('Shuttle not here!!') // the subject is the page title
     expect(text).toContain('the shuttle hasn\'t come for 40 minutes')
@@ -104,25 +103,22 @@ describe('TicketMessage', () => {
   })
 })
 
-describe('CustomerBookingPanel', () => {
-  it('keeps what the customer provided separate from verified information', async () => {
-    const wrapper = await mountSuspended(CustomerBookingPanel, {
+describe('CustomerPanel', () => {
+  it('shows what the customer provided and nothing as verified', async () => {
+    const wrapper = await mountSuspended(CustomerPanel, {
       props: { ticket: { ...exampleTicket, booking_reference: 'PF-48213' } },
     })
     const text = wrapper.text()
-    expect(text).toContain('Provided by the customer')
+    expect(text).toContain('From the ticket')
     expect(text).toContain('PF-48213')
-    expect(text).toContain('Verified booking and payment information isn\'t available yet.')
-    // No "Verified" trust badge until real verified facts exist.
+    expect(text).toContain('Not connected yet: verified booking and payment details')
+    // No "Verified" trust label until real verified facts exist.
     expect(wrapper.findAll('span').map(s => s.text())).not.toContain('Verified')
   })
-})
 
-describe('SuggestedResponsePanel', () => {
-  it('has no approve or send actions', async () => {
-    const wrapper = await mountSuspended(SuggestedResponsePanel)
-    expect(wrapper.text()).toContain('Suggested responses aren\'t available yet.')
-    expect(wrapper.findAll('button')).toHaveLength(0)
+  it('says when no booking reference was given', async () => {
+    const wrapper = await mountSuspended(CustomerPanel, { props: { ticket: exampleTicket } })
+    expect(wrapper.text()).toContain('None given')
   })
 })
 
@@ -132,7 +128,7 @@ describe('TicketWorkspace', () => {
     expect(wrapper.text().split('sam.devries@example.com')).toHaveLength(2)
   })
 
-  it('lays out the four areas in reading order with section headings', async () => {
+  it('lays out the three areas in reading order with section headings', async () => {
     const wrapper = await mountSuspended(TicketWorkspace, {
       props: { ticket: exampleTicket, interpretation: exampleInterpretation },
     })
@@ -140,9 +136,15 @@ describe('TicketWorkspace', () => {
     expect(headings).toEqual([
       'Customer message',
       'AI analysis',
-      'Customer & booking',
-      'Suggested response',
+      'Customer',
     ])
-    expect(wrapper.findAll('section[aria-labelledby]')).toHaveLength(4)
+    expect(wrapper.findAll('section[aria-labelledby]')).toHaveLength(3)
+  })
+
+  it('has no approve or send actions', async () => {
+    const wrapper = await mountSuspended(TicketWorkspace, {
+      props: { ticket: exampleTicket, interpretation: exampleInterpretation },
+    })
+    expect(wrapper.findAll('button')).toHaveLength(0)
   })
 })

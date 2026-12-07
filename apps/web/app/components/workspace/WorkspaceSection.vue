@@ -15,25 +15,26 @@ const plateClass = computed(() => (props.source ? SOURCE_PLATE_CLASSES[props.sou
 
 <template>
   <section :aria-labelledby="headingId">
-    <!-- The sign plate: its colour and label say where this information comes from. -->
+    <!-- The sign plate: its colour and label say where this information comes from. Slim on
+         purpose: it labels the section, while the coloured labels inside carry the reading. -->
     <header
-      class="flex min-h-11 items-center gap-3 px-5 py-2"
+      class="flex min-h-9 items-center gap-2.5 px-5 py-1.5"
       :class="plateClass"
     >
       <UIcon
         :name="props.icon"
-        class="size-5 shrink-0"
+        class="size-4 shrink-0"
         aria-hidden="true"
       />
       <h2
         :id="headingId"
-        class="text-base leading-tight font-bold"
+        class="text-sm leading-tight font-semibold"
       >
         {{ props.title }}
       </h2>
       <span
         v-if="props.source"
-        class="ms-auto text-sm font-medium whitespace-nowrap"
+        class="ms-auto text-xs font-medium whitespace-nowrap opacity-90"
       >
         {{ SOURCE_LABELS[props.source] }}
       </span>

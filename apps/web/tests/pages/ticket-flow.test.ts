@@ -112,6 +112,8 @@ describe('Ticket view', () => {
     const text = wrapper.text()
 
     expect(wrapper.find('h1').text()).toBe(replay.shuttle.request.subject)
+    expect(wrapper.find('header').text()).toContain('Email') // channel, in the page header
+    expect(wrapper.find('header time').exists()).toBe(true) // received time
     expect(text).toContain(replay.shuttle.request.body)
     expect(text).toContain(replay.shuttle.response.interpretation.summary)
     expect(text).toContain('AI-generated')

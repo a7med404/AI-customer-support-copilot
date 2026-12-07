@@ -2,40 +2,34 @@
 import type { InboxPriority } from '~~/types/aliases'
 
 /**
- * A ticket's priority as a sign: on the plate of the source it came from (yellow: the AI's
- * suggestion; Milestone 3 adds the rules' final priority), or a neutral "Not analysed" plate.
- * Urgent also gets a siren, a shape cue, because colour here means the source, not urgency.
+ * A ticket's priority, readable at a glance: severity colour plus its own icon and the label
+ * (utils/label-styles.ts). Where it came from is written underneath ("AI-suggested", later
+ * "Final"), so the source is never implied by colour. "Not analysed" is neutral.
  */
 const props = defineProps<{ priority: InboxPriority | null }>()
 
-const PLATE_BY_SOURCE = {
-  llm: SOURCE_PLATE_CLASSES.llm,
-  rules: SOURCE_PLATE_CLASSES.rules,
-} as const
+const style = computed(() => (props.priority ? PRIORITY_STYLES[props.priority.level] : null))
 </script>
 
 <template>
   <span class="inline-flex flex-col items-start gap-1">
-    <span
-      v-if="props.priority"
-      class="inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-sm font-bold whitespace-nowrap"
-      :class="PLATE_BY_SOURCE[props.priority.source]"
+    <UBadge
+      v-if="props.priority && style"
+      :color="style.color"
+      variant="subtle"
+      :icon="style.icon"
+      class="font-bold"
     >
-      <UIcon
-        v-if="props.priority.level === 'urgent'"
-        name="i-lucide-siren"
-        class="size-4"
-        aria-hidden="true"
-      />
       {{ PRIORITY_LABELS[props.priority.level] }}
-    </span>
-    <span
+    </UBadge>
+    <UBadge
       v-else
-      class="inline-flex rounded-sm px-2 py-0.5 text-sm font-medium whitespace-nowrap"
-      :class="EMPTY_PLATE_CLASSES"
+      color="neutral"
+      variant="outline"
+      icon="i-lucide-circle-dashed"
     >
       {{ TICKET_STATUS_LABELS.new }}
-    </span>
+    </UBadge>
     <span
       v-if="props.priority"
       class="text-xs text-muted"
