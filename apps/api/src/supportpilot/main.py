@@ -8,7 +8,7 @@ from fastapi import FastAPI
 
 from supportpilot import __version__
 from supportpilot.ai.openai_provider import OpenAIInterpretationProvider, build_openai_client
-from supportpilot.ai.prompts import SETUP_PLACEHOLDER_PROMPT
+from supportpilot.ai.prompts import ANALYZE_PROMPT
 from supportpilot.ai.replay_provider import ReplayInterpretationProvider
 from supportpilot.api.errors import register_error_handlers
 from supportpilot.api.v1 import health, tickets
@@ -27,7 +27,7 @@ def build_interpretation_provider(settings: Settings) -> InterpretationProvider:
         client = build_openai_client(
             settings.openai_api_key.get_secret_value(), settings.openai_timeout_seconds
         )
-        return OpenAIInterpretationProvider(client, settings.openai_model, SETUP_PLACEHOLDER_PROMPT)
+        return OpenAIInterpretationProvider(client, settings.openai_model, ANALYZE_PROMPT)
     raise ConfigurationError(f"Unknown LLM provider '{settings.llm_provider}'.")
 
 

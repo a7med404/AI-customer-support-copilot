@@ -148,7 +148,7 @@ The response has four sections with different trust levels. Every section states
 
   "meta": {
     "model": "<configured model id>",
-    "prompt_version": "analyze-v1",
+    "prompt_version": "analyze-v2",
     "taxonomy_version": "1",
     "rules_version": "1",
     "latency_ms": { "total": 2140, "llm": 2050 },
