@@ -88,6 +88,42 @@ def test_invalid_timeout_is_a_configuration_error(value: str) -> None:
         load_settings({"SUPPORTPILOT_OPENAI_TIMEOUT_SECONDS": value})
 
 
+def test_retries_and_prices_come_from_the_environment() -> None:
+    settings = load_settings(
+        {
+            **OPENAI_ENV,
+            "SUPPORTPILOT_OPENAI_MAX_RETRIES": "1",
+            "SUPPORTPILOT_OPENAI_PRICE_INPUT_PER_1M": "0.40",
+            "SUPPORTPILOT_OPENAI_PRICE_OUTPUT_PER_1M": "1.60",
+        }
+    )
+
+    assert settings.openai_max_retries == 1
+    assert str(settings.openai_price_input_per_1m) == "0.40"
+    assert load_settings(OPENAI_ENV).openai_max_retries == 2  # the documented default
+    assert load_settings(OPENAI_ENV).openai_price_input_per_1m is None  # never a guessed price
+
+
+@pytest.mark.parametrize(
+    ("changes", "match"),
+    [
+        ({"SUPPORTPILOT_OPENAI_PRICE_INPUT_PER_1M": "0.40"}, "or neither"),
+        ({"SUPPORTPILOT_OPENAI_PRICE_OUTPUT_PER_1M": "1.60"}, "or neither"),
+        ({"SUPPORTPILOT_OPENAI_MAX_RETRIES": "9"}, "openai_max_retries"),
+        (
+            {
+                "SUPPORTPILOT_OPENAI_PRICE_INPUT_PER_1M": "-1",
+                "SUPPORTPILOT_OPENAI_PRICE_OUTPUT_PER_1M": "1",
+            },
+            "openai_price_input_per_1m",
+        ),
+    ],
+)
+def test_invalid_retry_or_price_settings_stop_startup(changes: dict, match: str) -> None:
+    with pytest.raises(ConfigurationError, match=match):
+        load_settings({**OPENAI_ENV, **changes})
+
+
 def test_openai_setting_builds_the_openai_provider_without_network() -> None:
     provider = build_interpretation_provider(load_settings(OPENAI_ENV))
 

@@ -253,6 +253,8 @@ def analyse(subset: Subset, attempts: list[dict[str, Any]], repetitions: int) ->
         },
         "reliability": {
             "attempts": total,
+            "model_calls": sum(a.get("attempts") or 1 for a in ordered),
+            "retried": sum((a.get("attempts") or 1) > 1 for a in ordered),
             "successful": len(successes),
             "success_rate": rate(len(successes)),
             **{f"{kind}_count": len(found) for kind, found in failures.items()},

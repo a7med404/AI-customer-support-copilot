@@ -224,3 +224,31 @@ def test_an_invalid_seed_file_stops_startup(tmp_path: Path) -> None:
 
     with pytest.raises(ConfigurationError, match="Invalid seed tickets"):
         create_app(Settings(seed_tickets=bad))
+
+
+def test_a_stored_analysis_keeps_usage_and_cost() -> None:
+    from supportpilot.domain.models import RawInterpretation, TicketText
+    from supportpilot.domain.ports import ProviderResult, TokenUsage
+
+    output = json.loads((RECORDINGS / "shuttle-not-arrived.json").read_text())["output"]
+
+    class Provider:
+        def interpret(self, ticket: TicketText) -> ProviderResult:
+            return ProviderResult(
+                interpretation=RawInterpretation.model_validate(output),
+                model="m",
+                prompt_version="p",
+                usage=TokenUsage(input_tokens=2000, output_tokens=200, total_tokens=2200),
+                estimated_cost_usd="0.001120",
+            )
+
+    app = create_app(
+        Settings(), interpretation_provider=Provider(), ticket_store=InMemoryTicketStore()
+    )
+    api = TestClient(app)
+    ticket_id = api.post("/api/v1/tickets", json=SHUTTLE).json()["ticket_id"]
+    api.post(f"/api/v1/tickets/{ticket_id}/analysis")
+
+    meta = api.get(f"/api/v1/tickets/{ticket_id}").json()["latest_analysis"]["meta"]
+    assert meta["usage"] == {"input_tokens": 2000, "output_tokens": 200}
+    assert meta["estimated_cost_usd"] == "0.001120"

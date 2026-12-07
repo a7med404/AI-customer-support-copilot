@@ -382,6 +382,7 @@ The contract above is the MVP target. Sections are filled in as milestones land;
 Owner decisions for Milestone 2:
 - `warnings` is delivered from Milestone 2, because entity normalisation already produces `invalid_entity_dropped`; an empty list means no warnings.
 - In replay mode, `meta.usage` and `meta.estimated_cost_usd` are `null` (not applicable: no tokens are used). `meta.model` starts with `replay:` to make this visible.
+- With the OpenAI provider, `meta.usage` adds up the tokens of every model call made for the analysis, retries included, as OpenAI reported them. `meta.estimated_cost_usd` is computed from the model's price configured in the backend's settings (USD per million input and output tokens, rounded half up to 6 decimal places), and is `null` when no price is configured: a cost is never guessed.
 
 ### What Milestone 1 returns
 

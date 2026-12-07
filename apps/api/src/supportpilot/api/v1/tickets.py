@@ -22,6 +22,7 @@ from supportpilot.api.v1.schemas import (
     InterpretationSection,
     LatencyMs,
     TicketResponse,
+    Usage,
 )
 from supportpilot.application.tickets import (
     analyse_stored_ticket,
@@ -104,9 +105,15 @@ def analysis_response(record: AnalysisRecord, external_id: str | None) -> Analyz
             prompt_version=record.prompt_version,
             taxonomy_version=record.taxonomy_version,
             latency_ms=LatencyMs(total=record.total_latency_ms, llm=record.llm_latency_ms),
-            # Token usage and cost in the response arrive with AI-1.3.
-            usage=None,
-            estimated_cost_usd=None,
+            usage=(
+                Usage(
+                    input_tokens=record.usage.input_tokens,
+                    output_tokens=record.usage.output_tokens,
+                )
+                if record.usage
+                else None
+            ),
+            estimated_cost_usd=record.estimated_cost_usd,
         ),
     )
 

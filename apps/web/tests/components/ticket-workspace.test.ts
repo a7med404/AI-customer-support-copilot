@@ -5,7 +5,17 @@ import CustomerBookingPanel from '~/components/ticket/CustomerBookingPanel.vue'
 import SuggestedResponsePanel from '~/components/ticket/SuggestedResponsePanel.vue'
 import TicketMessage from '~/components/ticket/TicketMessage.vue'
 import TicketWorkspace from '~/components/ticket/TicketWorkspace.vue'
+import type { AnalysisMeta } from '~~/types/aliases'
 import { exampleInterpretation, exampleTicket, exampleWarning } from '../fixtures/contract-example'
+
+const exampleMeta: AnalysisMeta = {
+  model: 'test-model',
+  prompt_version: 'analyze-v2',
+  taxonomy_version: '1',
+  latency_ms: { total: 10, llm: 8 },
+  usage: null,
+  estimated_cost_usd: null,
+}
 
 describe('AnalysisPanel', () => {
   it('shows an empty state, without an AI label, when there is no analysis', async () => {
@@ -35,6 +45,27 @@ describe('AnalysisPanel', () => {
     expect(wrapper.text()).toContain('Not verified')
     expect(wrapper.text()).toContain('PF-48213')
     expect(wrapper.text()).not.toContain('Licence plate')
+  })
+
+  it.each([
+    [{ usage: { input_tokens: 2100, output_tokens: 210 }, estimated_cost_usd: '0.001176' },
+      '2100 in, 210 out', '0.001176 USD'],
+    [{ usage: { input_tokens: 2100, output_tokens: 210 }, estimated_cost_usd: null },
+      '2100 in, 210 out', 'no price is configured for this model'],
+    [{ usage: null, estimated_cost_usd: null },
+      'Not reported by the model', 'no token usage was reported'],
+    [{ model: 'replay:test-model', usage: null, estimated_cost_usd: null },
+      'a recorded response made no model call', 'a recorded response made no model call'],
+  ])('explains tokens and cost, never showing a missing value as zero (%#)', async (meta, tokens, cost) => {
+    const wrapper = await mountSuspended(AnalysisPanel, {
+      props: { interpretation: exampleInterpretation, meta: { ...exampleMeta, ...meta } },
+    })
+    const text = wrapper.text()
+
+    expect(text).toContain('Tokens')
+    expect(text).toContain(tokens)
+    expect(text).toContain(cost)
+    expect(text).not.toMatch(/\b0 in\b|\b0(\.0+)? USD/)
   })
 
   it('shows warnings', async () => {

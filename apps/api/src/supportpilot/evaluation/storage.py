@@ -21,6 +21,8 @@ Prediction line fields:
 | `taxonomy_version` | Taxonomy the labels belong to |
 | `latency_ms` | Wall time of the analysis, failures included |
 | `usage` | `{input_tokens, output_tokens, total_tokens}` as reported, or `null` |
+| `attempts` | Model calls for this case, retries included (`null` if unknown) |
+| `estimated_cost_usd` | Decimal string from the configured price, or `null` |
 | `prediction` | Normalised interpretation, or `null` on failure |
 | `warnings` | Analysis warnings (for example dropped entities) |
 | `error` | `{type, kind, detail}` on failure, else `null` (kinds: InvalidProviderOutputError) |
@@ -51,6 +53,8 @@ def prediction_record(result: CaseResult, provider: str) -> dict[str, Any]:
         "taxonomy_version": TAXONOMY_VERSION,
         "latency_ms": result.latency_ms,
         "usage": result.usage.model_dump() if result.usage else None,
+        "attempts": result.attempts,
+        "estimated_cost_usd": result.estimated_cost_usd,
         "prediction": result.prediction.model_dump(mode="json") if result.prediction else None,
         "warnings": [w.model_dump(mode="json") for w in result.warnings],
         "error": (

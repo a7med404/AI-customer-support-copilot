@@ -27,7 +27,7 @@ Evaluation is built in two stages, so that measurement starts as soon as there i
 | Entity precision and recall per type | Needs gold entities beyond `booking_reference` (a new dataset version); today only booking-reference exact match is measured |
 | AI-suggested urgent recall and precision | Milestone 2 |
 | Latency (p50, p95), invalid-output and provider-error rates, token usage | Milestone 2 (implemented) |
-| Mean estimated cost per analysis | Needs a price table per model (D5) |
+| Mean estimated cost per analysis | Computed per call from the configured model price (`SUPPORTPILOT_OPENAI_PRICE_*`); needs the candidates' prices (D5) |
 | Fact status accuracy, rules-fired accuracy, final-priority urgent recall and precision, next-action accuracy | Milestone 3 |
 
 ### Model selection
@@ -49,6 +49,7 @@ Evaluation is built in two stages, so that measurement starts as soon as there i
   - `manifest.json`: dataset name and content hash, provider, configured model, prompt version and SHA-256, taxonomy version, git commit, and the outcome (`completed` or `aborted: <reason>`);
   - `predictions.jsonl`: one line per case, failures included, without the expected labels. Each line has the status (`ok`, `invalid_output`, `unavailable`), the model that answered, the prompt version, latency, token usage as reported, the prediction, warnings and error;
   - `metrics.json`.
+- **Retries:** evaluations use the production provider, retries included (2 for transient failures, 1 corrective retry for invalid output), because they measure what agents get. Each prediction line records `attempts` (model calls, retries included) and `estimated_cost_usd`, so retries are never hidden.
 - **Failures:** a failed case counts as wrong in every label metric, and the invalid-output and provider-error rates are reported separately. The run aborts after 3 provider errors in a row (bad key, no credit, wrong model), keeping the predictions it has. Metric definitions are in `supportpilot/evaluation/metrics.py`.
 - **Reports:**
   - [Keyword baseline on development-v1](evaluation-reports/keyword-baseline-development-v1.md). Its scores are an optimistic upper bound: the same person wrote the cases and the rules.

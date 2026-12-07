@@ -14,6 +14,21 @@ const props = defineProps<{
 
 const isReplay = computed(() => props.meta?.model.startsWith('replay:') ?? false)
 
+const RECORDED = 'Not applicable: a recorded response made no model call'
+const tokens = computed(() => {
+  const usage = props.meta?.usage
+  if (usage) return `${usage.input_tokens} in, ${usage.output_tokens} out`
+  return isReplay.value ? RECORDED : 'Not reported by the model'
+})
+const cost = computed(() => {
+  const meta = props.meta
+  if (meta?.estimated_cost_usd) return `${meta.estimated_cost_usd} USD`
+  if (isReplay.value) return RECORDED
+  return meta?.usage
+    ? 'Not available: no price is configured for this model'
+    : 'Not available: no token usage was reported'
+})
+
 const SINGLE_ENTITIES: ReadonlyArray<{ key: keyof Entities, label: string }> = [
   { key: 'booking_reference', label: 'Booking reference' },
   { key: 'airport', label: 'Airport' },
@@ -191,14 +206,25 @@ const extracted = computed(() => {
           <dd class="text-toned tabular-nums">
             {{ props.meta.latency_ms.total }} ms in total, {{ props.meta.latency_ms.llm }} ms in the model
           </dd>
-          <template v-if="props.meta.usage">
-            <dt class="text-muted">
-              Tokens
-            </dt>
-            <dd class="text-toned tabular-nums">
-              {{ props.meta.usage.input_tokens }} in, {{ props.meta.usage.output_tokens }} out
-            </dd>
-          </template>
+          <!-- Always shown: a missing value says why it's missing instead of disappearing. -->
+          <dt class="text-muted">
+            Tokens
+          </dt>
+          <dd
+            class="tabular-nums"
+            :class="props.meta.usage ? 'text-toned' : 'text-muted'"
+          >
+            {{ tokens }}
+          </dd>
+          <dt class="text-muted">
+            Estimated cost
+          </dt>
+          <dd
+            class="tabular-nums"
+            :class="props.meta.estimated_cost_usd ? 'text-toned' : 'text-muted'"
+          >
+            {{ cost }}
+          </dd>
         </dl>
       </div>
     </div>
