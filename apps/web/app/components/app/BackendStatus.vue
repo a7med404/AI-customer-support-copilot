@@ -8,15 +8,15 @@ onMounted(() => {
 onBeforeUnmount(() => clearInterval(timer))
 
 const dotClass = computed(() => ({
-  checking: 'bg-slate-300',
-  online: 'bg-emerald-500',
-  offline: 'bg-red-500',
+  checking: 'bg-accented',
+  online: 'bg-success',
+  offline: 'bg-error',
 })[status.value])
 </script>
 
 <template>
   <div
-    class="flex items-center gap-2 text-sm text-slate-700"
+    class="flex items-center gap-2 text-sm text-toned"
     role="status"
     aria-live="polite"
   >
@@ -27,17 +27,17 @@ const dotClass = computed(() => ({
     />
     <span v-if="status === 'online'">
       Backend online
-      <span class="text-slate-500">v{{ health?.version }}</span>
+      <span class="text-muted">v{{ health?.version }}</span>
     </span>
     <span v-else-if="status === 'offline'">Backend unreachable</span>
     <span v-else>Checking backend…</span>
-    <button
+    <UButton
       v-if="status === 'offline'"
-      type="button"
-      class="rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-100"
+      label="Retry"
+      size="xs"
+      color="neutral"
+      variant="outline"
       @click="refresh()"
-    >
-      Retry
-    </button>
+    />
   </div>
 </template>

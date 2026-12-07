@@ -11,14 +11,15 @@ const headingId = useId()
 </script>
 
 <template>
-  <section
-    class="rounded-lg border border-slate-200 bg-white"
+  <UCard
+    as="section"
     :aria-labelledby="headingId"
+    :ui="{ header: 'flex items-center justify-between gap-3 py-3 sm:py-3' }"
   >
-    <div class="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-3">
+    <template #header>
       <h2
         :id="headingId"
-        class="text-sm font-semibold text-slate-900"
+        class="text-sm font-semibold text-highlighted"
       >
         {{ props.title }}
       </h2>
@@ -26,9 +27,7 @@ const headingId = useId()
         v-if="props.source"
         :source="props.source"
       />
-    </div>
-    <div class="px-5 py-4">
-      <slot />
-    </div>
-  </section>
+    </template>
+    <slot />
+  </UCard>
 </template>

@@ -1,6 +1,6 @@
 # SupportPilot workspace
 
-Nuxt.js + TypeScript + Tailwind CSS agent workspace for SupportPilot. It talks to the backend (`apps/api`) only through its own server proxy ([frontend integration](../../docs/api/README.md#frontend-integration)).
+Nuxt.js + TypeScript + Tailwind CSS + Nuxt UI agent workspace for SupportPilot. Components use Nuxt UI semantic colours, never raw palette classes ([ADR 0012](../../docs/adr/0012-nuxt-ui-component-library.md)); a test enforces it. It talks to the backend (`apps/api`) only through its own server proxy ([frontend integration](../../docs/api/README.md#frontend-integration)).
 
 Requires Node.js and pnpm. The backend must be running for the health indicator to show "online".
 

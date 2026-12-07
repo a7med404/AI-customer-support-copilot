@@ -1,1 +1,16 @@
 @import "tailwindcss";
+@import "@nuxt/ui";
+
+/*
+ * Accessibility (WCAG 2.2 AA, D15): Nuxt UI's light theme uses the 500 shade for coloured
+ * text, which is below 4.5:1 on light backgrounds for most hues. Use the 700 shade instead,
+ * so coloured text (badges, alerts, field errors) stays readable.
+ */
+:root {
+  --ui-primary: var(--ui-color-primary-700);
+  --ui-secondary: var(--ui-color-secondary-700);
+  --ui-success: var(--ui-color-success-700);
+  --ui-info: var(--ui-color-info-700);
+  --ui-warning: var(--ui-color-warning-700);
+  --ui-error: var(--ui-color-error-700);
+}
