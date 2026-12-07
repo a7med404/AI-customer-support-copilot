@@ -16,10 +16,10 @@ Status of every decision raised during Milestone 0. A decision is **DECIDED** on
 | D8 | Agent UI | **DECIDED, superseded**: Nuxt.js + TypeScript workspace is a core MVP requirement; Swagger is a developer tool | — | [ADR 0010](adr/0010-nuxt-agent-workspace.md) |
 | D9 | Thresholds are configurable and tuned by evaluation | Policy **DECIDED**; values approved with D1 | — | [ADR 0005](adr/0005-tech-stack.md), list below |
 | D10 | Size of the urgent test sample | **OPEN** | Milestone 5 data work | [Evaluation](evaluation.md#honest-limits) |
-| D11 | Ticket storage for the inbox before persistence | **OPEN** | Milestone 2 | Below |
+| D11 | Ticket storage for the inbox before persistence | **DECIDED** | — | [ADR 0013](adr/0013-in-memory-ticket-store.md) |
 | D12 | Frontend–backend integration: Nuxt server proxy + types generated from OpenAPI | **DECIDED** | — | [API contracts](api/README.md#frontend-integration), [ADR 0010](adr/0010-nuxt-agent-workspace.md) |
 | D13 | Nuxt UI as the component library | **DECIDED** | — | [ADR 0012](adr/0012-nuxt-ui-component-library.md) |
-| D14 | Conversation model: single message or thread per ticket | **OPEN** | Milestone 2 | Below |
+| D14 | Conversation model: single message or thread per ticket | **DECIDED** | — | [ADR 0013](adr/0013-in-memory-ticket-store.md), [inbox contract](api/tickets-inbox.md) |
 | D15 | Frontend tooling and accessibility target: pnpm, ESLint, Vitest + `@nuxt/test-utils`, Playwright, WCAG 2.2 AA | **DECIDED** | — | [ADR 0010](adr/0010-nuxt-agent-workspace.md) |
 | D16 | Approver identity without authentication | **OPEN** | Milestone 4 | Below |
 | D17 | Repository layout | **DECIDED**: monorepo with `apps/api/`, `apps/web/`, `data/`, `docs/`, `scripts/` | — | [ADR 0010](adr/0010-nuxt-agent-workspace.md), [overview](architecture/overview.md#repository-layout) |
@@ -46,24 +46,6 @@ Process decided. Still needed: the two candidates (recommendation: one small, lo
 ### D10. Size of the urgent test sample
 
 With 40 urgent test tickets and 2 misses (observed recall 0.95), the 95% confidence interval is roughly 0.83–0.99. About 80 would narrow it to roughly ±0.05. **Recommendation:** 80.
-
-### D11. Ticket storage for the inbox before persistence
-
-The inbox needs tickets that persist between requests; PostgreSQL arrives in Milestone 6.
-
-- **In-memory ticket store behind an interface, seeded from synthetic tickets at startup** (same pattern as ADR 0009). Simple; lost on restart, but the seed data reloads.
-- **Bring PostgreSQL forward to Milestone 2.** Durable; earlier infrastructure.
-
-**Recommendation:** in-memory, seeded, behind an interface; record as a new ADR when decided.
-
-### D14. Conversation model
-
-The analyze contract treats a ticket as one customer message; the workspace brief mentions "ticket details and conversation".
-
-- **One inbound message per ticket (MVP).** The ticket view shows the customer's message and, after approval, the approved draft. Matches every contract and the evaluation data.
-- **Threads.** More realistic, but changes the analyze contract, prompt, evaluation data and labelling rules.
-
-**Recommendation:** one message per ticket for the MVP; threads later.
 
 ### D16. Approver identity without authentication
 
@@ -92,8 +74,10 @@ The owner proposed `generated → edited (optional) → approved | rejected`. Th
 | D7 | No auth locally; API key, rate limiting and OpenAI spend limit before public deployment | |
 | D8 | Nuxt.js + TypeScript + Tailwind CSS agent workspace as a core MVP requirement; no React; Swagger as developer tool | Supersedes "Swagger first" |
 | D9 (policy) | Thresholds in configuration with documented defaults | Values below |
+| D11 | In-memory ticket store behind an interface, seeded from synthetic tickets at startup; demo-only until PostgreSQL in Milestone 6 | Owner approved the recommendation. [ADR 0013](adr/0013-in-memory-ticket-store.md) |
 | D12 | The browser calls the Nuxt app at `/api/v1/...`; a Nuxt server route proxies to the backend; backend URL and key are server-only configuration; TypeScript types generated from OpenAPI with `openapi-typescript`, with a staleness check | Owner approved the recommendation. Details in [API contracts](api/README.md#frontend-integration) |
 | D13 | Nuxt UI (v4) as the workspace component library, with semantic colours, local fonts and icons (no third-party requests), and the existing components migrated in one task before new views | Owner confirmed after a compatibility spike. [ADR 0012](adr/0012-nuxt-ui-component-library.md) |
+| D14 | One inbound customer message per ticket for the MVP; threads later (they change the analyze contract, prompt, evaluation data and labelling rules) | Owner approved the recommendation |
 | D15 | pnpm; ESLint via the official Nuxt module; TypeScript type checking; Vitest with `@nuxt/test-utils` for unit and component tests; Playwright for end-to-end tests (Milestone 5); WCAG 2.2 AA, checked in Milestone 7 | Owner approved the recommendation |
 | D17 | Monorepo: `apps/api/` (FastAPI), `apps/web/` (Nuxt), shared `data/`, `docs/`, `scripts/`; backend owns business rules, AI orchestration, verified facts and approval validation; frontend owns presentation, interactions and API communication | Owner's structure; folders inside each app are proposed |
 

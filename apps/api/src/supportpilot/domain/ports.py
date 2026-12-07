@@ -1,10 +1,13 @@
 """Interfaces the application layer depends on. Implementations live in other layers."""
 
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from pydantic import BaseModel, ConfigDict
 
 from supportpilot.domain.models import RawInterpretation, TicketText
+
+if TYPE_CHECKING:  # tickets.py imports TokenUsage from here
+    from supportpilot.domain.tickets import Ticket
 
 
 class TokenUsage(BaseModel):
@@ -39,3 +42,20 @@ class InterpretationProvider(Protocol):
     """
 
     def interpret(self, ticket: TicketText) -> ProviderResult: ...
+
+
+class TicketStore(Protocol):
+    """Keeps tickets and their latest analysis (ADR 0013). Implementations must be safe for
+    concurrent requests within one process."""
+
+    def add(self, ticket: "Ticket") -> None:
+        """Stores a new ticket. Raises `TicketStoreFullError` when the store is full."""
+        ...
+
+    def get(self, ticket_id: str) -> "Ticket | None": ...
+
+    def all(self) -> "list[Ticket]": ...
+
+    def replace(self, ticket: "Ticket") -> None:
+        """Replaces a stored ticket (same ID) with a newer version of it."""
+        ...

@@ -6,6 +6,8 @@
 | `NoReplayRecordingError` | 422 | `no_replay_recording` |
 | `InvalidProviderOutputError` | 502 | `llm_invalid_output` |
 | `ProviderUnavailableError` | 503 | `llm_unavailable` |
+| `TicketNotFoundError` | 404 | `ticket_not_found` |
+| `TicketStoreFullError` | 409 | `ticket_store_full` |
 | Anything else | 500 | `internal_error` |
 
 Responses carry no internal details. Logs carry the error type and request ID, never ticket
@@ -25,6 +27,8 @@ from supportpilot.domain.errors import (
     InvalidProviderOutputError,
     NoReplayRecordingError,
     ProviderUnavailableError,
+    TicketNotFoundError,
+    TicketStoreFullError,
 )
 
 logger = logging.getLogger("supportpilot.api")
@@ -92,6 +96,23 @@ async def _provider_error(request: Request, error: Exception) -> JSONResponse:
     return _response(status, code, message)
 
 
+_TICKET_ERRORS: dict[type[Exception], tuple[int, ErrorCode, str]] = {
+    TicketNotFoundError: (404, ErrorCode.TICKET_NOT_FOUND, "No ticket with this ID."),
+    TicketStoreFullError: (
+        409,
+        ErrorCode.TICKET_STORE_FULL,
+        "The ticket store is full (demo limit of 1,000 tickets).",
+    ),
+}
+
+
+async def _ticket_error(request: Request, error: Exception) -> JSONResponse:
+    status, code, message = next(
+        mapping for error_type, mapping in _TICKET_ERRORS.items() if isinstance(error, error_type)
+    )
+    return _response(status, code, message)
+
+
 async def _unexpected_error(request: Request, error: Exception) -> JSONResponse:
     logger.error("unexpected error: %s", type(error).__name__)
     return _response(500, ErrorCode.INTERNAL_ERROR, "An unexpected error occurred.")
@@ -101,6 +122,8 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(RequestValidationError, _validation_error)
     for error_type in _PROVIDER_ERRORS:
         app.add_exception_handler(error_type, _provider_error)
+    for error_type in _TICKET_ERRORS:
+        app.add_exception_handler(error_type, _ticket_error)
     app.add_exception_handler(Exception, _unexpected_error)
 
 
@@ -111,3 +134,7 @@ ERROR_RESPONSES: dict[int | str, dict] = {
     503: {"model": ErrorResponse, "description": "llm_unavailable"},
 }
 """For the route's OpenAPI documentation (and so the generated TypeScript types)."""
+
+TICKET_ERROR_RESPONSES: dict[int | str, dict] = {
+    404: {"model": ErrorResponse, "description": "ticket_not_found"},
+}
