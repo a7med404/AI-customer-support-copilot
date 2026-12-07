@@ -1,6 +1,12 @@
 # Ticket investigation: architecture and contracts
 
-Status: **ACCEPTED** (owner decisions D19–D22, 2026-12-07; [ADR 0014](../adr/0014-investigation-provenance-and-claim-checks.md)). Not implemented yet; the contract changes are folded into the [analyze contract](../api/tickets-analyze.md). It builds on decisions already taken, which this document doesn't reopen:
+Status: **ACCEPTED** (owner decisions D19–D22, 2026-12-07; [ADR 0014](../adr/0014-investigation-provenance-and-claim-checks.md)). The contract changes are folded into the [analyze contract](../api/tickets-analyze.md).
+
+**Implemented so far:**
+- the mock booking, payment and refund services (`integrations/business_fixtures.py`, data in `data/business/`);
+- investigation orchestration (`application/investigate.py`), with its rules and models in `domain/investigation.py`.
+
+Investigation isn't part of the API response yet: the analysis endpoints still return only the interpretation. Until it is, investigation warnings use their own `InvestigationWarningCode`, whose values are all in the contract's warnings table; they move into the API's `WarningCode` when the response sections are added. It builds on decisions already taken, which this document doesn't reopen:
 
 | Already decided | Where |
 |---|---|
@@ -138,10 +144,11 @@ class FactSource(StrEnum):
 class Fact(BaseModel, Generic[T]):
     source: FactSource
     status: FactStatus
-    reason: FactReason | None = None      # required unless verified
+    reason: FactReason | None = None      # exactly when not_looked_up or unavailable (contract)
     retrieved_at: datetime | None = None  # set whenever the source answered (verified, not_found)
     data: T | None = None                 # present if and only if verified
-    # model_validator: data iff verified; reason iff not verified
+    # model_validator: data iff verified; retrieved_at iff verified or not_found;
+    # reason iff not_looked_up or unavailable (not_found needs none: the source answered)
 ```
 
 ```python
