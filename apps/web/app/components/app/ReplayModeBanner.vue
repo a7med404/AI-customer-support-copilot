@@ -3,16 +3,19 @@ const { health } = useBackendHealth()
 </script>
 
 <template>
-  <div
+  <!-- A compact pill in the toolbar, so it stays visible on every page while scrolling. -->
+  <span
     v-if="health?.llm_provider === 'replay'"
-    class="flex items-center gap-2 border-b border-plate-ai bg-plate-ai/25 px-6 py-2 text-sm text-highlighted"
+    class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-plate-ai px-3 py-1 text-xs font-bold text-plate-ai-ink"
     role="note"
+    title="AI results are recorded responses, not live analysis."
   >
     <UIcon
       name="i-lucide-history"
-      class="size-4 shrink-0"
+      class="size-3.5"
       aria-hidden="true"
     />
-    Replay mode: AI results are recorded responses, not live analysis.
-  </div>
+    Replay mode
+    <span class="sr-only">: AI results are recorded responses, not live analysis.</span>
+  </span>
 </template>

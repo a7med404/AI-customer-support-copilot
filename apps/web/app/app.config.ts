@@ -10,6 +10,11 @@ export default defineAppConfig({
       warning: 'orange', // kept clearly apart from the AI plate's yellow
       error: 'red',
       neutral: 'zinc',
+      // Category families: what a ticket is about, readable at a glance (utils/label-styles.ts).
+      booking: 'indigo', // bookings and cancellations
+      money: 'violet', // refunds and payments
+      onsite: 'teal', // at the car park: arrival, access, vehicle return
+      incident: 'rose', // damage, break-ins, theft, lost property
     },
   },
 })

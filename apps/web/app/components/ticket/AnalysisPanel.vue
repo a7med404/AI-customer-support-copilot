@@ -82,63 +82,104 @@ const extracted = computed(() => {
         {{ props.interpretation.summary }}
       </p>
 
-      <dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[8rem_1fr]">
-        <dt class="text-muted">
+      <dl class="grid items-start gap-x-6 gap-y-3 text-sm sm:grid-cols-[9rem_1fr]">
+        <dt class="pt-0.5 text-muted">
           Category
         </dt>
-        <dd class="text-highlighted">
-          {{ CATEGORY_LABELS[props.interpretation.category] }}
-          <span
-            class="text-dimmed"
-            aria-hidden="true"
-          >›</span>
-          <span class="sr-only">, </span>
-          {{ SUBCATEGORY_LABELS[props.interpretation.subcategory] }}
+        <dd>
+          <CategoryBadge
+            :category="props.interpretation.category"
+            :subcategory="props.interpretation.subcategory"
+          />
         </dd>
-        <dt class="text-muted">
-          Intent
-        </dt>
-        <dd class="text-highlighted">
-          {{ INTENT_LABELS[props.interpretation.intent] }}
-        </dd>
-        <dt class="text-muted">
-          Sentiment
-        </dt>
-        <dd class="text-highlighted">
-          {{ SENTIMENT_LABELS[props.interpretation.sentiment] }}
-        </dd>
-        <dt class="text-muted">
+        <dt class="pt-0.5 text-muted">
           Suggested priority
         </dt>
         <dd>
-          <span class="font-bold text-highlighted">{{ PRIORITY_LABELS[props.interpretation.priority_suggestion.level] }}</span>
-          <span class="block text-muted">{{ props.interpretation.priority_suggestion.reason }}</span>
+          <UBadge
+            :color="PRIORITY_STYLES[props.interpretation.priority_suggestion.level].color"
+            variant="subtle"
+            :icon="PRIORITY_STYLES[props.interpretation.priority_suggestion.level].icon"
+            class="font-bold"
+          >
+            {{ PRIORITY_LABELS[props.interpretation.priority_suggestion.level] }}
+          </UBadge>
+          <span class="mt-1 block text-muted">{{ props.interpretation.priority_suggestion.reason }}</span>
+        </dd>
+        <dt class="pt-0.5 text-muted">
+          Intent
+        </dt>
+        <dd>
+          <UBadge
+            color="neutral"
+            variant="outline"
+            :icon="INTENT_ICONS[props.interpretation.intent]"
+          >
+            {{ INTENT_LABELS[props.interpretation.intent] }}
+          </UBadge>
+        </dd>
+        <dt class="pt-0.5 text-muted">
+          Sentiment
+        </dt>
+        <dd>
+          <UBadge
+            color="neutral"
+            variant="outline"
+            :icon="SENTIMENT_ICONS[props.interpretation.sentiment]"
+          >
+            {{ SENTIMENT_LABELS[props.interpretation.sentiment] }}
+          </UBadge>
         </dd>
       </dl>
 
-      <div>
-        <h3 class="text-sm font-bold text-highlighted">
-          Details the customer mentioned
-        </h3>
-        <p class="mt-0.5 text-sm text-muted">
-          Read from the customer's message. Not verified.
-        </p>
-        <dl
-          v-if="extracted.length"
-          class="mt-3 grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-[8rem_1fr]"
-        >
-          <template
-            v-for="item in extracted"
-            :key="`${item.label}-${item.value}`"
+      <div
+        role="group"
+        aria-labelledby="extracted-details-title"
+      >
+        <div class="flex flex-wrap items-center gap-2">
+          <h3
+            id="extracted-details-title"
+            class="text-sm font-bold text-highlighted"
           >
-            <dt class="text-muted">
-              {{ item.label }}
-            </dt>
-            <dd class="tracking-wide text-highlighted tabular-nums">
-              {{ item.value }}
-            </dd>
-          </template>
-        </dl>
+            Details the customer mentioned
+          </h3>
+          <UBadge
+            color="neutral"
+            variant="outline"
+            size="sm"
+            icon="i-lucide-circle-help"
+          >
+            Not verified
+          </UBadge>
+        </div>
+        <p class="mt-1 text-sm text-muted">
+          Read from the customer's message. Not checked against bookings or payments.
+        </p>
+        <table
+          v-if="extracted.length"
+          class="mt-3 w-full text-sm"
+        >
+          <caption class="sr-only">
+            Details the customer mentioned, not verified
+          </caption>
+          <tbody>
+            <tr
+              v-for="item in extracted"
+              :key="`${item.label}-${item.value}`"
+              class="border-t border-muted first:border-t-0"
+            >
+              <th
+                scope="row"
+                class="w-40 py-2 pr-4 text-left font-normal text-muted"
+              >
+                {{ item.label }}
+              </th>
+              <td class="py-2 tracking-wide text-highlighted tabular-nums">
+                {{ item.value }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
         <p
           v-else
           class="mt-3 text-sm text-muted"
@@ -168,65 +209,76 @@ const extracted = computed(() => {
         </template>
       </UAlert>
 
-      <div
+      <details
         v-if="props.meta"
-        class="border-t border-default pt-4"
+        class="group border-t border-default pt-3 text-sm"
       >
-        <h3 class="text-sm font-bold text-highlighted">
+        <summary class="flex cursor-pointer list-none items-center gap-1.5 rounded text-muted hover:text-highlighted">
+          <UIcon
+            name="i-lucide-chevron-right"
+            class="size-4 transition-transform group-open:rotate-90"
+            aria-hidden="true"
+          />
           About this analysis
-        </h3>
-        <p
-          v-if="isReplay"
-          class="mt-0.5 text-sm text-muted"
-        >
-          Recorded response (replay mode), not a live model call.
-        </p>
-        <dl class="mt-3 grid gap-x-6 gap-y-1 text-xs sm:grid-cols-[8rem_1fr]">
-          <dt class="text-muted">
-            Model
-          </dt>
-          <dd class="text-toned">
-            {{ props.meta.model }}
-          </dd>
-          <dt class="text-muted">
-            Prompt version
-          </dt>
-          <dd class="text-toned">
-            {{ props.meta.prompt_version }}
-          </dd>
-          <dt class="text-muted">
-            Taxonomy version
-          </dt>
-          <dd class="text-toned">
-            {{ props.meta.taxonomy_version }}
-          </dd>
-          <dt class="text-muted">
-            Time
-          </dt>
-          <dd class="text-toned tabular-nums">
-            {{ props.meta.latency_ms.total }} ms in total, {{ props.meta.latency_ms.llm }} ms in the model
-          </dd>
-          <!-- Always shown: a missing value says why it's missing instead of disappearing. -->
-          <dt class="text-muted">
-            Tokens
-          </dt>
-          <dd
-            class="tabular-nums"
-            :class="props.meta.usage ? 'text-toned' : 'text-muted'"
+          <span
+            v-if="isReplay"
+            class="text-xs"
+          >(recorded response)</span>
+        </summary>
+        <div class="mt-3 pl-5.5">
+          <p
+            v-if="isReplay"
+            class="text-sm text-muted"
           >
-            {{ tokens }}
-          </dd>
-          <dt class="text-muted">
-            Estimated cost
-          </dt>
-          <dd
-            class="tabular-nums"
-            :class="props.meta.estimated_cost_usd ? 'text-toned' : 'text-muted'"
-          >
-            {{ cost }}
-          </dd>
-        </dl>
-      </div>
+            Recorded response (replay mode), not a live model call.
+          </p>
+          <dl class="mt-3 grid gap-x-6 gap-y-1 text-xs sm:grid-cols-[8rem_1fr]">
+            <dt class="text-muted">
+              Model
+            </dt>
+            <dd class="text-toned">
+              {{ props.meta.model }}
+            </dd>
+            <dt class="text-muted">
+              Prompt version
+            </dt>
+            <dd class="text-toned">
+              {{ props.meta.prompt_version }}
+            </dd>
+            <dt class="text-muted">
+              Taxonomy version
+            </dt>
+            <dd class="text-toned">
+              {{ props.meta.taxonomy_version }}
+            </dd>
+            <dt class="text-muted">
+              Time
+            </dt>
+            <dd class="text-toned tabular-nums">
+              {{ props.meta.latency_ms.total }} ms in total, {{ props.meta.latency_ms.llm }} ms in the model
+            </dd>
+            <!-- Always shown: a missing value says why it's missing instead of disappearing. -->
+            <dt class="text-muted">
+              Tokens
+            </dt>
+            <dd
+              class="tabular-nums"
+              :class="props.meta.usage ? 'text-toned' : 'text-muted'"
+            >
+              {{ tokens }}
+            </dd>
+            <dt class="text-muted">
+              Estimated cost
+            </dt>
+            <dd
+              class="tabular-nums"
+              :class="props.meta.estimated_cost_usd ? 'text-toned' : 'text-muted'"
+            >
+              {{ cost }}
+            </dd>
+          </dl>
+        </div>
+      </details>
     </div>
   </WorkspaceSection>
 </template>

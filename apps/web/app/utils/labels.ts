@@ -85,6 +85,13 @@ export const PRIORITY_LABELS: Record<Priority, string> = {
   low: 'Low',
 }
 
+/** Icons for the channels, next to their labels (never instead of them). */
+export const CHANNEL_ICONS: Record<Channel, string> = {
+  email: 'i-lucide-mail',
+  web_form: 'i-lucide-globe',
+  chat: 'i-lucide-message-circle',
+}
+
 export const CHANNEL_LABELS: Record<Channel, string> = {
   email: 'Email',
   web_form: 'Web form',

@@ -57,6 +57,13 @@ watch(() => props.error, async (error) => {
   target?.focus()
 })
 
+// Limits from the analyze contract (docs/api/tickets-analyze.md#request). Shown as counts so
+// the agent sees them before submitting; the backend still enforces them.
+const LIMITS = { subject: 200, body: 5000 } as const
+const counter = (field: 'subject' | 'body') =>
+  `${form[field].length.toLocaleString('en')} / ${LIMITS[field].toLocaleString('en')}`
+const overLimit = (field: 'subject' | 'body') => form[field].length > LIMITS[field]
+
 function onSubmit() {
   if (props.pending) return
   emit('submit', toAnalyzeRequest(form))
@@ -66,7 +73,7 @@ function onSubmit() {
 <template>
   <form
     ref="formRef"
-    class="space-y-6 rounded-lg border border-default bg-default p-6"
+    class="space-y-6"
     novalidate
     :aria-busy="props.pending"
     @submit.prevent="onSubmit"
@@ -98,136 +105,164 @@ function onSubmit() {
       </template>
     </UAlert>
 
-    <div class="grid gap-6 sm:grid-cols-2">
-      <UFormField
-        :label="FIELD_LABELS.customer_email"
-        name="customer_email"
-        required
-        :error="fieldError('customer_email')"
-      >
-        <UInput
-          id="customer_email"
-          v-model="form.customer_email"
-          name="customer_email"
-          type="email"
-          autocomplete="off"
-          required
-          class="w-full"
+    <!-- One surface; sections are separated by dividers, not boxed separately. -->
+    <div class="max-w-3xl overflow-hidden rounded bg-default ring-1 ring-default">
+      <fieldset class="p-6">
+        <legend class="float-left w-full">
+          <span class="block text-base font-bold text-highlighted">Customer's message</span>
+          <span class="mt-0.5 block text-sm text-muted">
+            Paste it as the customer wrote it. The AI reads only the subject and the message.
+          </span>
+        </legend>
+        <div class="clear-left space-y-5 pt-5">
+          <UFormField
+            :label="FIELD_LABELS.subject"
+            name="subject"
+            :hint="counter('subject')"
+            :error="fieldError('subject')"
+            :ui="{ hint: overLimit('subject') ? 'text-error' : 'text-muted tabular-nums' }"
+          >
+            <UInput
+              id="subject"
+              v-model="form.subject"
+              name="subject"
+              placeholder="Optional"
+              class="w-full"
+            />
+          </UFormField>
+          <UFormField
+            :label="FIELD_LABELS.body"
+            name="body"
+            required
+            :hint="counter('body')"
+            :error="fieldError('body')"
+            :ui="{ hint: overLimit('body') ? 'text-error' : 'text-muted tabular-nums' }"
+          >
+            <UTextarea
+              id="body"
+              v-model="form.body"
+              name="body"
+              :rows="9"
+              required
+              placeholder="The customer's message"
+              class="w-full"
+            />
+          </UFormField>
+        </div>
+      </fieldset>
+
+      <fieldset class="border-t border-default p-6">
+        <legend class="float-left w-full text-base font-bold text-highlighted">
+          Customer
+        </legend>
+        <div class="clear-left grid gap-5 pt-5 sm:grid-cols-2">
+          <UFormField
+            :label="FIELD_LABELS.customer_email"
+            name="customer_email"
+            required
+            :error="fieldError('customer_email')"
+          >
+            <UInput
+              id="customer_email"
+              v-model="form.customer_email"
+              name="customer_email"
+              type="email"
+              autocomplete="off"
+              required
+              class="w-full"
+            />
+          </UFormField>
+          <UFormField
+            :label="FIELD_LABELS.booking_reference"
+            name="booking_reference"
+            :help="HINTS.booking_reference"
+            :error="fieldError('booking_reference')"
+          >
+            <UInput
+              id="booking_reference"
+              v-model="form.booking_reference"
+              name="booking_reference"
+              placeholder="PF-12345"
+              autocomplete="off"
+              class="w-full"
+            />
+          </UFormField>
+        </div>
+      </fieldset>
+
+      <fieldset class="border-t border-default p-6">
+        <legend class="float-left w-full text-base font-bold text-highlighted">
+          Ticket details
+        </legend>
+        <div class="clear-left grid gap-5 pt-5 sm:grid-cols-3">
+          <UFormField
+            :label="FIELD_LABELS.channel"
+            name="channel"
+            required
+            :error="fieldError('channel')"
+          >
+            <USelect
+              id="channel"
+              v-model="form.channel"
+              name="channel"
+              :items="[...CHANNEL_OPTIONS]"
+              required
+              class="w-full"
+            />
+          </UFormField>
+          <UFormField
+            :label="FIELD_LABELS.received_at"
+            name="received_at"
+            required
+            :help="HINTS.received_at"
+            :error="fieldError('received_at')"
+          >
+            <UInput
+              id="received_at"
+              v-model="form.received_at"
+              name="received_at"
+              type="datetime-local"
+              required
+              class="w-full"
+            />
+          </UFormField>
+          <UFormField
+            :label="FIELD_LABELS.external_id"
+            name="external_id"
+            :help="HINTS.external_id"
+            :error="fieldError('external_id')"
+          >
+            <UInput
+              id="external_id"
+              v-model="form.external_id"
+              name="external_id"
+              autocomplete="off"
+              class="w-full"
+            />
+          </UFormField>
+        </div>
+      </fieldset>
+
+      <div class="flex flex-col-reverse gap-3 border-t border-default bg-muted px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <p
+          class="text-sm text-muted"
+          aria-live="polite"
+        >
+          <template v-if="props.pending">
+            Storing and analysing the ticket…
+          </template>
+          <template v-else>
+            Nothing is sent to the customer.
+          </template>
+        </p>
+        <UButton
+          type="submit"
+          icon="i-lucide-signpost"
+          :loading="props.pending"
+          :disabled="props.pending"
+          :label="props.pending ? 'Analysing…' : 'Analyse ticket'"
         />
-      </UFormField>
-
-      <UFormField
-        :label="FIELD_LABELS.channel"
-        name="channel"
-        required
-        :error="fieldError('channel')"
-      >
-        <USelect
-          id="channel"
-          v-model="form.channel"
-          name="channel"
-          :items="[...CHANNEL_OPTIONS]"
-          required
-          class="w-full"
-        />
-      </UFormField>
-
-      <UFormField
-        :label="FIELD_LABELS.received_at"
-        name="received_at"
-        required
-        :help="HINTS.received_at"
-        :error="fieldError('received_at')"
-      >
-        <UInput
-          id="received_at"
-          v-model="form.received_at"
-          name="received_at"
-          type="datetime-local"
-          required
-          class="w-full"
-        />
-      </UFormField>
-
-      <UFormField
-        :label="FIELD_LABELS.booking_reference"
-        name="booking_reference"
-        :help="HINTS.booking_reference"
-        :error="fieldError('booking_reference')"
-      >
-        <UInput
-          id="booking_reference"
-          v-model="form.booking_reference"
-          name="booking_reference"
-          placeholder="PF-12345"
-          autocomplete="off"
-          class="w-full"
-        />
-      </UFormField>
-
-      <UFormField
-        :label="FIELD_LABELS.external_id"
-        name="external_id"
-        :help="HINTS.external_id"
-        :error="fieldError('external_id')"
-      >
-        <UInput
-          id="external_id"
-          v-model="form.external_id"
-          name="external_id"
-          autocomplete="off"
-          class="w-full"
-        />
-      </UFormField>
-
-      <UFormField
-        :label="FIELD_LABELS.subject"
-        name="subject"
-        :error="fieldError('subject')"
-      >
-        <UInput
-          id="subject"
-          v-model="form.subject"
-          name="subject"
-          class="w-full"
-        />
-      </UFormField>
-    </div>
-
-    <UFormField
-      :label="FIELD_LABELS.body"
-      name="body"
-      required
-      :error="fieldError('body')"
-    >
-      <UTextarea
-        id="body"
-        v-model="form.body"
-        name="body"
-        :rows="8"
-        required
-        class="w-full"
-      />
-    </UFormField>
-
-    <div class="flex flex-col gap-3 border-t border-default pt-6 sm:flex-row sm:items-center sm:justify-between">
-      <p
-        class="text-sm text-muted"
-        aria-live="polite"
-      >
-        <template v-if="props.pending">
-          Analysing the ticket…
-        </template>
-        <template v-else>
-          SupportPilot analyses the ticket; nothing is sent to the customer.
-        </template>
-      </p>
-      <UButton
-        type="submit"
-        :loading="props.pending"
-        :disabled="props.pending"
-        :label="props.pending ? 'Analysing…' : 'Analyse ticket'"
-      />
+      </div>
     </div>
   </form>
 </template>

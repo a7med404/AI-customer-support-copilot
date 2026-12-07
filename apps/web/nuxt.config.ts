@@ -12,6 +12,21 @@ export default defineNuxtConfig({
   ui: {
     fonts: false,
     colorMode: false,
+    // The standard semantic colours plus four category families (app.config.ts).
+    theme: {
+      colors: [
+        'primary',
+        'secondary',
+        'info',
+        'success',
+        'warning',
+        'error',
+        'booking',
+        'money',
+        'onsite',
+        'incident',
+      ],
+    },
   },
   icon: {
     clientBundle: { scan: true },

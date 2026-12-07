@@ -24,6 +24,10 @@ const { data, status, refresh } = await useAsyncData(
 const ticket = computed(() => data.value?.ticket ?? null)
 const loadError = computed(() => data.value?.error ?? null)
 const analysis = computed(() => ticket.value?.latest_analysis ?? null)
+usePageTrail(() => [
+  { label: 'Inbox', to: '/' },
+  { label: ticket.value ? ticket.value.subject || 'No subject' : 'Ticket' },
+])
 // The same sign as the inbox row: the latest analysis's suggestion is the AI's ("llm").
 const priority = computed<InboxPriority | null>(() =>
   analysis.value
@@ -49,36 +53,36 @@ onMounted(async () => {
 
 <template>
   <div class="space-y-6">
-    <ULink
-      to="/"
-      class="inline-flex items-center gap-1.5 text-sm text-muted hover:text-highlighted"
-    >
-      <UIcon
-        name="i-lucide-arrow-left"
-        class="size-4"
-        aria-hidden="true"
-      />
-      Back to inbox
-    </ULink>
-
     <template v-if="ticket">
-      <div class="flex flex-wrap items-start gap-x-5 gap-y-3">
-        <PrioritySign :priority="priority" />
-        <div class="min-w-0">
-          <h1
-            class="text-2xl font-semibold tracking-tight"
-            :class="ticket.subject ? 'text-highlighted' : 'text-muted'"
-          >
-            {{ ticket.subject || 'No subject' }}
-          </h1>
-          <p
-            v-if="ticket.external_id"
-            class="mt-1 text-sm text-muted"
-          >
-            External ID {{ ticket.external_id }}
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        :title="ticket.subject || 'No subject'"
+        :muted="!ticket.subject"
+      >
+        <template #leading>
+          <PrioritySign :priority="priority" />
+        </template>
+        <template #meta>
+          <span class="inline-flex items-center gap-1.5">
+            <UIcon
+              name="i-lucide-clock"
+              class="size-4"
+              aria-hidden="true"
+            />
+            <span class="sr-only">Received</span>
+            <time :datetime="ticket.received_at">{{ formatDateTime(ticket.received_at) }}</time>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <UIcon
+              :name="CHANNEL_ICONS[ticket.channel]"
+              class="size-4"
+              aria-hidden="true"
+            />
+            <span class="sr-only">Channel</span>
+            {{ CHANNEL_LABELS[ticket.channel] }}
+          </span>
+          <span v-if="ticket.external_id">External ID {{ ticket.external_id }}</span>
+        </template>
+      </PageHeader>
 
       <TicketWorkspace
         :ticket="ticket"
@@ -97,6 +101,15 @@ onMounted(async () => {
               :title="analysisError.title"
               :description="analysisError.message"
             />
+            <div
+              v-if="analysing"
+              class="space-y-2"
+              aria-hidden="true"
+            >
+              <USkeleton class="h-4 w-11/12" />
+              <USkeleton class="h-4 w-4/5" />
+              <USkeleton class="h-4 w-2/3" />
+            </div>
             <div class="flex flex-wrap items-center gap-3">
               <UButton
                 v-if="!analysisError || analysisError.retryable"
@@ -121,11 +134,16 @@ onMounted(async () => {
     <section
       v-else-if="loadError"
       aria-labelledby="ticket-error-title"
-      class="rounded border border-dashed border-accented bg-default px-6 py-12 text-center"
+      class="rounded border border-dashed border-accented bg-default px-6 py-8 text-center"
     >
+      <UIcon
+        name="i-lucide-file-question"
+        class="mx-auto size-8 text-muted"
+        aria-hidden="true"
+      />
       <h1
         id="ticket-error-title"
-        class="text-lg font-bold text-highlighted"
+        class="mt-3 text-lg font-bold text-highlighted"
       >
         {{ loadError.title }}
       </h1>
@@ -143,17 +161,22 @@ onMounted(async () => {
         <UButton
           to="/"
           icon="i-lucide-inbox"
-          label="Inbox"
+          label="Back to inbox"
         />
       </div>
     </section>
 
-    <p
+    <div
       v-else-if="status === 'pending'"
-      class="text-sm text-muted"
+      class="space-y-6"
       role="status"
     >
-      Loading the ticket…
-    </p>
+      <span class="sr-only">Loading the ticket…</span>
+      <USkeleton class="h-8 w-1/2" />
+      <div class="grid gap-6 lg:grid-cols-3">
+        <USkeleton class="h-80 lg:col-span-2" />
+        <USkeleton class="h-80" />
+      </div>
+    </div>
   </div>
 </template>

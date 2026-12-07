@@ -46,14 +46,13 @@ const props = defineProps<{ tickets: InboxTicket[] }>()
             {{ ticket.preview }}
           </span>
 
-          <span class="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
+          <span class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-muted">
             <span class="break-all">{{ ticket.customer_email }}</span>
-            <span v-if="ticket.category && ticket.subcategory">
-              {{ CATEGORY_LABELS[ticket.category] }}
-              <span aria-hidden="true">›</span>
-              <span class="sr-only">, </span>
-              {{ SUBCATEGORY_LABELS[ticket.subcategory] }}
-            </span>
+            <CategoryBadge
+              v-if="ticket.category"
+              :category="ticket.category"
+              :subcategory="ticket.subcategory"
+            />
             <span v-if="ticket.status === 'analysed'">{{ TICKET_STATUS_LABELS.analysed }}</span>
           </span>
         </span>
