@@ -1,6 +1,6 @@
 # 0010. Nuxt.js + TypeScript agent workspace as a core part of the product
 
-- **Status:** accepted (owner decision), except the items marked *proposed* below
+- **Status:** accepted (owner decision), except the items marked *proposed* below; the component library (D13) is decided in [ADR 0012](0012-nuxt-ui-component-library.md)
 - **Date:** 2026-12-06
 - **Supersedes:** the consequence in [ADR 0003](0003-standalone-api-with-adapters.md) that "there is no agent UI in the MVP; Swagger is the demo surface", and open decision D8
 
