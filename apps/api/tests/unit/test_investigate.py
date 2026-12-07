@@ -239,3 +239,92 @@ def test_a_different_booking_email_is_flagged_not_hidden() -> None:
 
 def test_the_same_input_gives_the_same_investigation() -> None:
     assert run(Fakes(), reference="PF-27741") == run(Fakes(), reference="PF-27741")
+
+
+# Payment statuses come from the payment record, whatever the booking says
+
+
+def payment_with(*statuses: str) -> PaymentRecord:
+    return PaymentRecord.model_validate(
+        {
+            "booking_id": "bk_1",
+            "booking_price": {"value": "89.00", "currency": "EUR"},
+            "charges": [
+                {
+                    "transaction_reference": f"tx_{n}",
+                    "amount": {"value": "89.00", "currency": "EUR"},
+                    "status": status,
+                    "method": "card",
+                    "created_at": "2026-12-03T14:02:11Z",
+                }
+                for n, status in enumerate(statuses)
+            ],
+        }
+    )
+
+
+@pytest.mark.parametrize(
+    ("charges", "expected"),
+    [
+        (["succeeded"], "paid"),
+        (["pending"], "pending"),
+        (["failed", "failed"], "failed"),
+        (["failed", "succeeded"], "paid"),
+    ],
+)
+def test_payment_status_is_the_payment_services_answer(charges: list[str], expected: str) -> None:
+    facts = run(Fakes(payment=payment_with(*charges)), reference="PF-27741").verified_facts
+
+    assert facts.booking.data.booking_status == "confirmed"  # the same confirmed booking...
+    assert facts.payment.data.payment_status == expected  # ...with whatever payment says
+
+
+def test_a_refunded_payment_shows_the_charge_and_the_refund() -> None:
+    refund = RefundRecord.model_validate(
+        {
+            "booking_id": "bk_1",
+            "refund_reference": "rf_1",
+            "amount": {"value": "89.00", "currency": "EUR"},
+            "status": "paid",
+            "requested_at": "2026-12-04T09:00:00Z",
+            "paid_at": "2026-12-05T09:00:00Z",
+        }
+    )
+    booking = BOOKING.model_copy(update={"status": "cancelled"})
+    facts = run(Fakes(booking=booking, refunds=(refund,)), reference="PF-27741").verified_facts
+
+    # The charge stays succeeded and the refund is its own record: nothing is overwritten.
+    assert facts.payment.data.payment_status == "paid"
+    assert [(r.amount.value, r.status) for r in facts.refund.data.refunds] == [("89.00", "paid")]
+
+
+def test_several_references_look_up_one_and_name_the_others() -> None:
+    fakes = Fakes()
+    result = run(fakes, body="PF-27741 or was it PF-48213?", booking_reference="PF-27741")
+
+    assert fakes.calls[0] == ("booking", "PF-27741")  # one booking looked up, never both
+    (warning,) = [w for w in result.warnings if w.code == "multiple_booking_references"]
+    assert "PF-48213" in warning.message
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "fakes", "booking"),
+    [
+        ({"body": "Hello"}, Fakes(), ("not_looked_up", "no_booking_reference")),  # not applicable
+        ({"body": "PF-4821"}, Fakes(), ("not_looked_up", "invalid_booking_reference")),  # invalid
+        ({"reference": "PF-27741"}, Fakes(booking=None), ("not_found", None)),  # not found
+        (
+            {"reference": "PF-27741"},
+            Fakes(booking=BusinessServiceUnavailable("booking_service", "timeout")),
+            ("unavailable", "service_timeout"),  # source unavailable
+        ),
+        (
+            {"reference": "PF-27741"},
+            Fakes(booking=BusinessServiceUnavailable("booking_service", "error")),
+            ("unavailable", "service_error"),  # lookup failure
+        ),
+    ],
+)
+def test_each_kind_of_missing_booking_is_told_apart(kwargs, fakes, booking) -> None:
+    fact = run(fakes, **kwargs).verified_facts.booking
+    assert (fact.status, fact.reason) == booking

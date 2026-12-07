@@ -129,3 +129,20 @@ def test_a_booking_for_another_email(services) -> None:
 
 def test_results_are_deterministic(services) -> None:
     assert run(services, "PF-27741") == run(services, "PF-27741")
+
+
+def test_cancelled_booking_refunded_in_full(services) -> None:
+    result = run(services, "PF-70004", "rafael.refund@example.com")
+    facts = result.verified_facts
+
+    assert facts.booking.data.booking_status == "cancelled"
+    assert facts.payment.data.payment_status == "paid"  # the charge happened...
+    assert [(r.amount.value, r.status) for r in facts.refund.data.refunds] == [("64.00", "paid")]
+    assert codes(result) == set()  # ...and was refunded: consistent records
+
+
+def test_retried_payment_keeps_both_transactions(services) -> None:
+    payment = run(services, "PF-70007").verified_facts.payment.data
+
+    assert payment.payment_status == "paid"
+    assert [c.status for c in payment.charges] == ["failed", "succeeded"]
