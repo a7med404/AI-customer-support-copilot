@@ -18,7 +18,7 @@ Status of every decision raised during Milestone 0. A decision is **DECIDED** on
 | D10 | Size of the urgent test sample | **OPEN** | Milestone 5 data work | [Evaluation](evaluation.md#honest-limits) |
 | D11 | Ticket storage for the inbox before persistence | **OPEN** | Milestone 2 | Below |
 | D12 | Frontend–backend integration: Nuxt server proxy + types generated from OpenAPI | **DECIDED** | — | [API contracts](api/README.md#frontend-integration), [ADR 0010](adr/0010-nuxt-agent-workspace.md) |
-| D13 | Nuxt UI as the component library | **OPEN** (proposed by the owner, not yet confirmed). Doesn't block Milestone 1, which uses Tailwind only | Before the Milestone 2 views | [ADR 0010](adr/0010-nuxt-agent-workspace.md) |
+| D13 | Nuxt UI as the component library | **DECIDED** | — | [ADR 0012](adr/0012-nuxt-ui-component-library.md) |
 | D14 | Conversation model: single message or thread per ticket | **OPEN** | Milestone 2 | Below |
 | D15 | Frontend tooling and accessibility target: pnpm, ESLint, Vitest + `@nuxt/test-utils`, Playwright, WCAG 2.2 AA | **DECIDED** | — | [ADR 0010](adr/0010-nuxt-agent-workspace.md) |
 | D16 | Approver identity without authentication | **OPEN** | Milestone 4 | Below |
@@ -55,10 +55,6 @@ The inbox needs tickets that persist between requests; PostgreSQL arrives in Mil
 - **Bring PostgreSQL forward to Milestone 2.** Durable; earlier infrastructure.
 
 **Recommendation:** in-memory, seeded, behind an interface; record as a new ADR when decided.
-
-### D13. Nuxt UI
-
-Proposed by the owner; built on Tailwind CSS, with accessible components the workspace needs. It doesn't block Milestone 1: the foundation, layout and submission page use Tailwind only, and Nuxt UI is added once confirmed. Deciding before the Milestone 2 views avoids restyling them later. **Recommendation:** confirm.
 
 ### D14. Conversation model
 
@@ -97,6 +93,7 @@ The owner proposed `generated → edited (optional) → approved | rejected`. Th
 | D8 | Nuxt.js + TypeScript + Tailwind CSS agent workspace as a core MVP requirement; no React; Swagger as developer tool | Supersedes "Swagger first" |
 | D9 (policy) | Thresholds in configuration with documented defaults | Values below |
 | D12 | The browser calls the Nuxt app at `/api/v1/...`; a Nuxt server route proxies to the backend; backend URL and key are server-only configuration; TypeScript types generated from OpenAPI with `openapi-typescript`, with a staleness check | Owner approved the recommendation. Details in [API contracts](api/README.md#frontend-integration) |
+| D13 | Nuxt UI (v4) as the workspace component library, with semantic colours, local fonts and icons (no third-party requests), and the existing components migrated in one task before new views | Owner confirmed after a compatibility spike. [ADR 0012](adr/0012-nuxt-ui-component-library.md) |
 | D15 | pnpm; ESLint via the official Nuxt module; TypeScript type checking; Vitest with `@nuxt/test-utils` for unit and component tests; Playwright for end-to-end tests (Milestone 5); WCAG 2.2 AA, checked in Milestone 7 | Owner approved the recommendation |
 | D17 | Monorepo: `apps/api/` (FastAPI), `apps/web/` (Nuxt), shared `data/`, `docs/`, `scripts/`; backend owns business rules, AI orchestration, verified facts and approval validation; frontend owns presentation, interactions and API communication | Owner's structure; folders inside each app are proposed |
 

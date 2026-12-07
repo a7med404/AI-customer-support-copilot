@@ -47,7 +47,7 @@ Frontend (agent workspace):
 - Nuxt.js
 - TypeScript
 - Tailwind CSS
-- Nuxt UI (proposed component library, D13; not needed for Milestone 1, which uses Tailwind only)
+- Nuxt UI v4 as the component library (D13, ADR 0012): semantic colours, no raw palette classes, fonts and icons local
 - pnpm, ESLint (official Nuxt module), Vitest with `@nuxt/test-utils`, Playwright (D15)
 - API access through Nuxt server routes proxying to the backend, with TypeScript types generated from the backend's OpenAPI schema (D12)
 - Do not use React or React-based frameworks.
