@@ -29,6 +29,13 @@ describe('workspace rules', () => {
     expect(findings(rawColour)).toEqual([])
   })
 
+  it('respects reduced motion for every animation and transition', () => {
+    const css = readFileSync(join(APP_DIR, 'assets', 'css', 'main.css'), 'utf8')
+    const block = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'))
+    expect(block).toContain('animation-duration: 0.01ms !important')
+    expect(block).toContain('transition-duration: 0.01ms !important')
+  })
+
   it('never renders HTML from data (docs/security.md, T10)', () => {
     expect(findings(/v-html|innerHTML/)).toEqual([])
   })

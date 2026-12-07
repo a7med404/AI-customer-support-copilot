@@ -50,3 +50,19 @@
   --ui-text-highlighted: #1b1d1f;
   --ui-radius: 0.25rem;
 }
+
+/*
+ * Reduced motion (WCAG 2.3.3, D15): when the system asks for less motion, animations and
+ * transitions finish at once, including Nuxt UI's spinners and the navigation drawer. Loading
+ * states still say what is happening in text ("Analysing…"), so nothing depends on motion.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

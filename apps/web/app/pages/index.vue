@@ -18,15 +18,7 @@ const { data, status, refresh } = await useAsyncData(
   { getCachedData: freshAfterHydration },
 )
 
-const summary = computed(() => {
-  const tickets = data.value?.tickets ?? []
-  if (!tickets.length) return 'Tickets waiting for an agent.'
-  const waiting = tickets.filter(t => t.status === 'new').length
-  const urgent = tickets.filter(t => t.priority?.level === 'urgent').length
-  const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
-  return `${count(tickets.length, 'ticket')}: ${waiting} not analysed, ${urgent} urgent. `
-    + 'Not analysed first, then most urgent first.'
-})
+const summary = computed(() => `${inboxSummary(data.value?.tickets ?? [])} Not analysed first, then most urgent first.`)
 </script>
 
 <template>
