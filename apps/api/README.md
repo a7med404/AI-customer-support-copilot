@@ -46,6 +46,7 @@ src/supportpilot/
 ├── application/       # use cases (analyze_ticket)
 ├── domain/            # taxonomy, models, provider interface, validation
 ├── ai/                # OpenAI and replay providers, prompts, recording command
+├── integrations/      # in-memory ticket store (ADR 0013)
 └── evaluation/        # dataset, metrics, keyword baseline, runner
 tests/
 ├── unit/

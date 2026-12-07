@@ -38,6 +38,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inbox */
+        get: operations["inbox_api_v1_tickets_get"];
+        put?: never;
+        /** Create */
+        post: operations["create_api_v1_tickets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tickets/{ticket_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get */
+        get: operations["get_api_v1_tickets__ticket_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tickets/{ticket_id}/analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Analyse */
+        post: operations["analyse_api_v1_tickets__ticket_id__analysis_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -191,7 +243,7 @@ export interface components {
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "validation_error" | "no_replay_recording" | "llm_unavailable" | "llm_invalid_output" | "internal_error";
+        ErrorCode: "validation_error" | "no_replay_recording" | "llm_unavailable" | "llm_invalid_output" | "internal_error" | "ticket_not_found" | "ticket_store_full";
         /** ErrorDetail */
         ErrorDetail: {
             code: components["schemas"]["ErrorCode"];
@@ -216,6 +268,11 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
         /** HealthResponse */
         HealthResponse: {
             /**
@@ -230,6 +287,53 @@ export interface components {
              * @enum {string}
              */
             llm_provider: "openai" | "replay";
+        };
+        /** InboxPriority */
+        InboxPriority: {
+            level: components["schemas"]["Priority"];
+            /**
+             * Source
+             * @description llm: the AI suggestion (Milestone 2). rules: the final priority after the escalation rules (from Milestone 3).
+             * @enum {string}
+             */
+            source: "llm" | "rules";
+        };
+        /** InboxResponse */
+        InboxResponse: {
+            /**
+             * Tickets
+             * @description In working order: new tickets first, then by priority, oldest first.
+             */
+            tickets: components["schemas"]["InboxTicket"][];
+        };
+        /**
+         * InboxTicket
+         * @description One inbox row. Labels and priority are null while the ticket is new.
+         */
+        InboxTicket: {
+            /** Ticket Id */
+            ticket_id: string;
+            /** External Id */
+            external_id: string | null;
+            channel: components["schemas"]["Channel"];
+            /** Subject */
+            subject: string | null;
+            /**
+             * Preview
+             * @description First 160 characters of the body, whitespace collapsed; … when longer.
+             */
+            preview: string;
+            /** Customer Email */
+            customer_email: string;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            status: components["schemas"]["TicketStatus"];
+            category: components["schemas"]["Category"] | null;
+            subcategory: components["schemas"]["Subcategory"] | null;
+            priority: components["schemas"]["InboxPriority"] | null;
         };
         /**
          * Intent
@@ -284,12 +388,62 @@ export interface components {
          * @enum {string}
          */
         Subcategory: "change_dates" | "change_car_park" | "confirmation_missing" | "booking_details" | "cancel_request" | "cancellation_terms" | "refund_status" | "refund_request" | "refund_amount_dispute" | "double_charge" | "payment_failed" | "wrong_amount" | "invoice_request" | "cannot_find_car_park" | "shuttle_not_arrived" | "entry_refused" | "vehicle_not_ready" | "keys_issue" | "extra_charge_on_return" | "vehicle_damage" | "vehicle_break_in" | "vehicle_theft" | "lost_property" | "general_question" | "account_access" | "feedback" | "unclassifiable" | "spam";
+        /**
+         * TicketResponse
+         * @description A stored ticket: one customer message as submitted, plus its latest analysis.
+         */
+        TicketResponse: {
+            /** Ticket Id */
+            ticket_id: string;
+            /** External Id */
+            external_id: string | null;
+            channel: components["schemas"]["Channel"];
+            /** Subject */
+            subject: string | null;
+            /** Body */
+            body: string;
+            /** Customer Email */
+            customer_email: string;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Booking Reference */
+            booking_reference: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            status: components["schemas"]["TicketStatus"];
+            /** @description The latest analysis, exactly as the analyze endpoint returns it; null while the ticket is new. */
+            latest_analysis: components["schemas"]["AnalyzeTicketResponse"] | null;
+        };
+        /**
+         * TicketStatus
+         * @enum {string}
+         */
+        TicketStatus: "new" | "analysed";
         /** Usage */
         Usage: {
             /** Input Tokens */
             input_tokens: number;
             /** Output Tokens */
             output_tokens: number;
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
         };
         /**
          * WarningCode
@@ -346,6 +500,175 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AnalyzeTicketResponse"];
+                };
+            };
+            /** @description validation_error or no_replay_recording */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description internal_error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description llm_invalid_output */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description llm_unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    inbox_api_v1_tickets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxResponse"];
+                };
+            };
+        };
+    };
+    create_api_v1_tickets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalyzeTicketRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketResponse"];
+                };
+            };
+            /** @description ticket_store_full */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description validation_error or no_replay_recording */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_api_v1_tickets__ticket_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketResponse"];
+                };
+            };
+            /** @description ticket_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    analyse_api_v1_tickets__ticket_id__analysis_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyzeTicketResponse"];
+                };
+            };
+            /** @description ticket_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description validation_error or no_replay_recording */

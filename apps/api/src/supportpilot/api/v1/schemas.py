@@ -1,4 +1,4 @@
-"""Request and response models for API v1 (docs/api/tickets-analyze.md).
+"""Request and response models for API v1 (docs/api/tickets-analyze.md, tickets-inbox.md).
 
 The analyze request is one flat JSON object with seven fields, unknown fields rejected.
 The response carries only the sections delivered so far; later sections are absent.
@@ -21,6 +21,8 @@ from pydantic import (
 from pydantic_core import PydanticCustomError
 
 from supportpilot.domain.models import AnalysisWarning, Interpretation
+from supportpilot.domain.taxonomy import Category, Priority, Subcategory
+from supportpilot.domain.tickets import TicketStatus
 
 # [0-9] rather than \d: \d also matches non-ASCII digits such as "３".
 _BOOKING_REFERENCE = re.compile(r"PF-[0-9]{5}")
@@ -139,6 +141,60 @@ class AnalyzeTicketResponse(BaseModel):
     meta: AnalysisMeta
 
 
+# Stored tickets (docs/api/tickets-inbox.md)
+
+
+class TicketResponse(BaseModel):
+    """A stored ticket: one customer message as submitted, plus its latest analysis."""
+
+    ticket_id: str
+    external_id: str | None
+    channel: Channel
+    subject: str | None
+    body: str
+    customer_email: str
+    received_at: datetime
+    booking_reference: str | None
+    created_at: datetime
+    status: TicketStatus
+    latest_analysis: AnalyzeTicketResponse | None = Field(
+        description="The latest analysis, exactly as the analyze endpoint returns it; null "
+        "while the ticket is new."
+    )
+
+
+class InboxPriority(BaseModel):
+    level: Priority
+    source: Literal["llm", "rules"] = Field(
+        description="llm: the AI suggestion (Milestone 2). rules: the final priority after the "
+        "escalation rules (from Milestone 3)."
+    )
+
+
+class InboxTicket(BaseModel):
+    """One inbox row. Labels and priority are null while the ticket is new."""
+
+    ticket_id: str
+    external_id: str | None
+    channel: Channel
+    subject: str | None
+    preview: str = Field(
+        description="First 160 characters of the body, whitespace collapsed; … when longer."
+    )
+    customer_email: str
+    received_at: datetime
+    status: TicketStatus
+    category: Category | None
+    subcategory: Subcategory | None
+    priority: InboxPriority | None
+
+
+class InboxResponse(BaseModel):
+    tickets: list[InboxTicket] = Field(
+        description="In working order: new tickets first, then by priority, oldest first."
+    )
+
+
 # Errors (docs/api/tickets-analyze.md#errors)
 
 
@@ -148,6 +204,8 @@ class ErrorCode(StrEnum):
     LLM_UNAVAILABLE = "llm_unavailable"
     LLM_INVALID_OUTPUT = "llm_invalid_output"
     INTERNAL_ERROR = "internal_error"
+    TICKET_NOT_FOUND = "ticket_not_found"
+    TICKET_STORE_FULL = "ticket_store_full"
 
 
 class FieldError(BaseModel):

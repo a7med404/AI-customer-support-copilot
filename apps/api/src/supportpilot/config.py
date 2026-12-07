@@ -9,6 +9,7 @@ Values come from the process environment and from `apps/api/.env` (git-ignored; 
 |---|---|---|
 | `SUPPORTPILOT_LLM_PROVIDER` | `replay` | `replay` (recordings) or `openai` |
 | `SUPPORTPILOT_RECORDINGS_DIR` | `<repo>/data/recordings` | Replay recordings folder |
+| `SUPPORTPILOT_SEED_TICKETS` | `<repo>/data/inbox/seed-tickets.json` | Inbox seed (ADR 0013) |
 | `OPENAI_API_KEY` | none | Required when the provider is `openai` |
 | `SUPPORTPILOT_OPENAI_MODEL` | none | Required when the provider is `openai`; no default (D5) |
 | `SUPPORTPILOT_OPENAI_TIMEOUT_SECONDS` | `30` | Per-request timeout for OpenAI calls |
@@ -42,6 +43,7 @@ class Settings(BaseModel):
 
     llm_provider: Literal["replay", "openai"] = "replay"
     recordings_dir: Path = _REPO_ROOT / "data" / "recordings"
+    seed_tickets: Path = _REPO_ROOT / "data" / "inbox" / "seed-tickets.json"
     openai_api_key: SecretStr | None = None
     openai_model: str | None = None
     openai_timeout_seconds: float = Field(default=30.0, gt=0)
@@ -83,6 +85,7 @@ def load_settings(environ: Mapping[str, str] | None = None) -> Settings:
     values = {
         "llm_provider": environ.get("SUPPORTPILOT_LLM_PROVIDER"),
         "recordings_dir": environ.get("SUPPORTPILOT_RECORDINGS_DIR"),
+        "seed_tickets": environ.get("SUPPORTPILOT_SEED_TICKETS"),
         "openai_api_key": environ.get("OPENAI_API_KEY"),
         "openai_model": environ.get("SUPPORTPILOT_OPENAI_MODEL"),
         "openai_timeout_seconds": environ.get("SUPPORTPILOT_OPENAI_TIMEOUT_SECONDS"),

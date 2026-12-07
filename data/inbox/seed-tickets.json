@@ -1,0 +1,59 @@
+{
+  "description": "Synthetic tickets loaded into the inbox at startup (ADR 0013). Never real customer data. The first four match the replay recordings in data/recordings, so they can be analysed without an OpenAI key; the others have no recording, so replay mode shows its no_replay_recording state for them. Not part of any evaluation dataset.",
+  "tickets": [
+    {
+      "external_id": "T-10293",
+      "channel": "email",
+      "subject": "Shuttle not here!!",
+      "body": "Hi, I'm at the P3 car park at Amsterdam airport and the shuttle hasn't come for 40 minutes. My flight leaves at 10:15. Booking PF-48213. Please help!",
+      "customer_email": "sam.devries@example.com",
+      "received_at": "2026-12-07T07:42:00+01:00",
+      "booking_reference": null
+    },
+    {
+      "external_id": "T-10294",
+      "channel": "chat",
+      "subject": null,
+      "body": "The gate won't open and nobody answers. Booking PF-48213.",
+      "customer_email": "noor.jansen@example.com",
+      "received_at": "2026-12-07T08:05:00+01:00",
+      "booking_reference": "PF-48213"
+    },
+    {
+      "external_id": "T-10288",
+      "channel": "email",
+      "subject": "Charged twice",
+      "body": "I was charged twice for booking PF-4821 on 2026-12-01, 64.50 EUR each time. Please refund one of them.",
+      "customer_email": "alex.bakker@example.com",
+      "received_at": "2026-12-06T19:30:00+01:00",
+      "booking_reference": null
+    },
+    {
+      "external_id": "T-10281",
+      "channel": "web_form",
+      "subject": null,
+      "body": "Where is my refund?? I cancelled two weeks ago and still nothing.",
+      "customer_email": "maria.visser@example.com",
+      "received_at": "2026-12-06T14:12:00+01:00",
+      "booking_reference": null
+    },
+    {
+      "external_id": "T-10295",
+      "channel": "email",
+      "subject": "Roof box",
+      "body": "Hello, we're driving to the airport with a roof box on the car next week. Is there a height limit at your covered car park? Booking PF-51230.",
+      "customer_email": "jordan.smit@example.com",
+      "received_at": "2026-12-07T09:10:00+01:00",
+      "booking_reference": "PF-51230"
+    },
+    {
+      "external_id": null,
+      "channel": "chat",
+      "subject": null,
+      "body": "My daughter left her teddy bear on the shuttle this morning, a brown one with a red scarf. Can someone check?",
+      "customer_email": "kim.mulder@example.com",
+      "received_at": "2026-12-07T10:02:00+01:00",
+      "booking_reference": null
+    }
+  ]
+}

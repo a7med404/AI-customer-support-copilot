@@ -28,3 +28,11 @@ class InvalidProviderOutputError(InterpretationError):
 
 class NoReplayRecordingError(InterpretationError):
     """Replay mode has no recording for this ticket. Contract: 422 no_replay_recording."""
+
+
+class TicketNotFoundError(Exception):
+    """No stored ticket has this ID. Contract: 404 ticket_not_found."""
+
+
+class TicketStoreFullError(Exception):
+    """The ticket store holds its maximum number of tickets. Contract: 409 ticket_store_full."""
