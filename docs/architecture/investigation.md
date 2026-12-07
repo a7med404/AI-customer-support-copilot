@@ -1,0 +1,484 @@
+# Ticket investigation: architecture and contracts
+
+Status: **ACCEPTED** (owner decisions D19–D22, 2026-12-07; [ADR 0014](../adr/0014-investigation-provenance-and-claim-checks.md)). Not implemented yet; the contract changes are folded into the [analyze contract](../api/tickets-analyze.md). It builds on decisions already taken, which this document doesn't reopen:
+
+| Already decided | Where |
+|---|---|
+| The LLM reads the ticket text only. Application code does the lookups, and the LLM never calls a tool | [ADR 0004](../adr/0004-grounding-and-untrusted-input.md), [ADR 0007](../adr/0007-single-llm-call-deterministic-decisions.md) |
+| Mock business services run in-process, read synthetic JSON files, and can simulate failures | [ADR 0003](../adr/0003-standalone-api-with-adapters.md), [ADR 0005](../adr/0005-tech-stack.md) (D3) |
+| Policies are documents, not an API; retrieval is lexical | [ADR 0005](../adr/0005-tech-stack.md) |
+| Data is synthetic only | [Data and privacy](../product/data-and-privacy.md) |
+
+Already proposed (in the [analyze contract](../api/tickets-analyze.md) and [grounding](grounding.md), PROPOSED with D1):
+- the `verified_facts` and `policies` response sections;
+- the four fact statuses;
+- reference selection;
+- the warning codes.
+
+This document keeps all of them and adds only what the review brief found missing. Each addition is marked **NEW** and listed in [ADR 0014](../adr/0014-investigation-provenance-and-claim-checks.md) for review.
+
+**Investigation** here means the part of an analysis that collects trusted information: verified facts from booking, payment and refund lookups, plus relevant policies. It produces no business decision. Final priority and the next action come later in Milestone 3, from the escalation rules and the decision table, and they wait for **D1**.
+
+## 1. Where investigation fits
+
+```mermaid
+flowchart LR
+    req[Validated ticket<br/>request fields] --> interp[Interpretation<br/>LLM, ticket text only]
+    interp --> inv
+    req --> inv[Investigation<br/>application code]
+    inv --> facts[Verified facts<br/>booking, payment, refund]
+    inv --> checks[Claim checks<br/>NEW]
+    inv --> pol[Policies]
+    facts --> dec[Decision<br/>rules + table, needs D1]
+    interp --> dec
+    facts & checks & pol & dec --> resp[Analysis response]
+```
+
+There is still **one analysis per ticket and one LLM call per analysis** (ADR 0007). Investigation runs after the interpretation, inside the same request. It doesn't get its own HTTP endpoint (see [§9, decision A](#a-investigation-inside-the-analysis-not-a-separate-endpoint)).
+
+### What changes in the code (M3.2 onward)
+
+| Layer | Today | With investigation |
+|---|---|---|
+| `domain` | Interpretation models, taxonomy, inbox rules | Fact, claim-check and policy models. Pure functions for reference selection, claim checks, consistency checks and passage ranking. Ports: `BookingDirectory`, `PaymentLedger`, `RefundLedger`, `PolicyLibrary` |
+| `application` | `analyze_ticket(text)`, then `record_analysis(text)` | `record_analysis` takes the **whole submission** (it needs the request's booking reference, email and `received_at`) and calls `investigate(...)` after `analyze_ticket` |
+| `integrations` | In-memory ticket store | JSON-backed booking, payment and refund services, plus the policy library loaded from Markdown |
+| `api` | Interpretation, warnings, meta | Also `verified_facts`, `claim_checks` and `policies`, built from the record |
+
+Verified in the code: `record_analysis(text: TicketText, provider)` receives only the subject and body today. That's correct for Milestone 2, but it means the stateless endpoint and the stored-ticket endpoint must pass the submission through once investigation exists. It's an internal change; the request contracts don't change.
+
+## 2. The investigation sequence
+
+```mermaid
+sequenceDiagram
+    participant UC as record_analysis
+    participant LLM as InterpretationProvider
+    participant Inv as investigate()
+    participant Ref as select_reference (domain)
+    participant B as BookingDirectory
+    participant P as PaymentLedger
+    participant R as RefundLedger
+    participant C as claim / consistency checks (domain)
+    participant L as PolicyLibrary
+
+    UC->>LLM: interpret(ticket text only)
+    LLM-->>UC: validated Interpretation
+    UC->>Inv: InvestigationInput (submission + interpretation)
+    Inv->>Ref: request reference, extracted reference, ticket text
+    Ref-->>Inv: reference used (or none) + warnings
+    alt valid reference
+        Inv->>B: find(reference)
+        B-->>Inv: BookingRecord | not found | unavailable
+        opt booking verified
+            Inv->>P: payments_for(booking_id)
+            Inv->>R: refunds_for(booking_id)
+        end
+    end
+    Inv->>C: verified facts vs extracted entities; payment vs booking
+    C-->>Inv: claim checks + consistency warnings
+    Inv->>L: search(category, ticket text)
+    L-->>Inv: ranked passages
+    Inv-->>UC: Investigation (facts, claim checks, policies, warnings)
+```
+
+The lookups run one after another (payment and refund need the booking's ID). They're in-process and fast, so there's no concurrency to manage. Each service call has its own failure handling: one failing source never fails the analysis.
+
+## 3. Component responsibilities
+
+| Component | Layer | Does | Never |
+|---|---|---|---|
+| Interpretation provider | `ai` | Labels, summary, extracted entities from the ticket text | Sees business data; decides whether a fact is true |
+| `select_reference` | `domain` | Picks the lookup key: the request field first, then the extracted reference. Validates the format and finds other references in the text | Looks bookings up by email or name |
+| `BookingDirectory` / `PaymentLedger` / `RefundLedger` | port in `domain`, mock in `integrations` | Return records for a key, report "not found" or raise "unavailable" | Guess, fill in defaults, or return partial records |
+| `investigate` | `application` | Orchestrates the steps above, turns outcomes into fact statuses, collects warnings, stamps `retrieved_at` | Interprets facts (that's the rules' job) |
+| Claim and consistency checks | `domain` | Compare what the ticket says with verified records, and payments with their booking | Change a fact or a label |
+| `PolicyLibrary` | port in `domain`, Markdown loader and ranking in `integrations` | Return up to 3 cited passages for a category and text | Follow instructions found in a policy text |
+| Escalation rules, decision table | `domain` (after D1) | Read verified facts and labels | Read customer claims or unverified values as facts |
+
+## 4. Contracts
+
+Proposed Pydantic models. Names follow the existing contract where it already defines them. The HTTP shapes extend `AnalyzeTicketResponse`, and the domain models mirror them. Existing pieces are reused: `BookingReference` and the `Amount` format for money values.
+
+### 4.1 Investigation input (internal, not an HTTP request)
+
+```python
+@dataclass(frozen=True)
+class InvestigationInput:
+    """Everything investigation may use. Built by the application from the validated request
+    and the validated interpretation; the LLM never builds it."""
+    ticket: TicketText                    # for policy ranking and reference scanning
+    request_reference: str | None         # the agent-entered form field (validated format)
+    customer_email: str                   # compared with the booking's email, never used to search
+    received_at: datetime                 # for rules later; carried, not used by lookups
+    interpretation: Interpretation        # labels + normalised entities (claims)
+```
+
+### 4.2 Facts: one envelope per source (provenance on the record, not on each field)
+
+```python
+class FactStatus(StrEnum):
+    VERIFIED = "verified"            # the source answered with a record
+    NOT_FOUND = "not_found"          # the source answered: no such record
+    NOT_LOOKED_UP = "not_looked_up"  # there was no valid key to ask with
+    UNAVAILABLE = "unavailable"      # the source failed or timed out
+
+class FactReason(StrEnum):           # why a fact isn't verified
+    NO_BOOKING_REFERENCE = "no_booking_reference"
+    INVALID_BOOKING_REFERENCE = "invalid_booking_reference"
+    BOOKING_NOT_FOUND = "booking_not_found"          # payment/refund: nothing to look up for
+    BOOKING_NOT_VERIFIED = "booking_not_verified"    # payment/refund: booking unavailable
+    SERVICE_TIMEOUT = "service_timeout"
+    SERVICE_ERROR = "service_error"
+
+class FactSource(StrEnum):
+    BOOKING_SERVICE = "booking_service"
+    PAYMENT_SERVICE = "payment_service"
+    REFUND_SERVICE = "refund_service"
+
+class Fact(BaseModel, Generic[T]):
+    source: FactSource
+    status: FactStatus
+    reason: FactReason | None = None      # required unless verified
+    retrieved_at: datetime | None = None  # set whenever the source answered (verified, not_found)
+    data: T | None = None                 # present if and only if verified
+    # model_validator: data iff verified; reason iff not verified
+```
+
+```python
+class CarPark(BaseModel):
+    id: str
+    name: str
+    operator: str                          # the parking provider
+
+class BookingData(BaseModel):
+    reference: BookingReference
+    booking_id: str
+    booking_status: Literal["pending", "confirmed", "cancelled", "completed"]
+    airport: str
+    car_park: CarPark
+    starts_at: datetime                    # arrival at the car park
+    ends_at: datetime                      # collection
+    shuttle_included: bool
+    vehicle_registration: str              # the agent needs it for "car not returned"
+    customer_email_matches: bool           # the booking's email itself is never returned
+
+class Charge(BaseModel):
+    transaction_reference: str
+    amount: Money                          # {"value": "64.50", "currency": "EUR"}
+    status: Literal["succeeded", "failed", "pending"]
+    method: Literal["card", "ideal", "paypal"]
+    created_at: datetime
+
+class PaymentData(BaseModel):
+    payment_status: Literal["paid", "failed", "pending"]   # derived by the service from charges
+    booking_price: Money
+    successful_charges: int
+    charges: list[Charge]
+
+class Refund(BaseModel):
+    refund_reference: str
+    amount: Money
+    status: Literal["requested", "approved", "paid", "rejected"]
+    requested_at: datetime
+    paid_at: datetime | None
+
+class RefundData(BaseModel):
+    refunds: list[Refund]                  # [] is a verified fact: no refunds exist
+
+class VerifiedFactsSection(BaseModel):
+    source: Literal["business_api"] = "business_api"
+    booking_reference_used: BookingReferenceUsed | None   # {value, origin: request_field | extracted}
+    booking: Fact[BookingData]
+    payment: Fact[PaymentData]
+    refund: Fact[RefundData]
+    unknowns: list[Literal["booking", "payment", "refund"]]  # every fact not verified
+```
+
+**Why one envelope per source, not per field:** the brief suggested field, value, source, timestamp and status on every fact. Every field of a booking comes from the same lookup at the same moment, so repeating that envelope on each field adds five levels of nesting and nothing a reader can use. Provenance sits on the record (`source`, `status`, `retrieved_at`), and the type keeps verified values in exactly one place: `verified_facts.*.data`.
+
+### 4.3 Claims and claim checks (NEW)
+
+The customer's claims are already in the response: they're the entities the AI extracted (`interpretation.entities`, always labelled AI-generated) and the agent-entered request fields. Nothing about them is re-labelled as fact. What's new is a deterministic comparison, so the agent can see where the ticket and the records agree or not:
+
+```python
+class ClaimField(StrEnum):
+    BOOKING_REFERENCE = "booking_reference"
+    AMOUNT = "amount"                  # extracted amounts vs booking price / charges / refunds
+    DATE = "date"                      # extracted dates vs booking start and end
+    CAR_PARK = "car_park"
+    LICENCE_PLATE = "licence_plate"
+
+class ClaimCheck(BaseModel):
+    field: ClaimField
+    claimed: str                       # as normalised; the raw text stays in interpretation
+    claimed_from: Literal["request_field", "extracted"]
+    verified: str | None               # the record's value it was compared with
+    outcome: Literal["matches", "differs", "not_checkable"]
+    reason: str                        # e.g. "no verified booking", "no amount on record matches"
+
+class ClaimChecksSection(BaseModel):
+    source: Literal["rules"] = "rules" # deterministic comparison, not AI, not a business record
+    checks: list[ClaimCheck]
+```
+
+- **`not_checkable`** means there was nothing verified to compare with. It's never treated as `differs` and never as `matches`, which keeps the unknown from being converted into a negative.
+- **No probability or similarity scores:** comparisons are exact after normalisation. Dates use the booking's date range, amounts compare `Decimal` values in the same currency, and car parks and plates compare normalised strings.
+- **Decisions don't read claim checks.** They're context for the agent. Rules read verified facts only (grounding, unchanged).
+
+### 4.4 Policies
+
+```python
+class PolicyPassage(BaseModel):
+    document_id: str           # "refunds"
+    title: str                 # "Refunds"
+    passage_id: str            # "refunds#timelines": a stable citation
+    text: str                  # the passage, verbatim
+    score: float               # ranking score; only comparable within one response
+
+class PoliciesSection(BaseModel):
+    source: Literal["policy_retrieval"] = "policy_retrieval"
+    status: Literal["retrieved", "none_relevant", "unavailable"]   # NEW
+    passages: list[PolicyPassage]       # up to 3, best first; [] unless status is "retrieved"
+```
+
+`status` is new. Without it, an empty list could mean "nothing relevant" or "retrieval broke", and the agent should treat those differently.
+
+### 4.5 Warnings
+
+The existing codes stay. Four are **NEW**:
+
+| Code | When | Existing? |
+|---|---|---|
+| `booking_reference_conflict` | The request field and the text name different references; the request field is used | Yes |
+| `booking_customer_mismatch` | The booking's email differs from the ticket's sender | Yes |
+| `business_service_unavailable` | A lookup failed; the message names the source | Yes |
+| `low_retrieval_relevance` | No passage scored above the threshold | Yes |
+| `multiple_booking_references` | The ticket text contains more than one valid reference; one was used, and the others are named | **NEW** |
+| `claim_differs_from_records` | At least one claim check is `differs` | **NEW** |
+| `business_data_inconsistent` | Records disagree with each other, for example a charge that doesn't match the booking price, or a refund on a booking that isn't cancelled | **NEW** |
+| `policy_retrieval_unavailable` | The policy library failed; `policies.status` is `unavailable` | **NEW** |
+
+### 4.6 The complete response (sections added to `AnalyzeTicketResponse`)
+
+```json
+{
+  "analysis_id": "…", "external_id": "T-10304", "advisory": true,
+  "interpretation": { "source": "llm", "category": "payment", "subcategory": "double_charge",
+    "entities": { "booking_reference": "PF-27741", "amounts": [{ "value": "89.00", "currency": "EUR" }], "dates": [], "…": null } },
+
+  "verified_facts": {
+    "source": "business_api",
+    "booking_reference_used": { "value": "PF-27741", "origin": "request_field" },
+    "booking": { "source": "booking_service", "status": "verified", "retrieved_at": "2026-12-07T09:30:01Z",
+      "data": { "reference": "PF-27741", "booking_id": "bk_27741", "booking_status": "confirmed",
+        "airport": "Amsterdam Schiphol", "car_park": { "id": "AMS-P3", "name": "ParkFly P3 Schiphol", "operator": "Polder Parking BV" },
+        "starts_at": "2026-12-12T06:00:00Z", "ends_at": "2026-12-19T20:00:00Z", "shuttle_included": true,
+        "vehicle_registration": "XK123B", "customer_email_matches": true } },
+    "payment": { "source": "payment_service", "status": "verified", "retrieved_at": "2026-12-07T09:30:01Z",
+      "data": { "payment_status": "paid", "booking_price": { "value": "89.00", "currency": "EUR" }, "successful_charges": 2,
+        "charges": [
+          { "transaction_reference": "tx_9f1", "amount": { "value": "89.00", "currency": "EUR" }, "status": "succeeded", "method": "card", "created_at": "2026-12-03T14:02:11Z" },
+          { "transaction_reference": "tx_9f2", "amount": { "value": "89.00", "currency": "EUR" }, "status": "succeeded", "method": "card", "created_at": "2026-12-03T14:02:19Z" } ] } },
+    "refund": { "source": "refund_service", "status": "verified", "retrieved_at": "2026-12-07T09:30:01Z", "data": { "refunds": [] } },
+    "unknowns": []
+  },
+
+  "claim_checks": {
+    "source": "rules",
+    "checks": [
+      { "field": "booking_reference", "claimed": "PF-27741", "claimed_from": "request_field", "verified": "PF-27741", "outcome": "matches", "reason": "Booking found." },
+      { "field": "amount", "claimed": "89.00 EUR", "claimed_from": "extracted", "verified": "89.00 EUR", "outcome": "matches", "reason": "Equals the booking price and both charges." }
+    ]
+  },
+
+  "policies": { "source": "policy_retrieval", "status": "retrieved",
+    "passages": [ { "document_id": "payments", "title": "Payments", "passage_id": "payments#duplicate-charges",
+      "text": "If a booking was charged more than once, finance refunds the extra charge within 5 working days.", "score": 7.1 } ] },
+
+  "warnings": [],
+  "meta": { "…": "as today", "policy_version": "a41c09e2b7d3" }
+}
+```
+
+A partial result (payment service down, booking verified):
+
+```json
+"payment": { "source": "payment_service", "status": "unavailable", "reason": "service_timeout" },
+"refund":  { "source": "refund_service", "status": "verified", "retrieved_at": "…", "data": { "refunds": [] } },
+"unknowns": ["payment"],
+"warnings": [{ "code": "business_service_unavailable", "message": "The payment lookup failed (timeout). Booking and refund details are verified." }]
+```
+
+## 5. Failures and edge cases
+
+The rule throughout: **an analysis fails only when the interpretation fails** (502 or 503, as today). Every investigation problem becomes a fact status, a policy status or a warning, and the rest of the result is still returned.
+
+| Situation | Booking | Payment, refund | Claim checks | Warning | HTTP |
+|---|---|---|---|---|---|
+| No reference in the request or the text | `not_looked_up` (`no_booking_reference`) | `not_looked_up` (`booking_not_verified`) | Reference: none to check | none | 200 |
+| Reference present but malformed (for example `PF-4821`) | `not_looked_up` (`invalid_booking_reference`) | `not_looked_up` | none | `invalid_entity_dropped` (exists) | 200 |
+| Reference valid, booking doesn't exist | `not_found` (with `retrieved_at`) | `not_looked_up` (`booking_not_found`) | `booking_reference`: `differs`, "no booking with this reference" | `claim_differs_from_records` | 200 |
+| Request field and text name different references | Looked up with the **request field** | follows the booking | Both references listed | `booking_reference_conflict` (exists) | 200 |
+| Text names several valid references | Looked up with the **extracted** one (request field if present) | follows the booking | Each named | `multiple_booking_references` | 200 |
+| Booking verified, payment service down | `verified` | Payment `unavailable` (`service_timeout`); refund as answered | Amounts: `not_checkable` | `business_service_unavailable` | 200 |
+| Booking service down | `unavailable` | `not_looked_up` (`booking_not_verified`) | All `not_checkable` | `business_service_unavailable` | 200 |
+| Payment disagrees with the booking (charge ≠ price, or a refund on a confirmed booking) | `verified` | `verified`, values as recorded | as computed | `business_data_inconsistent` | 200 |
+| Ticket says €40, records say €35 | `verified` | `verified` | `amount`: `differs` | `claim_differs_from_records` | 200 |
+| Booking email ≠ sender | `verified`, `customer_email_matches: false` | `verified` | as computed | `booking_customer_mismatch` (exists) | 200 |
+| No policy passage relevant | | | | `low_retrieval_relevance` (exists); `policies.status: none_relevant` | 200 |
+| Several relevant documents | | | | none: up to 3 passages from any documents, best first, each cited | 200 |
+| Policy library fails | | | | `policy_retrieval_unavailable`; `policies.status: unavailable` | 200 |
+| LLM fails (no interpretation) | not run | not run | not run | | 502 or 503 (unchanged) |
+
+Further rules:
+- **Multiple possible bookings by email or name can't happen**, by design: SupportPilot never searches bookings by customer email or name. A ticket's sender is untrusted, and searching by it would let anyone list another person's bookings. Lookups are by reference only. The only "multiple bookings" case is several references in one ticket (above).
+- **A record found but inconsistent is still shown as recorded.** Investigation reports the disagreement; it doesn't pick a winner. Whether a rule should treat an inconsistent payment as verified is a question for D1 (see [open decisions](../open-decisions.md)).
+- **Never a negative from an unknown:** `refund.data.refunds: []` (verified) means "no refunds exist", while `refund.status: unavailable` means "we don't know". The type keeps them apart, and `unknowns` lists the second.
+
+## 6. Synthetic data and mock services
+
+**Recommendation: small, hand-written scenario fixtures first**, in `data/business/`:
+
+```
+data/business/
+├── bookings.json      # ~25 bookings: each with id, reference, status, car park, times, plate, email
+├── payments.json      # charges per booking_id
+├── refunds.json       # refunds per booking_id
+├── car-parks.json     # id, name, airport, operator, shuttle
+└── simulations.json   # reference -> "timeout" | "error", per service, for demos and examples
+```
+
+- **Scenarios, not volume:**
+  - every booking reference in the inbox seed tickets gets a booking that tells its story (PF-48213 active and confirmed, PF-27741 charged twice, PF-19374 partly refunded, PF-58210 starting tomorrow, PF-51230 with a booking email that differs from the sender, and so on);
+  - a few references are deliberately missing, to exercise `not_found`.
+- **Determinism:** the same reference always gives the same answer. Timestamps (`retrieved_at`) come from an injected clock, so tests compare exact payloads.
+- **Failures:**
+  - `simulations.json` lets a demo show the "service down" states for chosen references, for example reproducing the analyze contract's Example 3;
+  - tests don't use it: they use fakes that raise.
+- **Validation at startup:** the files are loaded and checked with Pydantic, like the seed tickets. Broken fixtures stop the app instead of failing one lookup later.
+- **Interfaces:** `BookingDirectory.find(reference) -> BookingRecord | None`, `PaymentLedger.charges_for(booking_id)`, `RefundLedger.refunds_for(booking_id)`. Each raises `BusinessServiceUnavailable(kind)` for a timeout or error. Records are domain dataclasses, not API models.
+- **Path to real integrations:** a real implementation is another class behind the same port, for example an HTTP client with its own timeout and retry. The application and the contract don't change. Only `main.py` chooses a different implementation (ADR 0003).
+- **Evaluation volume** (the roughly 300 bookings in the [evaluation plan](../evaluation.md)) needs a generator script in `scripts/`, but only when the development set is extended with business scenarios. The roadmap says "generated by a script"; I recommend hand-written fixtures first (see D21).
+
+### Policy library
+
+- **Documents:** 8 to 10 Markdown files in `data/policies/`: cancellation, refunds, payments, booking changes, arrival and access, shuttle service, vehicle return, damage and claims, lost property, account. Each starts with a small header block:
+  ```
+  ---
+  id: refunds
+  title: Refunds
+  categories: refund, cancellation
+  ---
+  ```
+  It's parsed by hand: a fixed `key: value` format, so YAML isn't needed and there's no new dependency.
+- **Passages:** the text under each `##` heading. The passage ID is `document-id#heading-slug`.
+- **Ranking:** BM25 written in about 40 lines of plain Python (no `rank-bm25` dependency), over lower-cased word tokens with a short stop-word list. Passages from documents tagged with the ticket's category are ranked first. If none scores above the threshold, all passages are ranked and `low_retrieval_relevance` is added (the existing fallback). The top 3 are returned. The threshold and *k* are settings (D9).
+- **Version:** `meta.policy_version` is a content hash of the policy files (NEW), so an analysis records which policy texts it saw, like `prompt_version`.
+
+## 7. Frontend implications (not built in M3.1)
+
+The workspace's sign plates already assign a colour to each information source ([workspace design](../../apps/web/README.md#design)). Investigation fills the sections that are placeholders today:
+
+| Section | Plate | Shows |
+|---|---|---|
+| Customer & booking → **Verified booking** | Green (`business_api`) | Booking fields, a `retrieved_at` line, and the booking reference with where it came from (request field or the customer's text) |
+| **Verified payment and refunds** | Green | Charges and refunds as a short list; the successful-charge count stays visible |
+| **Unknowns** | Grey, inside each verified section | "Not looked up: no booking reference", "Payment service unavailable", always with the reason; never blank, never zero |
+| **Claim checks** | Small inline markers next to the fact they concern | "Customer says 40.00 EUR · records show 35.00 EUR" as two separate labelled values, not a merged one |
+| **Policies** | Blue (`policy_retrieval`) | Up to 3 passages with title and citation. "No relevant policy found" and "Policy library unavailable" are distinct empty states |
+| **Warnings** | Orange alert at the top of the AI analysis, as today | Every code has a workspace message, with a test that fails on a missing one |
+
+- **Display mappings:** enum labels for fact statuses, reasons, claim outcomes and the new warning codes live in `utils/labels.ts`, each covered by a test that fails when the backend adds a value without a label (the existing rule).
+- **No business rules in the frontend:** the workspace never derives "verified" from anything but `status`, and never compares claims itself.
+
+## 8. Testing strategy
+
+| Level | What | How |
+|---|---|---|
+| Domain (pure) | Reference selection, claim checks, consistency checks, passage parsing and ranking, `Fact` invariants (`data` only when verified) | Unit tests, no fakes needed |
+| Integrations | Loading and validating fixtures and policies; `simulations.json` failure triggers | Unit tests over small temporary files |
+| Application | `investigate()` with fake ports: every row of the table in §5, including one source failing while the others succeed | Fakes that return records, return nothing, or raise |
+| API | Stateless and stored-ticket analysis return the new sections; contract examples as golden payloads (fixed clock); the OpenAPI schema includes the new enums | Integration tests with the replay provider and fixture services |
+| Security | A policy passage containing instructions is returned as text; no lookup by email; booking email never in a response | Explicit tests |
+| Workspace | Verified, unknown and unavailable states; claim markers; policy empty states; a label for every new enum value | Component tests (Vitest); end-to-end with Playwright later in Milestone 5 |
+| Evaluation | Fact-status accuracy and claim-check accuracy on cases extended with expected facts | Extends the existing runner. Needs the dataset extension (roadmap) |
+
+No test calls OpenAI. Interpretation comes from the replay provider or fakes.
+
+## 9. Decisions and their reasoning
+
+### A. Investigation inside the analysis, not a separate endpoint
+
+- **Problem:** the agent needs facts and the AI's reading together, consistent with each other.
+- **Why:** one analysis is one consistent picture, built from one interpretation, and the contract already plans it this way. Rules (after D1) need both in the same place.
+- **Alternatives:**
+  - a separate `POST /tickets/{id}/investigation` that re-runs lookups without the LLM;
+  - the frontend calling lookups itself, which is rejected because it moves trust decisions into the browser.
+- **Trade-off:** refreshing facts, for example when a service comes back, needs a new analysis, which means a new paid LLM call.
+- **How it evolves:** a re-investigation endpoint can be added later without changing this design (**D19**).
+
+### B. Provenance on each record, not on each field
+
+- **Problem:** every value must be traceable to its source.
+- **Why:** all fields of one record share one source and one moment, and the type already confines verified values to `verified_facts.*.data`.
+- **Alternatives:** a per-field envelope (`{value, source, retrieved_at, status}`).
+- **Trade-off:** a record mixing sources in a real integration would need splitting into two facts.
+- **How it evolves:** a real service maps onto the same envelope. Field-level provenance can come later for merged sources only.
+
+### C. Claim checks as their own deterministic section
+
+- **Problem:** "the customer says X, the records say Y" was only implicit, in the summary text.
+- **Why:** comparing is mechanical, so code should do it. Putting both values side by side, without merging them, gives the agent the conflict explicitly.
+- **Alternatives:**
+  - leave claims in the summary only (today);
+  - ask the LLM to compare, which is rejected because the LLM never sees business data (ADR 0004).
+- **Trade-off:** only five fields are comparable, and free-text claims ("I paid twice") still live in the summary only.
+- **How it evolves:** add fields as the records grow.
+
+### D. Payment and refund lookups depend on a verified booking
+
+- **Problem:** what payment status to show when the booking isn't verified.
+- **Why:** payments are found by booking ID. Without a verified booking there's no key, so the honest status is `not_looked_up`, with the reason why.
+- **Alternatives:** look payments up by reference directly, as the current contract's Example 3 implies with `payment: unavailable`.
+- **Trade-off:** it changes Example 3 of the analyze contract (**D20**).
+- **How it evolves:** a real payment API keyed by reference could be queried independently. The statuses stay the same.
+
+### E. Hand-written scenario fixtures before a generator
+
+- **Problem:** deterministic, explainable data for demos and tests.
+- **Why:** every fixture tells one story that a reviewer can read, and it matches the inbox seed tickets.
+- **Alternatives:** a seeded generator script, as the roadmap says.
+- **Trade-off:** low volume. The generator is still needed for the evaluation set (**D21**).
+- **How it evolves:** the generator writes the same files and formats.
+
+### F. Lexical ranking, written in-house
+
+- **Problem:** find the right passages without new infrastructure.
+- **Why:** there are about 40 passages, the words are domain-specific, and the matched passage is easy to explain.
+- **Alternatives:** the `rank-bm25` package, which is ruled out by "no new dependencies"; embeddings or a vector database, which are ruled out until lexical retrieval is shown to fail.
+- **Trade-off:** synonyms are missed.
+- **How it evolves:** the `PolicyLibrary` port can be backed by embeddings later, once evaluation shows a need.
+
+## 10. Conflicts with the existing design
+
+All resolved by the owner's decisions D20–D22; the analyze contract and its Example 3 are updated. The decision section still waits for D1.
+
+| Conflict | Resolution |
+|---|---|
+| Example 3 of the analyze contract shows payment and refund as `unavailable` with `booking_service_timeout` when the booking service is down | With dependent lookups (decision D), they are `not_looked_up` (`booking_not_verified`). Update the example after review (D20) |
+| The roadmap says fixtures are "generated by a script" | Hand-written scenario fixtures first, a generator for evaluation volume (D21) |
+| The contract's fact objects have no `source` field per record | Add `source` per record (`booking_service`, …); the section-level `source: business_api` stays |
+| The contract's `policies` has no status | Add `status` (`retrieved`, `none_relevant`, `unavailable`) |
+| The decision section (rules, next action) is part of Milestone 3 | It stays in Milestone 3 but needs **D1**. The investigation sections don't depend on D1 and can ship first |
+
+## 11. Recommended implementation order (M3.2 onward)
+
+1. **M3.2: domain contracts and pure logic.** Fact, claim-check and policy models; reference selection; claim and consistency checks; new warning codes. Tests only, no I/O.
+2. **M3.3: synthetic business data and mock services.** Fixtures matching the seed tickets, loaders with startup validation, ports and failure simulation.
+3. **M3.4: investigation orchestration and API.** `investigate()`, `record_analysis` taking the submission, the new response sections on both analysis endpoints, regenerated types. Contract examples as golden tests.
+4. **M3.5: policy library.** Documents, parsing, in-house BM25, fallback and threshold, `meta.policy_version`.
+5. **M3.6: workspace.** Verified booking and payment panels, unknowns, claim markers, policies panel, warnings, display mappings and component tests.
+6. **M3.7: decision layer, after D1 is approved.** Rules R1 to R7, the next-action table, `decision` section, `meta.rules_version`.
+7. **M3.8: evaluation extension.** Business scenarios in the development set; fact-status, claim-check, rules-fired and next-action accuracy.
+
+Steps 1 to 6 don't depend on D1, so they can start while D1 is reviewed.
