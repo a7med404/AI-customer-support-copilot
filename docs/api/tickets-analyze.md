@@ -44,7 +44,8 @@ The response has four sections with different trust levels. Every section states
 | Section | Source | Trust |
 |---|---|---|
 | `interpretation` | `llm` | AI-generated. Useful, but never treated as fact |
-| `verified_facts` | `business_api` | Trusted. The only place booking, payment and refund information appears |
+| `verified_facts` | `business_api` | Trusted. The only place booking, payment and refund information appears. Each fact also names its service (`source`) |
+| `claim_checks` | `rules` | Deterministic comparison of what the ticket states with the verified records. Context for the agent; not read by rules ([investigation](../architecture/investigation.md#43-claims-and-claim-checks-new)) |
 | `policies` | `policy_retrieval` | Trusted wording, selected by search. Relevance may be imperfect |
 | `decision` | `rules` | Deterministic: final priority, rules fired, next action |
 
@@ -83,28 +84,37 @@ The response has four sections with different trust levels. Every section states
     "source": "business_api",
     "booking_reference_used": { "value": "PF-48213", "origin": "extracted" },
     "booking": {
+      "source": "booking_service",
       "status": "verified",
       "retrieved_at": "2026-12-06T07:42:01Z",
       "data": {
         "reference": "PF-48213",
+        "booking_id": "bk_48213",
         "booking_status": "confirmed",
+        "airport": "Amsterdam Schiphol",
         "car_park": { "id": "AMS-P3", "name": "ParkFly P3 Schiphol", "operator": "Polder Parking BV" },
         "starts_at": "2026-12-06T07:00:00Z",
         "ends_at": "2026-12-13T21:00:00Z",
         "shuttle_included": true,
+        "vehicle_registration": "GH482K",
         "customer_email_matches": true
       }
     },
     "payment": {
+      "source": "payment_service",
       "status": "verified",
       "retrieved_at": "2026-12-06T07:42:01Z",
       "data": {
         "payment_status": "paid",
-        "amount": { "value": "64.50", "currency": "EUR" },
-        "successful_charges": 1
+        "booking_price": { "value": "64.50", "currency": "EUR" },
+        "successful_charges": 1,
+        "charges": [
+          { "transaction_reference": "tx_4821a", "amount": { "value": "64.50", "currency": "EUR" }, "status": "succeeded", "method": "card", "created_at": "2026-11-20T18:04:12Z" }
+        ]
       }
     },
     "refund": {
+      "source": "refund_service",
       "status": "verified",
       "retrieved_at": "2026-12-06T07:42:01Z",
       "data": { "refunds": [] }
@@ -112,8 +122,17 @@ The response has four sections with different trust levels. Every section states
     "unknowns": []
   },
 
+  "claim_checks": {
+    "source": "rules",
+    "checks": [
+      { "field": "booking_reference", "claimed": "PF-48213", "claimed_from": "extracted", "verified": "PF-48213", "outcome": "matches", "reason": "Booking found." },
+      { "field": "car_park", "claimed": "P3", "claimed_from": "extracted", "verified": "ParkFly P3 Schiphol", "outcome": "matches", "reason": "The booking is for this car park." }
+    ]
+  },
+
   "policies": {
     "source": "policy_retrieval",
+    "status": "retrieved",
     "passages": [
       {
         "document_id": "shuttle-service",
@@ -151,6 +170,7 @@ The response has four sections with different trust levels. Every section states
     "prompt_version": "analyze-v2",
     "taxonomy_version": "1",
     "rules_version": "1",
+    "policy_version": "a41c09e2b7d3",
     "latency_ms": { "total": 2140, "llm": 2050 },
     "usage": { "input_tokens": 912, "output_tokens": 236 },
     "estimated_cost_usd": "0.0011"
@@ -180,13 +200,15 @@ Request `body`: `"Where is my refund?? I cancelled two weeks ago and still nothi
   "verified_facts": {
     "source": "business_api",
     "booking_reference_used": null,
-    "booking": { "status": "not_looked_up", "reason": "no_booking_reference" },
-    "payment": { "status": "not_looked_up", "reason": "no_booking_reference" },
-    "refund":  { "status": "not_looked_up", "reason": "no_booking_reference" },
+    "booking": { "source": "booking_service", "status": "not_looked_up", "reason": "no_booking_reference" },
+    "payment": { "source": "payment_service", "status": "not_looked_up", "reason": "booking_not_verified" },
+    "refund":  { "source": "refund_service", "status": "not_looked_up", "reason": "booking_not_verified" },
     "unknowns": ["booking", "payment", "refund"]
   },
+  "claim_checks": { "source": "rules", "checks": [] },
   "policies": {
     "source": "policy_retrieval",
+    "status": "retrieved",
     "passages": [
       { "document_id": "refunds", "title": "Refunds", "passage_id": "refunds#timelines", "text": "Approved refunds are paid to the original payment method within 10 working days.", "score": 6.10 }
     ]
@@ -225,13 +247,20 @@ Request `body`: `"The gate won't open and nobody answers. Booking PF-48213."`; t
   "verified_facts": {
     "source": "business_api",
     "booking_reference_used": { "value": "PF-48213", "origin": "extracted" },
-    "booking": { "status": "unavailable", "reason": "booking_service_timeout" },
-    "payment": { "status": "unavailable", "reason": "booking_service_timeout" },
-    "refund":  { "status": "unavailable", "reason": "booking_service_timeout" },
+    "booking": { "source": "booking_service", "status": "unavailable", "reason": "service_timeout" },
+    "payment": { "source": "payment_service", "status": "not_looked_up", "reason": "booking_not_verified" },
+    "refund":  { "source": "refund_service", "status": "not_looked_up", "reason": "booking_not_verified" },
     "unknowns": ["booking", "payment", "refund"]
+  },
+  "claim_checks": {
+    "source": "rules",
+    "checks": [
+      { "field": "booking_reference", "claimed": "PF-48213", "claimed_from": "extracted", "verified": null, "outcome": "not_checkable", "reason": "The booking service is unavailable." }
+    ]
   },
   "policies": {
     "source": "policy_retrieval",
+    "status": "retrieved",
     "passages": [
       { "document_id": "arrival-and-access", "title": "Arrival and access", "passage_id": "arrival-and-access#gate-problems", "text": "If a customer can't enter the car park, agents confirm the booking and contact the operator.", "score": 6.84 }
     ]
@@ -247,21 +276,33 @@ Request `body`: `"The gate won't open and nobody answers. Booking PF-48213."`; t
     },
     "next_action": { "action": "check_booking_manually", "reason": "The booking service is unavailable; the customer has already given a reference, so check the booking by hand before contacting the operator." }
   },
-  "warnings": [ { "code": "business_service_unavailable", "message": "Booking, payment and refund lookups failed (timeout)." } ],
+  "warnings": [ { "code": "business_service_unavailable", "message": "The booking lookup failed (timeout), so payment and refunds couldn't be looked up either." } ],
   "meta": { "...": "as above" }
 }
 ```
 
 ### Fact status values
 
-| `status` | Meaning | `data` present? |
-|---|---|---|
-| `verified` | The lookup succeeded | Yes |
-| `not_found` | No record for this reference | No |
-| `not_looked_up` | No valid reference to look up with (`reason` says why) | No |
-| `unavailable` | The business service failed or timed out (`reason` says why) | No |
+Each fact (`booking`, `payment`, `refund`) names its `source` (`booking_service`, `payment_service`, `refund_service`). Provenance is per record: every field inside `data` comes from that source at `retrieved_at` ([D22](../adr/0014-investigation-provenance-and-claim-checks.md)).
 
-Anything other than `verified` is listed in `unknowns`.
+| `status` | Meaning | `data` present? | `retrieved_at` |
+|---|---|---|---|
+| `verified` | The lookup succeeded | Yes | Yes |
+| `not_found` | The source answered: no record for this key | No | Yes |
+| `not_looked_up` | There was no valid key to look up with (`reason` says why) | No | No |
+| `unavailable` | The source failed or timed out (`reason` says why) | No | No |
+
+`reason` values: `no_booking_reference`, `invalid_booking_reference`, `booking_not_found` and `booking_not_verified` (payment and refund need a verified booking, [D20](../adr/0014-investigation-provenance-and-claim-checks.md)), `service_timeout`, `service_error`.
+
+Anything other than `verified` is listed in `unknowns`. A verified empty list (for example `refunds: []`) is a fact; an unknown is never shown as empty or zero.
+
+### Claim checks
+
+`claim_checks.checks[]` compares what the ticket states (extracted entities and the `booking_reference` request field) with the verified records, one comparable field at a time: `booking_reference`, `amount`, `date`, `car_park`, `licence_plate`. Each check has `claimed`, `claimed_from` (`request_field` or `extracted`), `verified` (or `null`), `outcome` (`matches`, `differs`, `not_checkable`) and a `reason`. `not_checkable` means nothing verified to compare with; it is never read as `differs`. Escalation rules don't read claim checks.
+
+### Policies
+
+`policies.status` is `retrieved` (up to 3 passages, best first), `none_relevant` (no passage above the threshold; `low_retrieval_relevance` warning) or `unavailable` (the policy library failed; `policy_retrieval_unavailable` warning). `meta.policy_version` is a content hash of the policy documents searched.
 
 ### Warnings
 
@@ -275,6 +316,10 @@ Warnings never change labels or facts; they tell the agent what to double-check.
 | `possible_prompt_injection` | The ticket contains text that looks like instructions to the AI. Informational; handling is described in [Security](../security.md) |
 | `business_service_unavailable` | A lookup failed; the affected fact is `unavailable` |
 | `low_retrieval_relevance` | No policy passage scored above the relevance threshold |
+| `multiple_booking_references` | The ticket text contains more than one valid reference; one was used (request field first, then extracted) and the others are named |
+| `claim_differs_from_records` | At least one claim check has outcome `differs` |
+| `business_data_inconsistent` | Records disagree with each other (for example a charge that doesn't match the booking price); shown as recorded, not reconciled |
+| `policy_retrieval_unavailable` | The policy library failed; `policies.status` is `unavailable` |
 
 ## Enumerations
 
@@ -303,6 +348,11 @@ Every action the [decision table](../product/ticket-taxonomy.md#next-action-deci
 | `channel` (request) | `email`, `web_form`, `chat` |
 | `interpretation.priority_suggestion.level`, `decision.priority.final`, `rules_fired[].raised_to` | `urgent`, `high`, `normal`, `low` |
 | `verified_facts.*.status` | `verified`, `not_found`, `not_looked_up`, `unavailable` |
+| `verified_facts.*.source` | `booking_service`, `payment_service`, `refund_service` |
+| `verified_facts.*.reason` | As listed under [fact status values](#fact-status-values) |
+| `claim_checks.checks[].field` | `booking_reference`, `amount`, `date`, `car_park`, `licence_plate` |
+| `claim_checks.checks[].outcome` | `matches`, `differs`, `not_checkable` |
+| `policies.status` | `retrieved`, `none_relevant`, `unavailable` |
 | `verified_facts.booking_reference_used.origin` | `request_field`, `extracted` |
 | `rules_fired[].rule_id` | `R1_active_booking_blocked` … `R7_unverified_booking_blocked` (taxonomy) |
 | `warnings[].code` | As listed above |
@@ -377,7 +427,8 @@ The contract above is the MVP target. Sections are filled in as milestones land;
 |---|---|
 | Request validation, `analysis_id`, `external_id`, `advisory`, `meta.latency_ms.total` | 1 |
 | `interpretation`, LLM fields in `meta` (`model`, `prompt_version`, `taxonomy_version`, `latency_ms.llm`, `usage`, `estimated_cost_usd`), `warnings` (only `invalid_entity_dropped` until Milestone 3) | 2 |
-| `verified_facts`, `policies`, `decision` (priority and next action), the other warning codes, `meta.rules_version` | 3 |
+| `verified_facts`, `claim_checks`, `policies`, the other warning codes, `meta.policy_version` (investigation, [design](../architecture/investigation.md)) | 3 |
+| `decision` (priority and next action), `meta.rules_version` | 3, after D1 |
 
 Owner decisions for Milestone 2:
 - `warnings` is delivered from Milestone 2, because entity normalisation already produces `invalid_entity_dropped`; an empty list means no warnings.

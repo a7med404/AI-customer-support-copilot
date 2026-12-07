@@ -24,6 +24,10 @@ Status of every decision raised during Milestone 0. A decision is **DECIDED** on
 | D16 | Approver identity without authentication | **OPEN** | Milestone 4 | Below |
 | D17 | Repository layout | **DECIDED**: monorepo with `apps/api/`, `apps/web/`, `data/`, `docs/`, `scripts/` | — | [ADR 0010](adr/0010-nuxt-agent-workspace.md), [overview](architecture/overview.md#repository-layout) |
 | D18 | Draft lifecycle and representation | **OPEN** (lifecycle shape proposed by the owner; representation proposed) | Milestone 4 | [ADR 0011](adr/0011-draft-lifecycle.md), [Draft lifecycle](architecture/draft-lifecycle.md) |
+| D19 | Separate re-investigation endpoint (refresh facts without a new LLM call) | **DECIDED**: not now; investigation runs inside the analysis | — | [ADR 0014](adr/0014-investigation-provenance-and-claim-checks.md) |
+| D20 | Payment and refund lookups depend on a verified booking | **DECIDED** | — | [ADR 0014](adr/0014-investigation-provenance-and-claim-checks.md) |
+| D21 | Hand-written business fixtures first, generator script for evaluation volume | **DECIDED** | — | [Investigation](architecture/investigation.md#6-synthetic-data-and-mock-services) |
+| D22 | Investigation design: provenance per record, claim checks, partial results, new warnings | **DECIDED** | — | [ADR 0014](adr/0014-investigation-provenance-and-claim-checks.md) |
 
 ## Still needing the owner's input
 
@@ -46,6 +50,10 @@ Process decided. Still needed: the two candidates (recommendation: one small, lo
 ### D10. Size of the urgent test sample
 
 With 40 urgent test tickets and 2 misses (observed recall 0.95), the 95% confidence interval is roughly 0.83–0.99. About 80 would narrow it to roughly ±0.05. **Recommendation:** 80.
+
+### D1 follow-up from the investigation design
+
+When records disagree (`business_data_inconsistent`), may a rule treat them as verified? Recommendation: yes for rules that read one record (R1, R3), no for R4 (duplicate charge), which should require consistent payment data.
 
 ### D16. Approver identity without authentication
 
@@ -79,6 +87,10 @@ The owner proposed `generated → edited (optional) → approved | rejected`. Th
 | D13 | Nuxt UI (v4) as the workspace component library, with semantic colours, local fonts and icons (no third-party requests), and the existing components migrated in one task before new views | Owner confirmed after a compatibility spike. [ADR 0012](adr/0012-nuxt-ui-component-library.md) |
 | D14 | One inbound customer message per ticket for the MVP; threads later (they change the analyze contract, prompt, evaluation data and labelling rules) | Owner approved the recommendation |
 | D15 | pnpm; ESLint via the official Nuxt module; TypeScript type checking; Vitest with `@nuxt/test-utils` for unit and component tests; Playwright for end-to-end tests (Milestone 5); WCAG 2.2 AA, checked in Milestone 7 | Owner approved the recommendation |
+| D19 | Investigation runs inside the analysis; a re-investigation endpoint (lookups without a new LLM call) is deferred until agents need it | Owner approved the recommendation. [ADR 0014](adr/0014-investigation-provenance-and-claim-checks.md) |
+| D20 | Payment and refund lookups need a verified booking; otherwise `not_looked_up` with `booking_not_found` or `booking_not_verified` | Owner approved the recommendation. Analyze contract Example 3 updated |
+| D21 | Hand-written scenario fixtures in `data/business/` matching the inbox seed tickets first; a generator script when evaluation needs volume | Owner approved the recommendation |
+| D22 | Provenance per record, the `claim_checks` section, partial results by default, lookups by booking reference only, four new warning codes, `policies.status`, `meta.policy_version` | Owner approved the recommendation. [ADR 0014](adr/0014-investigation-provenance-and-claim-checks.md), [Investigation](architecture/investigation.md) |
 | D17 | Monorepo: `apps/api/` (FastAPI), `apps/web/` (Nuxt), shared `data/`, `docs/`, `scripts/`; backend owns business rules, AI orchestration, verified facts and approval validation; frontend owns presentation, interactions and API communication | Owner's structure; folders inside each app are proposed |
 
 ### Initial threshold values (approved with D1)

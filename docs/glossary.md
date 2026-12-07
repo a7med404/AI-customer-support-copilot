@@ -42,6 +42,9 @@ Each term has one meaning across the docs and the code.
 - **Verified fact:** a business value returned by a lookup. The only acceptable source of booking, payment or refund information.
 - **Fact status:** `verified`, `not_found`, `not_looked_up` or `unavailable`.
 - **Unknown:** a business fact without status `verified`. Shown explicitly, never guessed.
+- **Investigation:** the part of an analysis that collects trusted information after the interpretation: verified facts from lookups, claim checks and relevant policies. Makes no decision ([Investigation](architecture/investigation.md)).
+- **Claim:** something the ticket states (an extracted entity or a request field), for example an amount or a booking reference. Never a fact until a lookup confirms it.
+- **Claim check:** a deterministic comparison of one claim with the verified record: `matches`, `differs` or `not_checkable` (nothing verified to compare with).
 - **Customer claim:** something the customer states (for example "I was charged twice"). Reported in the interpretation as a claim, never adopted as a fact.
 - **Warning:** a flag in an analysis telling the agent what to double-check; it never changes labels or facts.
 - **Retrieval:** finding the policy passages relevant to a ticket.

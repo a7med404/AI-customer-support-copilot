@@ -2,6 +2,8 @@
 
 Status: the pipeline and the division of responsibilities are DECIDED ([ADR 0004](../adr/0004-grounding-and-untrusted-input.md), [ADR 0007](../adr/0007-single-llm-call-deterministic-decisions.md)). The rule definitions and the next-action rows are PROPOSED with the [taxonomy](../product/ticket-taxonomy.md) (D1); the policy ranking method is PROPOSED ([ADR 0005](../adr/0005-tech-stack.md)). Nothing here is implemented.
 
+The investigation step (lookups, claim checks, policies) is designed in detail in [Ticket investigation](investigation.md) (accepted, D19–D22).
+
 ## How the AI copilot and the deterministic decisions fit together
 
 SupportPilot is the copilot; the LLM is one part of it. The LLM reads the ticket and produces an interpretation. Application code then looks up business facts, retrieves policies, applies escalation rules and chooses the next action from that interpretation and those facts. Business decisions (final priority, next action) are always made by code, using AI labels as inputs. The LLM informs decisions; it never makes them, and it never calls a tool.
