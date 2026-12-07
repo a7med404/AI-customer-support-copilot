@@ -130,6 +130,15 @@ def _compact_upper(text: str) -> str:
     return re.sub(r"\s+", "", text).upper()
 
 
+def canonical_booking_reference(text: str) -> str | None:
+    """`text` as a canonical booking reference ("pf48213" -> "PF-48213"), or None if it isn't
+    one. The same rule entity normalisation applies to extracted references."""
+    try:
+        return _BOOKING_REFERENCE.validate_python(_prepare_booking_reference(text.strip()))
+    except ValidationError:
+        return None
+
+
 def _prepare_booking_reference(text: str) -> str:
     # "pf48213" / "PF 48213" -> "PF-48213"
     return re.sub(r"^PF(?=[0-9])", "PF-", _compact_upper(text))
