@@ -79,6 +79,8 @@ class CaseResult:
     model: str | None = None  # the model that answered (None when it failed)
     prompt_version: str | None = None
     usage: TokenUsage | None = None  # as reported by the provider; None if not reported
+    attempts: int | None = None  # model calls, retries included (None: the provider didn't say)
+    estimated_cost_usd: str | None = None
     warnings: tuple[AnalysisWarning, ...] = ()
     error: str | None = None  # error type when the provider failed
     error_kind: str | None = None  # InvalidProviderOutputError.kind (refusal, truncated, ...)
@@ -189,6 +191,8 @@ def _run_case(
         model=analysis.model,
         prompt_version=analysis.prompt_version,
         usage=analysis.usage,
+        attempts=analysis.attempts,
+        estimated_cost_usd=analysis.estimated_cost_usd,
         warnings=tuple(analysis.warnings),
     )
 
@@ -201,6 +205,7 @@ def _failed(case: EvaluationCase, status: CaseStatus, error: Exception, latency:
         latency_ms=latency,
         error=type(error).__name__,
         error_kind=getattr(error, "kind", None),
+        attempts=getattr(error, "attempts", None),
         error_detail=str(error),
     )
 

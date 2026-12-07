@@ -14,12 +14,11 @@ import json
 import sys
 from pathlib import Path
 
-from supportpilot.ai.openai_provider import OpenAIInterpretationProvider
+from supportpilot.ai.openai_provider import OpenAIInterpretationProvider, build_openai_provider
 from supportpilot.config import Settings, load_settings
 from supportpilot.domain.errors import InterpretationError
 from supportpilot.domain.models import TicketText
 from supportpilot.domain.taxonomy import TAXONOMY_VERSION
-from supportpilot.main import build_interpretation_provider
 
 
 def record(provider: OpenAIInterpretationProvider, ticket: TicketText, path: Path) -> None:
@@ -35,10 +34,9 @@ def record(provider: OpenAIInterpretationProvider, ticket: TicketText, path: Pat
 
 
 def _openai_provider(settings: Settings) -> OpenAIInterpretationProvider:
-    provider = build_interpretation_provider(settings)
-    if not isinstance(provider, OpenAIInterpretationProvider):
+    if settings.llm_provider != "openai":
         raise SystemExit("Recording needs SUPPORTPILOT_LLM_PROVIDER=openai.")
-    return provider
+    return build_openai_provider(settings)
 
 
 def main(argv: list[str] | None = None) -> int:

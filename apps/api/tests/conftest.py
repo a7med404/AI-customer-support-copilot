@@ -11,3 +11,14 @@ for name in list(os.environ):
     if name.startswith("SUPPORTPILOT_") or name.startswith("OPENAI_"):
         del os.environ[name]
 os.environ["SUPPORTPILOT_ENV_FILE"] = ""
+
+
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def no_backoff_waits(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """Retries back off with real sleeps in production; tests record the waits instead."""
+    waits: list[float] = []
+    monkeypatch.setattr("supportpilot.ai.openai_provider._wait", waits.append)
+    return waits

@@ -13,7 +13,7 @@ from supportpilot.ai import ANALYZE_PROMPT_VERSION
 from supportpilot.config import Settings
 from supportpilot.domain.errors import InvalidProviderOutputError, ProviderUnavailableError
 from supportpilot.domain.models import RawInterpretation, TicketText
-from supportpilot.domain.ports import ProviderResult
+from supportpilot.domain.ports import ProviderResult, TokenUsage
 from supportpilot.main import create_app
 
 RECORDINGS = Path(__file__).resolve().parents[4] / "data" / "recordings"
@@ -119,6 +119,25 @@ def test_meta_reports_replay_without_usage_or_cost(client: TestClient) -> None:
     assert 0 <= meta["latency_ms"]["llm"] <= meta["latency_ms"]["total"]
     assert meta["usage"] is None
     assert meta["estimated_cost_usd"] is None
+
+
+def test_meta_reports_the_providers_usage_and_cost() -> None:
+    result = fake_result(recorded_output("shuttle-not-arrived")).model_copy(
+        update={
+            "usage": TokenUsage(input_tokens=2100, output_tokens=210, total_tokens=2310),
+            "attempts": 2,
+            "estimated_cost_usd": "0.001176",
+        }
+    )
+
+    meta = (
+        client_with(FakeProvider(result))
+        .post("/api/v1/tickets/analyze", json=SHUTTLE_REQUEST)
+        .json()["meta"]
+    )
+
+    assert meta["usage"] == {"input_tokens": 2100, "output_tokens": 210}
+    assert meta["estimated_cost_usd"] == "0.001176"
 
 
 def test_no_verified_facts_or_decisions_yet(client: TestClient) -> None:

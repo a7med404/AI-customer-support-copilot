@@ -8,6 +8,7 @@ or network access.
 import json
 import logging
 from collections.abc import Callable
+from decimal import Decimal
 from typing import Any
 
 import httpx
@@ -16,12 +17,15 @@ from openai import OpenAI
 
 from supportpilot.ai.openai_provider import (
     OUTPUT_FORMAT,
+    ModelPrice,
     OpenAIInterpretationProvider,
+    RetryPolicy,
     build_openai_client,
 )
 from supportpilot.ai.prompts import Prompt
 from supportpilot.domain.errors import InvalidProviderOutputError, ProviderUnavailableError
 from supportpilot.domain.models import TicketText
+from supportpilot.domain.ports import TokenUsage
 
 API_KEY = "sk-test-secret-key"
 PROMPT = Prompt(version="test-prompt", instructions="Test instructions.")
@@ -91,7 +95,12 @@ def test_request_carries_prompt_ticket_and_output_schema(
     assert request.headers["authorization"] == f"Bearer {API_KEY}"
     assert body["model"] == "test-model"
     assert body["instructions"] == "Test instructions."
-    assert json.loads(body["input"]) == {"subject": "Shuttle", "body": "Waiting 40 minutes at P3."}
+    (message,) = body["input"]
+    assert message["role"] == "user"
+    assert json.loads(message["content"]) == {
+        "subject": "Shuttle",
+        "body": "Waiting 40 minutes at P3.",
+    }
     assert body["text"] == {"format": OUTPUT_FORMAT}
     assert set(body) == {"model", "instructions", "input", "text"}
 
@@ -216,7 +225,8 @@ def test_the_api_key_never_reaches_errors_or_logs(caplog: pytest.LogCaptureFixtu
     assert API_KEY not in caplog.text
 
 
-def test_the_client_does_not_retry_or_wait_forever() -> None:
+def test_the_sdk_client_does_not_retry_or_wait_forever() -> None:
+    # The provider retries by its own rules; the SDK's hidden retries stay off.
     client = build_openai_client(API_KEY, timeout_seconds=12.5)
 
     assert client.max_retries == 0
@@ -224,20 +234,194 @@ def test_the_client_does_not_retry_or_wait_forever() -> None:
     assert client.api_key == API_KEY
 
 
-def test_a_failed_call_is_made_once() -> None:
-    calls: list[httpx.Request] = []
+# Retries (docs/architecture/overview.md#failure-behaviour)
+
+
+def sequence(
+    *replies: tuple[int, dict[str, Any]] | type[httpx.TransportError],
+) -> tuple[Handler, list[dict]]:
+    """A fake OpenAI that gives these replies in order, and records each request body."""
+    requests: list[dict] = []
+    pending = list(replies)
 
     def handler(request: httpx.Request) -> httpx.Response:
-        calls.append(request)
-        return httpx.Response(503, json={"error": {"message": "overloaded"}})
+        requests.append(json.loads(request.content))
+        reply = pending.pop(0)
+        if isinstance(reply, type):
+            raise reply("failed", request=request)
+        status, body = reply
+        return httpx.Response(status, json=body)
 
-    client = build_openai_client(API_KEY, timeout_seconds=5)
-    client = client.with_options(http_client=httpx.Client(transport=httpx.MockTransport(handler)))
-    provider = OpenAIInterpretationProvider(client, "test-model", PROMPT)
+    return handler, requests
+
+
+def ok(output: dict[str, Any], tokens: tuple[int, int] = (10, 5)) -> tuple[int, dict[str, Any]]:
+    response = openai_response(json.dumps(output))
+    response["usage"] = {
+        "input_tokens": tokens[0],
+        "output_tokens": tokens[1],
+        "total_tokens": sum(tokens),
+    }
+    return 200, response
+
+
+def status(code: int, error_code: str | None = None) -> tuple[int, dict[str, Any]]:
+    return code, {"error": {"message": "failed", "code": error_code}}
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        pytest.param(status(503), id="503"),
+        pytest.param(status(500), id="500"),
+        pytest.param(status(429, "rate_limit_exceeded"), id="rate limit"),
+        pytest.param(httpx.ReadTimeout, id="timeout"),
+        pytest.param(httpx.ConnectError, id="connection"),
+    ],
+)
+def test_transient_failures_are_retried_with_backoff(
+    failure, valid_output: dict[str, Any], no_backoff_waits: list[float]
+) -> None:
+    handler, requests = sequence(failure, failure, ok(valid_output))
+
+    result = provider_with(handler).interpret(TICKET)
+
+    assert result.attempts == 3
+    assert len(requests) == 3
+    assert no_backoff_waits == [0.5, 1.0]
+
+
+def test_transient_failures_give_up_after_two_retries(no_backoff_waits: list[float]) -> None:
+    handler, requests = sequence(status(503), status(503), status(503), status(503))
+
+    with pytest.raises(ProviderUnavailableError, match="HTTP 503") as error:
+        provider_with(handler).interpret(TICKET)
+
+    assert len(requests) == 3  # the first call and 2 retries
+    assert error.value.attempts == 3
+
+
+def test_the_number_of_retries_is_configurable(valid_output: dict[str, Any]) -> None:
+    handler, requests = sequence(status(503))
+    client = OpenAI(
+        api_key=API_KEY,
+        max_retries=0,
+        http_client=httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+    provider = OpenAIInterpretationProvider(
+        client, "m", PROMPT, retry=RetryPolicy(transient_retries=0)
+    )
 
     with pytest.raises(ProviderUnavailableError):
         provider.interpret(TICKET)
-    assert len(calls) == 1
+    assert len(requests) == 1
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        pytest.param(status(401), id="bad key"),
+        pytest.param(status(404), id="unknown model"),
+        pytest.param(status(400), id="bad request"),
+        pytest.param(status(429, "insufficient_quota"), id="quota used up"),
+    ],
+)
+def test_failures_that_cant_pass_are_not_retried(failure, no_backoff_waits: list[float]) -> None:
+    handler, requests = sequence(failure)
+
+    with pytest.raises(ProviderUnavailableError) as error:
+        provider_with(handler).interpret(TICKET)
+
+    assert len(requests) == 1
+    assert error.value.attempts == 1
+    assert no_backoff_waits == []
+
+
+def test_invalid_output_gets_one_corrective_retry(valid_output: dict[str, Any]) -> None:
+    broken = {**valid_output, "subcategory": "double_charge"}  # not in arrival_access
+    handler, requests = sequence(ok(broken, (100, 50)), ok(valid_output, (120, 40)))
+
+    result = provider_with(handler).interpret(TICKET)
+
+    assert result.interpretation.subcategory == "shuttle_not_arrived"
+    assert result.attempts == 2
+    # Tokens of both calls are counted: both were paid for.
+    assert result.usage is not None
+    assert (result.usage.input_tokens, result.usage.output_tokens) == (220, 90)
+    # The retry shows the model its reply and what was wrong, with the same ticket.
+    first, second = requests[0]["input"], requests[1]["input"]
+    assert second[0] == first[0]
+    assert second[1]["role"] == "assistant"
+    assert json.loads(second[1]["content"])["subcategory"] == "double_charge"
+    assert second[2]["role"] == "user"
+    assert "does not belong to category" in second[2]["content"]
+
+
+def test_invalid_output_twice_is_invalid_output(valid_output: dict[str, Any]) -> None:
+    handler, requests = sequence(ok({}), ok({}), ok(valid_output))
+
+    with pytest.raises(InvalidProviderOutputError, match="output contract") as error:
+        provider_with(handler).interpret(TICKET)
+
+    assert len(requests) == 2
+    assert error.value.attempts == 2
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        pytest.param((200, refusal_response()), id="refusal"),
+        pytest.param((200, openai_response('{"summary": "cut', status="incomplete")), id="cut off"),
+    ],
+)
+def test_refusals_and_cut_off_replies_are_not_retried(reply) -> None:
+    handler, requests = sequence(reply)
+
+    with pytest.raises(InvalidProviderOutputError):
+        provider_with(handler).interpret(TICKET)
+    assert len(requests) == 1
+
+
+def test_a_transient_failure_during_the_corrective_retry_is_retried(
+    valid_output: dict[str, Any],
+) -> None:
+    handler, requests = sequence(ok({}), status(503), ok(valid_output))
+
+    result = provider_with(handler).interpret(TICKET)
+
+    assert result.attempts == 3
+    assert len(requests) == 3
+
+
+# Cost
+
+
+def test_cost_comes_from_the_configured_price(valid_output: dict[str, Any]) -> None:
+    handler, _ = sequence(ok(valid_output, (2000, 200)))
+    client = OpenAI(
+        api_key=API_KEY,
+        max_retries=0,
+        http_client=httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+    price = ModelPrice(Decimal("0.40"), Decimal("1.60"))  # USD per million tokens
+    provider = OpenAIInterpretationProvider(client, "m", PROMPT, price=price)
+
+    result = provider.interpret(TICKET)
+
+    # 2000 x 0.40 / 1e6 + 200 x 1.60 / 1e6 = 0.0008 + 0.00032
+    assert result.estimated_cost_usd == "0.001120"
+
+
+def test_without_a_price_there_is_no_cost(valid_output: dict[str, Any]) -> None:
+    handler, _ = sequence(ok(valid_output))
+
+    assert provider_with(handler).interpret(TICKET).estimated_cost_usd is None
+
+
+def test_cost_formatting() -> None:
+    price = ModelPrice(Decimal("2.5"), Decimal("10"))
+    usage = TokenUsage(input_tokens=1, output_tokens=0, total_tokens=1)
+    assert price.cost(usage) == "0.000003"  # rounded to 6 places, never exponent notation
 
 
 def test_token_usage_is_passed_on_as_reported(valid_output: dict[str, Any]) -> None:

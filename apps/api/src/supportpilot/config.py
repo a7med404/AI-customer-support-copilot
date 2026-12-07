@@ -13,14 +13,20 @@ Values come from the process environment and from `apps/api/.env` (git-ignored; 
 | `OPENAI_API_KEY` | none | Required when the provider is `openai` |
 | `SUPPORTPILOT_OPENAI_MODEL` | none | Required when the provider is `openai`; no default (D5) |
 | `SUPPORTPILOT_OPENAI_TIMEOUT_SECONDS` | `30` | Per-request timeout for OpenAI calls |
+| `SUPPORTPILOT_OPENAI_MAX_RETRIES` | `2` | Retries of a transient OpenAI failure (0 to 5) |
+| `SUPPORTPILOT_OPENAI_PRICE_INPUT_PER_1M` | none | USD per million input tokens (cost estimate) |
+| `SUPPORTPILOT_OPENAI_PRICE_OUTPUT_PER_1M` | none | USD per million output tokens (cost estimate) |
 
-The model has no default because it isn't chosen yet (D5: chosen by evaluation).
+The model has no default because it isn't chosen yet (D5: chosen by evaluation). Prices have no
+default either: copy them from OpenAI's pricing page for the configured model, both or neither.
+Without them, `meta.estimated_cost_usd` is null.
 The API key is a `SecretStr`: printing or logging the settings shows `**********`, and
 configuration errors name the problem without repeating any input value.
 """
 
 import os
 from collections.abc import Mapping
+from decimal import Decimal
 from pathlib import Path
 from typing import Literal
 
@@ -47,6 +53,9 @@ class Settings(BaseModel):
     openai_api_key: SecretStr | None = None
     openai_model: str | None = None
     openai_timeout_seconds: float = Field(default=30.0, gt=0)
+    openai_max_retries: int = Field(default=2, ge=0, le=5)
+    openai_price_input_per_1m: Decimal | None = Field(default=None, ge=0)
+    openai_price_output_per_1m: Decimal | None = Field(default=None, ge=0)
 
     @model_validator(mode="after")
     def _openai_needs_key_and_model(self) -> "Settings":
@@ -61,6 +70,12 @@ class Settings(BaseModel):
             ]
             if missing:
                 raise ValueError(f"the openai provider needs {', '.join(missing)}")
+        prices = (self.openai_price_input_per_1m, self.openai_price_output_per_1m)
+        if (prices[0] is None) != (prices[1] is None):
+            raise ValueError(
+                "set both SUPPORTPILOT_OPENAI_PRICE_INPUT_PER_1M and "
+                "SUPPORTPILOT_OPENAI_PRICE_OUTPUT_PER_1M, or neither"
+            )
         return self
 
 
@@ -89,6 +104,9 @@ def load_settings(environ: Mapping[str, str] | None = None) -> Settings:
         "openai_api_key": environ.get("OPENAI_API_KEY"),
         "openai_model": environ.get("SUPPORTPILOT_OPENAI_MODEL"),
         "openai_timeout_seconds": environ.get("SUPPORTPILOT_OPENAI_TIMEOUT_SECONDS"),
+        "openai_max_retries": environ.get("SUPPORTPILOT_OPENAI_MAX_RETRIES"),
+        "openai_price_input_per_1m": environ.get("SUPPORTPILOT_OPENAI_PRICE_INPUT_PER_1M"),
+        "openai_price_output_per_1m": environ.get("SUPPORTPILOT_OPENAI_PRICE_OUTPUT_PER_1M"),
     }
     try:
         return Settings(**{key: value for key, value in values.items() if value})

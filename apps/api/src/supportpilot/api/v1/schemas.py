@@ -126,8 +126,14 @@ class AnalysisMeta(BaseModel):
     prompt_version: str
     taxonomy_version: str
     latency_ms: LatencyMs
-    usage: Usage | None = Field(description="Token usage; null in replay mode.")
-    estimated_cost_usd: str | None = Field(description="Decimal string; null in replay mode.")
+    usage: Usage | None = Field(
+        description="Tokens of every model call for this analysis, retries included; null in "
+        "replay mode."
+    )
+    estimated_cost_usd: str | None = Field(
+        description="Decimal string, from the configured price of the model; null in replay "
+        "mode and when no price is configured."
+    )
 
 
 class AnalyzeTicketResponse(BaseModel):

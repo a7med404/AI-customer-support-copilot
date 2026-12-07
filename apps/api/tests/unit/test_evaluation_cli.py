@@ -78,9 +78,14 @@ def fake_openai(status_for: dict[str, int] | None = None) -> OpenAI:
     }
 
     def handler(request: httpx.Request) -> httpx.Response:
-        body = json.loads(json.loads(request.content)["input"])["body"]
+        body = json.loads(json.loads(request.content)["input"][0]["content"])["body"]
         if status_for and body in status_for:
-            return httpx.Response(status_for[body], json={"error": {"message": "failed"}})
+            error = {
+                "message": "failed",
+                "type": "insufficient_quota",
+                "code": "insufficient_quota",
+            }
+            return httpx.Response(status_for[body], json={"error": error})
         return httpx.Response(
             200,
             json={
@@ -147,6 +152,11 @@ def test_live_openai_run_records_metadata_and_usage(
     assert first["prompt_version"] == ANALYZE_PROMPT_VERSION
     assert first["taxonomy_version"] == "1"
     assert first["usage"] == {"input_tokens": 1000, "output_tokens": 150, "total_tokens": 1150}
+    assert first["attempts"] == 1
+    assert first["estimated_cost_usd"] is None  # no price configured
+    assert manifest["transient_retries"] == 2
+    assert manifest["corrective_retries"] == 1
+    assert manifest["price_per_1m_usd"] is None
     assert isinstance(first["latency_ms"], int)
     assert "expected" not in first
 

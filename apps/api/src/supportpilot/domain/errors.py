@@ -6,7 +6,12 @@ the API layer does the mapping.
 
 
 class InterpretationError(Exception):
-    """Base class for interpretation failures."""
+    """Base class for interpretation failures.
+
+    `attempts` is how many model calls were made before giving up, when the provider knows.
+    """
+
+    attempts: int | None = None
 
 
 class ProviderUnavailableError(InterpretationError):

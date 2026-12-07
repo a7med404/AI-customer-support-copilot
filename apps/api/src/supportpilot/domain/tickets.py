@@ -51,6 +51,7 @@ class AnalysisRecord:
     total_latency_ms: int
     llm_latency_ms: int
     usage: TokenUsage | None = None
+    estimated_cost_usd: str | None = None
 
 
 @dataclass(frozen=True)

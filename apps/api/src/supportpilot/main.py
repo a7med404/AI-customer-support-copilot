@@ -12,8 +12,9 @@ from fastapi import FastAPI
 from pydantic import ValidationError
 
 from supportpilot import __version__
-from supportpilot.ai.openai_provider import OpenAIInterpretationProvider, build_openai_client
-from supportpilot.ai.prompts import ANALYZE_PROMPT
+from supportpilot.ai.openai_provider import (
+    build_openai_provider,
+)
 from supportpilot.ai.replay_provider import ReplayInterpretationProvider
 from supportpilot.api.errors import register_error_handlers
 from supportpilot.api.v1 import health, tickets
@@ -30,12 +31,7 @@ def build_interpretation_provider(settings: Settings) -> InterpretationProvider:
     if settings.llm_provider == "replay":
         return ReplayInterpretationProvider(settings.recordings_dir)
     if settings.llm_provider == "openai":
-        # Settings validation guarantees both are set for the openai provider.
-        assert settings.openai_api_key is not None and settings.openai_model is not None
-        client = build_openai_client(
-            settings.openai_api_key.get_secret_value(), settings.openai_timeout_seconds
-        )
-        return OpenAIInterpretationProvider(client, settings.openai_model, ANALYZE_PROMPT)
+        return build_openai_provider(settings)
     raise ConfigurationError(f"Unknown LLM provider '{settings.llm_provider}'.")
 
 

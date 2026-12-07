@@ -136,6 +136,10 @@ def render_consistency(report: dict[str, Any]) -> str:
         f"| Invalid structured output | {r['invalid_structured_output_count']} | "
         f"{_pct(r['invalid_structured_output_rate'])} |",
         "",
+        f"Attempts needing a retry: {r.get('retried', 0)} "
+        f"({r.get('model_calls', r['attempts'])} model calls for {r['attempts']} attempts). "
+        "Outcomes above are after retries, as an agent would see them.",
+        "",
         "## Token usage",
         "",
     ]

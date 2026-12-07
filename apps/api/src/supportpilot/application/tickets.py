@@ -37,6 +37,7 @@ def record_analysis(
         total_latency_ms=round((clock() - started) * 1000),
         llm_latency_ms=analysis.llm_latency_ms,
         usage=analysis.usage,
+        estimated_cost_usd=analysis.estimated_cost_usd,
     )
 
 

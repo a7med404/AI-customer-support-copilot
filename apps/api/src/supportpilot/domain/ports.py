@@ -29,6 +29,8 @@ class ProviderResult(BaseModel):
     model: str
     prompt_version: str
     usage: TokenUsage | None = None  # None: the provider makes no model call (replay, baseline)
+    attempts: int = 1  # model calls it took, retries included
+    estimated_cost_usd: str | None = None  # decimal string; None when no price is configured
 
 
 class InterpretationProvider(Protocol):

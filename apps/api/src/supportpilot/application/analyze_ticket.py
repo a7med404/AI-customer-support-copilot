@@ -26,6 +26,8 @@ class TicketAnalysis:
     prompt_version: str
     llm_latency_ms: int
     usage: TokenUsage | None = None
+    attempts: int = 1
+    estimated_cost_usd: str | None = None
 
 
 def analyze_ticket(
@@ -49,4 +51,6 @@ def analyze_ticket(
         prompt_version=result.prompt_version,
         llm_latency_ms=llm_latency_ms,
         usage=result.usage,
+        attempts=result.attempts,
+        estimated_cost_usd=result.estimated_cost_usd,
     )

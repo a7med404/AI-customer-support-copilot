@@ -29,7 +29,11 @@ from typing import Any
 
 import openai
 
-from supportpilot.ai.openai_provider import OpenAIInterpretationProvider, build_openai_client
+from supportpilot.ai.openai_provider import (
+    CORRECTIVE_RETRIES,
+    build_openai_client,
+    build_openai_provider,
+)
 from supportpilot.ai.prompts import ANALYZE_PROMPT
 from supportpilot.config import load_settings
 from supportpilot.domain.ports import InterpretationProvider
@@ -77,15 +81,24 @@ def _openai() -> ProviderSetup:
         settings.openai_api_key.get_secret_value(), settings.openai_timeout_seconds
     )
     prompt = ANALYZE_PROMPT
+    prices = (settings.openai_price_input_per_1m, settings.openai_price_output_per_1m)
     return ProviderSetup(
-        OpenAIInterpretationProvider(client, settings.openai_model, prompt),
+        # The production provider, with its retries: the evaluation measures what agents get.
+        # Every result records how many calls it took, so retries are never hidden.
+        build_openai_provider(settings, client=client),
         label=f"openai-{settings.openai_model}",
         details={
             "configured_model": settings.openai_model,
             "prompt_version": prompt.version,
             "prompt_sha256": hashlib.sha256(prompt.instructions.encode("utf-8")).hexdigest(),
             "timeout_seconds": settings.openai_timeout_seconds,
-            "sdk_retries": 0,
+            "transient_retries": settings.openai_max_retries,
+            "corrective_retries": CORRECTIVE_RETRIES,
+            "price_per_1m_usd": (
+                {"input": str(prices[0]), "output": str(prices[1])}
+                if prices[0] is not None
+                else None
+            ),
             "openai_sdk": openai.__version__,
         },
         paid=True,

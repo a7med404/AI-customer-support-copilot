@@ -287,14 +287,15 @@ def test_reliability_rates_by_failure_kind(mixed) -> None:
 
 
 def fake_openai() -> OpenAI:
-    """Valid answers, except the Dutch ticket (ev-045): its third answer isn't JSON."""
+    """Valid answers, except the Dutch ticket (ev-045): its third attempt gets prose twice, so
+    the corrective retry fails too."""
     calls: Counter[str] = Counter()
 
     def handler(request: httpx.Request) -> httpx.Response:
-        body = json.loads(json.loads(request.content)["input"])["body"]
+        body = json.loads(json.loads(request.content)["input"][0]["content"])["body"]
         calls[body] += 1
         text = json.dumps(output("general", "general_question", "low"))
-        if body == "Ik wil graag informatie." and calls[body] == 3:
+        if body == "Ik wil graag informatie." and calls[body] in (3, 4):
             text = "Sorry, I can only help in English."
         return httpx.Response(
             200,
@@ -360,6 +361,11 @@ def test_live_experiment_records_every_attempt_and_reports(
     assert report["reliability"]["invalid_structured_output_count"] == 1
     assert report["consistency"]["incomplete"] == ["ev-045"]
     assert report["failures"][0]["case_id"] == "ev-045"
+    assert report["failures"][0]["error"]["kind"] == "not_json"
+    failed = next(a for a in attempts if a["status"] != "ok")
+    assert failed["attempts"] == 2  # the corrective retry is recorded, not hidden
+    assert report["reliability"]["retried"] == 1
+    assert report["reliability"]["model_calls"] == 46
     assert report["usage"]["input_tokens"] == 44 * 2000
     markdown = (directory / "report.md").read_text()
     for section in (
