@@ -14,7 +14,11 @@ import httpx
 import pytest
 from openai import OpenAI
 
-from supportpilot.ai.openai_provider import OpenAIInterpretationProvider, build_openai_client
+from supportpilot.ai.openai_provider import (
+    OUTPUT_FORMAT,
+    OpenAIInterpretationProvider,
+    build_openai_client,
+)
 from supportpilot.ai.prompts import Prompt
 from supportpilot.domain.errors import InvalidProviderOutputError, ProviderUnavailableError
 from supportpilot.domain.models import TicketText
@@ -70,7 +74,7 @@ def test_valid_output_becomes_a_provider_result(valid_output: dict[str, Any]) ->
     assert result.prompt_version == "test-prompt"
 
 
-def test_request_carries_model_instructions_and_ticket_text_only(
+def test_request_carries_prompt_ticket_and_output_schema(
     valid_output: dict[str, Any],
 ) -> None:
     requests: list[httpx.Request] = []
@@ -87,8 +91,57 @@ def test_request_carries_model_instructions_and_ticket_text_only(
     assert request.headers["authorization"] == f"Bearer {API_KEY}"
     assert body["model"] == "test-model"
     assert body["instructions"] == "Test instructions."
-    assert body["input"] == "Subject: Shuttle\n\nMessage:\nWaiting 40 minutes at P3."
-    assert set(body) == {"model", "instructions", "input"}
+    assert json.loads(body["input"]) == {"subject": "Shuttle", "body": "Waiting 40 minutes at P3."}
+    assert body["text"] == {"format": OUTPUT_FORMAT}
+    assert set(body) == {"model", "instructions", "input", "text"}
+
+
+def schema_objects(node: Any) -> list[dict[str, Any]]:
+    """Every object schema in a JSON schema, however deeply nested."""
+    found = []
+    if isinstance(node, dict):
+        if node.get("type") == "object":
+            found.append(node)
+        for value in node.values():
+            found.extend(schema_objects(value))
+    elif isinstance(node, list):
+        for value in node:
+            found.extend(schema_objects(value))
+    return found
+
+
+def test_output_schema_meets_strict_mode_rules() -> None:
+    # OpenAI strict mode: every object closed, and every property listed as required
+    # (optional values are expressed as nullable instead).
+    assert OUTPUT_FORMAT["strict"] is True
+    objects = schema_objects(OUTPUT_FORMAT["schema"])
+    assert len(objects) >= 5
+    for schema in objects:
+        assert schema["additionalProperties"] is False, schema.get("title")
+        assert set(schema["required"]) == set(schema["properties"]), schema.get("title")
+
+
+def refusal_response() -> dict[str, Any]:
+    response = openai_response("")
+    response["output"][0]["content"] = [{"type": "refusal", "refusal": "I can't help with that."}]
+    return response
+
+
+def test_a_refusal_is_invalid_output_without_its_text() -> None:
+    provider = provider_with(replying(200, refusal_response()))
+
+    with pytest.raises(InvalidProviderOutputError, match="refused") as error:
+        provider.interpret(TICKET)
+    assert "can't help" not in str(error.value)
+
+
+def test_a_cut_off_response_names_the_reason() -> None:
+    response = openai_response('{"summary": "cut', status="incomplete")
+    response["incomplete_details"] = {"reason": "max_output_tokens"}
+    provider = provider_with(replying(200, response))
+
+    with pytest.raises(InvalidProviderOutputError, match="incomplete: max_output_tokens"):
+        provider.interpret(TICKET)
 
 
 @pytest.mark.parametrize(

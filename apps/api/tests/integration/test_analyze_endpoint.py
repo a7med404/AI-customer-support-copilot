@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from supportpilot.ai import ANALYZE_PROMPT_VERSION
 from supportpilot.config import Settings
 from supportpilot.domain.errors import InvalidProviderOutputError, ProviderUnavailableError
 from supportpilot.domain.models import RawInterpretation, TicketText
@@ -110,8 +111,9 @@ def test_interpretation_matches_the_recording_and_is_marked_ai(client: TestClien
 def test_meta_reports_replay_without_usage_or_cost(client: TestClient) -> None:
     meta = client.post("/api/v1/tickets/analyze", json=SHUTTLE_REQUEST).json()["meta"]
 
-    assert meta["model"] == "replay:synthetic-fixture"
-    assert meta["prompt_version"] == "analyze-v1"
+    recording = json.loads((RECORDINGS / "shuttle-not-arrived.json").read_text())
+    assert meta["model"] == f"replay:{recording['model']}"
+    assert meta["prompt_version"] == ANALYZE_PROMPT_VERSION
     assert meta["taxonomy_version"] == "1"
     assert set(meta["latency_ms"]) == {"total", "llm"}
     assert 0 <= meta["latency_ms"]["llm"] <= meta["latency_ms"]["total"]

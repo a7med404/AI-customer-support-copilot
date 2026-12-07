@@ -3,18 +3,18 @@
     "subject": null,
     "body": "Where is my refund?? I cancelled two weeks ago and still nothing."
   },
-  "model": "synthetic-fixture",
-  "prompt_version": "analyze-v1",
+  "model": "gpt-6-luna",
+  "prompt_version": "analyze-v2",
   "taxonomy_version": "1",
   "output": {
-    "summary": "Customer says they cancelled a booking two weeks ago and asks where their refund is. No booking reference given.",
+    "summary": "The customer says they cancelled two weeks ago and have not received their refund, and asks where it is.",
     "category": "refund",
     "subcategory": "refund_status",
     "intent": "get_status",
     "sentiment": "negative",
     "priority_suggestion": {
       "level": "normal",
-      "reason": "Refund delay, not time-critical."
+      "reason": "The customer reports that a refund has not arrived, but gives no indication of an immediate time constraint or disputed amount."
     },
     "entities": {
       "booking_reference": null,

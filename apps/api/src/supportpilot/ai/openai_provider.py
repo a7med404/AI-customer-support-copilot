@@ -8,26 +8,42 @@ and the reply into a `ProviderResult`, or into one of the provider errors in
 |---|---|
 | Timeout or connection failure | `ProviderUnavailableError` |
 | OpenAI returned an error status (401, 429, 5xx, ...) | `ProviderUnavailableError` |
-| Response incomplete, not JSON, or breaks the output contract | `InvalidProviderOutputError` |
+| The model refused, or the response was cut off | `InvalidProviderOutputError` |
+| Output not JSON, or breaks the output contract | `InvalidProviderOutputError` |
+
+Structured output: the request carries the output contract's JSON schema (generated from
+`RawInterpretation`) in strict mode, so OpenAI constrains the reply to that shape. The schema
+can't express every rule (a subcategory must belong to its category; entity formats), so the
+reply is still validated in full here and again by the use case.
 
 Error messages carry the error type, HTTP status and OpenAI request ID, never the SDK's own
 message: OpenAI's 401 message repeats part of the API key. The SDK exception is not chained
 (`from None`) for the same reason, so a logged traceback can't include it.
 
-Not here yet: structured output, the analysis prompt, retries (the client is built with
-`max_retries=0`, so no call is retried behind our back), token usage and cost.
+Not here yet: retries (the client is built with `max_retries=0`, so no call is retried
+behind our back), token usage and cost.
 """
 
 import json
+from typing import Any
 
 import openai
 from openai import OpenAI
+from openai.types.responses import Response
 
 from supportpilot.ai.prompts import Prompt, render_ticket
 from supportpilot.domain.errors import InvalidProviderOutputError, ProviderUnavailableError
 from supportpilot.domain.interpretation import parse_provider_output
-from supportpilot.domain.models import TicketText
+from supportpilot.domain.models import RawInterpretation, TicketText
 from supportpilot.domain.ports import ProviderResult
+
+OUTPUT_FORMAT: dict[str, Any] = {
+    "type": "json_schema",
+    "name": "ticket_interpretation",
+    "schema": RawInterpretation.model_json_schema(),
+    "strict": True,
+}
+"""The Responses API `text.format` for the output contract."""
 
 
 def build_openai_client(api_key: str, timeout_seconds: float) -> OpenAI:
@@ -49,6 +65,7 @@ class OpenAIInterpretationProvider:
                 model=self._model,
                 instructions=self._prompt.instructions,
                 input=render_ticket(ticket),
+                text={"format": OUTPUT_FORMAT},
             )
         except openai.APITimeoutError:
             raise ProviderUnavailableError("OpenAI request timed out.") from None
@@ -67,10 +84,7 @@ class OpenAIInterpretationProvider:
                 f"OpenAI call failed ({type(error).__name__})."
             ) from None
 
-        if response.status != "completed":
-            raise InvalidProviderOutputError(
-                f"OpenAI response is {response.status}, not completed (response {response.id})."
-            )
+        _check_finished(response)
         try:
             data = json.loads(response.output_text)
         except json.JSONDecodeError:
@@ -88,4 +102,18 @@ class OpenAIInterpretationProvider:
             # configured name.
             model=response.model,
             prompt_version=self._prompt.version,
+        )
+
+
+def _check_finished(response: Response) -> None:
+    """A refusal or a cut-off reply is not an interpretation: say which it was."""
+    for item in response.output:
+        if item.type == "message" and any(part.type == "refusal" for part in item.content):
+            # The refusal text isn't included: it can quote the ticket.
+            raise InvalidProviderOutputError(f"OpenAI model refused (response {response.id}).")
+    if response.status != "completed":
+        reason = response.incomplete_details.reason if response.incomplete_details else None
+        detail = f": {reason}" if reason else ""
+        raise InvalidProviderOutputError(
+            f"OpenAI response is {response.status}{detail} (response {response.id})."
         )

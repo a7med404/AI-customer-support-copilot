@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 
+from supportpilot.ai import ANALYZE_PROMPT_VERSION
 from supportpilot.ai.replay_provider import (
     ReplayInterpretationProvider,
     ReplayRecordingError,
@@ -30,7 +31,7 @@ def write_recording(directory: Path, name: str, output: dict[str, Any], **overri
     recording = {
         "ticket": {"subject": None, "body": "Gate won't open."},
         "model": "synthetic-fixture",
-        "prompt_version": "analyze-v1",
+        "prompt_version": ANALYZE_PROMPT_VERSION,
         "taxonomy_version": "1",
         "output": output,
         **overrides,
@@ -56,8 +57,9 @@ def test_satisfies_the_provider_interface(provider: ReplayInterpretationProvider
 def test_returns_the_recorded_interpretation(provider: ReplayInterpretationProvider) -> None:
     result = provider.interpret(SHUTTLE_TICKET)
     assert result.interpretation.subcategory == "shuttle_not_arrived"
-    assert result.model == "replay:synthetic-fixture"
-    assert result.prompt_version == "analyze-v1"
+    recorded_model = json.loads((REPO_RECORDINGS / "shuttle-not-arrived.json").read_text())["model"]
+    assert result.model == f"replay:{recorded_model}"
+    assert result.prompt_version == ANALYZE_PROMPT_VERSION
 
 
 def test_replay_is_consistent(provider: ReplayInterpretationProvider) -> None:
@@ -163,15 +165,15 @@ def test_duplicate_tickets_are_reported(tmp_path: Path, valid_output: dict) -> N
 
 
 def test_other_prompt_versions_are_not_served(tmp_path: Path, valid_output: dict) -> None:
-    write_recording(tmp_path, "v2", valid_output, prompt_version="analyze-v2")
-    provider = ReplayInterpretationProvider(tmp_path)  # analyze-v1 by default
+    write_recording(tmp_path, "old", valid_output, prompt_version="analyze-old")
+    provider = ReplayInterpretationProvider(tmp_path)  # the current prompt version by default
     with pytest.raises(NoReplayRecordingError):
         provider.interpret(TicketText(body="Gate won't open."))
     assert (
-        ReplayInterpretationProvider(tmp_path, "analyze-v2")
+        ReplayInterpretationProvider(tmp_path, "analyze-old")
         .interpret(TicketText(body="Gate won't open."))
         .prompt_version
-        == "analyze-v2"
+        == "analyze-old"
     )
 
 

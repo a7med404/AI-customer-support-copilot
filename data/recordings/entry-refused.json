@@ -3,18 +3,18 @@
     "subject": null,
     "body": "The gate won't open and nobody answers. Booking PF-48213."
   },
-  "model": "synthetic-fixture",
-  "prompt_version": "analyze-v1",
+  "model": "gpt-6-luna",
+  "prompt_version": "analyze-v2",
   "taxonomy_version": "1",
   "output": {
-    "summary": "Customer reports the car park gate won't open and nobody answers the intercom; gives booking PF-48213.",
+    "summary": "The customer says the gate will not open and nobody is answering. They provide booking reference PF-48213.",
     "category": "arrival_access",
     "subcategory": "entry_refused",
     "intent": "report_problem",
     "sentiment": "negative",
     "priority_suggestion": {
-      "level": "high",
-      "reason": "Customer can't enter the car park."
+      "level": "urgent",
+      "reason": "The customer says they are currently unable to get through the gate."
     },
     "entities": {
       "booking_reference": "PF-48213",
