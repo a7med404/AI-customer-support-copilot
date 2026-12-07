@@ -39,6 +39,13 @@ Evaluation is built in two stages, so that measurement starts as soon as there i
 - The runner refuses to run in replay mode ([ADR 0008](adr/0008-replay-llm-provider.md)): replay would only re-measure old outputs.
 - Real-model runs are opt-in (an environment flag), because they cost money.
 
+### Current state
+
+- **Dataset:** `data/evaluation/development-v1.jsonl`, 50 hand-written cases covering all 9 categories and all 28 subcategories, every sentiment and priority (8 urgent), and tagged edge cases. It's the first part of the 90-ticket development set; cases are added, never silently relabelled (the content hash in every report changes when the file does).
+- **Keyword baseline:** `supportpilot.evaluation.baseline`, an `InterpretationProvider` built from the taxonomy's definitions.
+- **Runner:** `uv run python -m supportpilot.evaluation.run --report <path>` (from `apps/api`). It scores any provider; metric definitions, including how missing predictions count, are in `supportpilot/evaluation/metrics.py`.
+- **Reports:** [keyword baseline on development-v1](evaluation-reports/keyword-baseline-development-v1.md). Its scores are an optimistic upper bound: the same person wrote the cases and the rules. Independently written and labelled tickets are needed before any score means much.
+
 ## Stage 2: Full evaluation (Milestone 5)
 
 ### Datasets (all synthetic)
