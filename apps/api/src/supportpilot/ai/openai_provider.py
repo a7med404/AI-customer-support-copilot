@@ -90,11 +90,11 @@ class OpenAIInterpretationProvider:
             data = json.loads(response.output_text)
         except json.JSONDecodeError:
             raise InvalidProviderOutputError(
-                f"OpenAI output is not JSON (response {response.id})."
+                f"OpenAI output is not JSON (response {response.id}).", kind="not_json"
             ) from None
         if not isinstance(data, dict):
             raise InvalidProviderOutputError(
-                f"OpenAI output is not a JSON object (response {response.id})."
+                f"OpenAI output is not a JSON object (response {response.id}).", kind="not_json"
             )
 
         return ProviderResult(
@@ -123,10 +123,13 @@ def _check_finished(response: Response) -> None:
     for item in response.output:
         if item.type == "message" and any(part.type == "refusal" for part in item.content):
             # The refusal text isn't included: it can quote the ticket.
-            raise InvalidProviderOutputError(f"OpenAI model refused (response {response.id}).")
+            raise InvalidProviderOutputError(
+                f"OpenAI model refused (response {response.id}).", kind="refusal"
+            )
     if response.status != "completed":
         reason = response.incomplete_details.reason if response.incomplete_details else None
         detail = f": {reason}" if reason else ""
         raise InvalidProviderOutputError(
-            f"OpenAI response is {response.status}{detail} (response {response.id})."
+            f"OpenAI response is {response.status}{detail} (response {response.id}).",
+            kind="truncated",
         )

@@ -261,7 +261,7 @@ def test_prediction_records_hold_no_expected_labels(small_dataset) -> None:
     assert ok["model"] == "fake-model"
     assert ok["prediction"]["subcategory"] == "vehicle_damage"
     assert failed["prediction"] is None
-    assert failed["error"] == {"type": "ProviderUnavailableError", "detail": "down"}
+    assert failed["error"] == {"type": "ProviderUnavailableError", "kind": None, "detail": "down"}
 
 
 def test_run_writer_saves_each_case_and_the_outcome(tmp_path: Path, small_dataset) -> None:

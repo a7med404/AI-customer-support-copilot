@@ -14,7 +14,16 @@ class ProviderUnavailableError(InterpretationError):
 
 
 class InvalidProviderOutputError(InterpretationError):
-    """The provider's output broke the output contract. Contract: 502 llm_invalid_output."""
+    """The provider's output broke the output contract. Contract: 502 llm_invalid_output.
+
+    `kind` says how, for evaluation and diagnosis; every kind maps to the same contract error:
+    `refusal` (the model declined), `truncated` (the response was cut off), `not_json` (the
+    output isn't a JSON object), or `contract` (valid JSON that breaks the output contract).
+    """
+
+    def __init__(self, message: str, kind: str = "contract") -> None:
+        super().__init__(message)
+        self.kind = kind
 
 
 class NoReplayRecordingError(InterpretationError):
