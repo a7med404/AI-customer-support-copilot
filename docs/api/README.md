@@ -6,7 +6,7 @@ All endpoints live under `/api/v1` on the FastAPI backend. The Nuxt agent worksp
 |---|---|---|---|
 | `GET /api/v1/health` | Liveness check; lets the workspace confirm the backend is reachable | PROPOSED, below | 1 |
 | `POST /api/v1/tickets/analyze` | Stateless analysis of one ticket; used by the Milestone 1 ticket submission page | PROPOSED: [tickets-analyze.md](tickets-analyze.md) | 1 (validation) → 2 → 3 |
-| Ticket inbox endpoints (create, list, get, analyse a stored ticket) | Feed the inbox and ticket view | NOT WRITTEN; depends on D11 and D14 | 2 |
+| Ticket inbox endpoints (create, list, get, analyse a stored ticket) | Feed the inbox and ticket view | APPROVED: [tickets-inbox.md](tickets-inbox.md) | 2 |
 | Draft endpoints (generate, edit, get) | Suggested response | NOT WRITTEN; outline below; depends on D18 | 4 |
 | Draft decision endpoint (approve, reject) | Human approval | NOT WRITTEN; outline below; depends on D16, D18 | 4 |
 
@@ -31,17 +31,6 @@ Response `200 OK`:
 - **Request bodies** are sent exactly as specified: for analyze, the flat ticket object, built 1:1 from the submission form's fields.
 - **Validation errors:** each `error.fields[].field` names a request field, which the form uses to place the message next to that field.
 - **Display mappings** for enums (for example next-action labels) live in the workspace and are defined in the contract that introduces the enum ([next-action labels](tickets-analyze.md#decisionnext_actionaction)). A workspace test iterates over each generated enum and fails if a value has no mapping.
-
-## Ticket inbox endpoints — outline only
-
-The inbox needs tickets that persist between requests, which the stateless analyze endpoint doesn't provide. Until D11 (ticket storage) and D14 (conversation model) are decided, this is an outline, not a contract:
-
-- `POST /api/v1/tickets`: submit a ticket, using the same flat body and validation as the analyze request.
-- `GET /api/v1/tickets`: list tickets for the inbox, with final priority once analysed.
-- `GET /api/v1/tickets/{id}`: one ticket with its latest analysis.
-- `POST /api/v1/tickets/{id}/analysis`: analyse a stored ticket using the same `analyze_ticket` use case as the stateless endpoint, so there's one implementation of the pipeline.
-
-The contract must be written and approved at the start of Milestone 2, before the inbox is built.
 
 ## Draft endpoints — outline only
 
