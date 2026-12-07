@@ -15,7 +15,7 @@ from dataclasses import dataclass
 
 from supportpilot.domain.interpretation import normalize_interpretation, parse_provider_output
 from supportpilot.domain.models import AnalysisWarning, Interpretation, TicketText
-from supportpilot.domain.ports import InterpretationProvider
+from supportpilot.domain.ports import InterpretationProvider, TokenUsage
 
 
 @dataclass(frozen=True)
@@ -25,6 +25,7 @@ class TicketAnalysis:
     model: str
     prompt_version: str
     llm_latency_ms: int
+    usage: TokenUsage | None = None
 
 
 def analyze_ticket(
@@ -47,4 +48,5 @@ def analyze_ticket(
         model=result.model,
         prompt_version=result.prompt_version,
         llm_latency_ms=llm_latency_ms,
+        usage=result.usage,
     )

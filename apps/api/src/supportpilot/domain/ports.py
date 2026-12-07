@@ -7,6 +7,16 @@ from pydantic import BaseModel, ConfigDict
 from supportpilot.domain.models import RawInterpretation, TicketText
 
 
+class TokenUsage(BaseModel):
+    """Tokens the model reported for one call. Never estimated: absent when not reported."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    input_tokens: int
+    output_tokens: int
+    total_tokens: int
+
+
 class ProviderResult(BaseModel):
     """A provider's interpretation plus what produced it (recorded in the response's meta)."""
 
@@ -15,6 +25,7 @@ class ProviderResult(BaseModel):
     interpretation: RawInterpretation
     model: str
     prompt_version: str
+    usage: TokenUsage | None = None  # None: the provider makes no model call (replay, baseline)
 
 
 class InterpretationProvider(Protocol):

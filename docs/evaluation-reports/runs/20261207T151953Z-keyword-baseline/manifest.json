@@ -1,0 +1,19 @@
+{
+  "run_id": "20261207T151953Z-keyword-baseline",
+  "provider": "keyword-baseline",
+  "rules_version": "keyword-rules-v1",
+  "taxonomy_version": "1",
+  "dataset": {
+    "name": "development-v1",
+    "version": "8c3b1cb7763b",
+    "cases": 50
+  },
+  "code": {
+    "git_commit": "642ab15b1542de93d674fefc3122da490068e513",
+    "uncommitted_changes": true
+  },
+  "started_at": "2026-12-07T15:19:53+00:00",
+  "outcome": "completed",
+  "finished_at": "2026-12-07T15:19:53+00:00",
+  "cases_finished": 50
+}

@@ -20,8 +20,9 @@ Error messages carry the error type, HTTP status and OpenAI request ID, never th
 message: OpenAI's 401 message repeats part of the API key. The SDK exception is not chained
 (`from None`) for the same reason, so a logged traceback can't include it.
 
-Not here yet: retries (the client is built with `max_retries=0`, so no call is retried
-behind our back), token usage and cost.
+Token usage is passed on exactly as OpenAI reports it (the evaluation records it; the API's
+`meta.usage` doesn't show it yet). Not here yet: retries (the client is built with
+`max_retries=0`, so no call is retried behind our back) and cost.
 """
 
 import json
@@ -35,7 +36,7 @@ from supportpilot.ai.prompts import Prompt, render_ticket
 from supportpilot.domain.errors import InvalidProviderOutputError, ProviderUnavailableError
 from supportpilot.domain.interpretation import parse_provider_output
 from supportpilot.domain.models import RawInterpretation, TicketText
-from supportpilot.domain.ports import ProviderResult
+from supportpilot.domain.ports import ProviderResult, TokenUsage
 
 OUTPUT_FORMAT: dict[str, Any] = {
     "type": "json_schema",
@@ -102,7 +103,19 @@ class OpenAIInterpretationProvider:
             # configured name.
             model=response.model,
             prompt_version=self._prompt.version,
+            usage=_usage(response),
         )
+
+
+def _usage(response: Response) -> TokenUsage | None:
+    """Token counts exactly as OpenAI reported them, or None when the response has none."""
+    if response.usage is None:
+        return None
+    return TokenUsage(
+        input_tokens=response.usage.input_tokens,
+        output_tokens=response.usage.output_tokens,
+        total_tokens=response.usage.total_tokens,
+    )
 
 
 def _check_finished(response: Response) -> None:

@@ -14,10 +14,18 @@ Definitions:
   don't enter the mean, so a tiny dataset isn't penalised for labels it doesn't contain.
 - **Urgent recall** = urgent cases predicted urgent / urgent cases. A missing prediction on an
   urgent case is a miss. `None` when the data has no urgent cases.
+- **Invalid-output rate** = cases with an invalid output / all cases; **unavailable rate** the
+  same for provider errors. Both are reported next to, not instead of, the label metrics.
+- **Latency** p50/p95/max over successful cases, nearest-rank (an observed value). With 50
+  cases, p95 is the third-slowest.
+- **Tokens** are totals of what the provider reported, over the cases that reported them.
+  Never estimated.
 """
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Any
 
 NO_PREDICTION = "(none)"
 
@@ -122,3 +130,56 @@ def exact_match_rate(expected: Sequence[str | None], predicted: Sequence[str | N
     if len(expected) != len(predicted):
         raise ValueError("expected and predicted must have the same length")
     return _ratio(sum(1 for a, b in zip(expected, predicted, strict=True) if a == b), len(expected))
+
+
+@dataclass(frozen=True)
+class Reliability:
+    """How often the provider answered, how fast, and the tokens it reported."""
+
+    total: int
+    ok: int
+    invalid_output: int
+    unavailable: int
+    latency_p50_ms: int | None  # over successful cases; nearest-rank percentiles
+    latency_p95_ms: int | None
+    latency_max_ms: int | None
+    usage_reported: int  # successful cases whose provider reported token usage
+    input_tokens: int | None  # totals over those cases; None when none reported
+    output_tokens: int | None
+
+    @property
+    def invalid_output_rate(self) -> float:
+        return _ratio(self.invalid_output, self.total)
+
+    @property
+    def unavailable_rate(self) -> float:
+        return _ratio(self.unavailable, self.total)
+
+
+def percentile(values: Sequence[int], q: float) -> int | None:
+    """Nearest-rank percentile (q in 0..100): an observed value, never interpolated."""
+    if not values:
+        return None
+    ordered = sorted(values)
+    rank = max(1, math.ceil(q / 100 * len(ordered)))
+    return ordered[rank - 1]
+
+
+def reliability(
+    statuses: Sequence[str], ok_latencies_ms: Sequence[int], ok_usages: Sequence[Any]
+) -> Reliability:
+    """`statuses` holds one of "ok", "invalid_output", "unavailable" per case; latencies and
+    usages (objects with `input_tokens`/`output_tokens`, or None) are for successful cases."""
+    reported = [u for u in ok_usages if u is not None]
+    return Reliability(
+        total=len(statuses),
+        ok=statuses.count("ok"),
+        invalid_output=statuses.count("invalid_output"),
+        unavailable=statuses.count("unavailable"),
+        latency_p50_ms=percentile(ok_latencies_ms, 50),
+        latency_p95_ms=percentile(ok_latencies_ms, 95),
+        latency_max_ms=max(ok_latencies_ms, default=None),
+        usage_reported=len(reported),
+        input_tokens=sum(u.input_tokens for u in reported) if reported else None,
+        output_tokens=sum(u.output_tokens for u in reported) if reported else None,
+    )

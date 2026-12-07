@@ -7,6 +7,8 @@ from supportpilot.evaluation.metrics import (
     binary_score,
     classification_report,
     exact_match_rate,
+    percentile,
+    reliability,
 )
 
 LABELS = ["a", "b", "c"]
@@ -109,3 +111,32 @@ def test_binary_score_without_positives_or_flags_is_none() -> None:
 def test_exact_match_rate() -> None:
     assert exact_match_rate(["x", None, "y"], ["x", None, "z"]) == pytest.approx(2 / 3)
     assert exact_match_rate([], []) == 0.0
+
+
+def test_percentile_is_nearest_rank() -> None:
+    values = list(range(1, 51))  # 1..50
+    assert percentile(values, 50) == 25
+    assert percentile(values, 95) == 48  # the third-highest of 50
+    assert percentile([7], 95) == 7
+    assert percentile([], 50) is None
+
+
+def test_reliability_counts_statuses_and_reported_tokens_only() -> None:
+    class Usage:
+        def __init__(self, i: int, o: int) -> None:
+            self.input_tokens, self.output_tokens = i, o
+
+    r = reliability(
+        ["ok", "ok", "invalid_output", "unavailable"],
+        [100, 300],
+        [Usage(10, 2), None],  # one answered case reported no usage
+    )
+    assert (r.total, r.ok, r.invalid_output, r.unavailable) == (4, 2, 1, 1)
+    assert r.invalid_output_rate == 0.25
+    assert (r.usage_reported, r.input_tokens, r.output_tokens) == (1, 10, 2)
+
+
+def test_reliability_without_usage_reports_none_rather_than_zero() -> None:
+    r = reliability(["ok"], [100], [None])
+    assert r.input_tokens is None
+    assert r.usage_reported == 0

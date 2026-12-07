@@ -238,3 +238,19 @@ def test_a_failed_call_is_made_once() -> None:
     with pytest.raises(ProviderUnavailableError):
         provider.interpret(TICKET)
     assert len(calls) == 1
+
+
+def test_token_usage_is_passed_on_as_reported(valid_output: dict[str, Any]) -> None:
+    provider = provider_with(replying(200, openai_response(json.dumps(valid_output))))
+
+    usage = provider.interpret(TICKET).usage
+
+    assert usage is not None
+    assert (usage.input_tokens, usage.output_tokens, usage.total_tokens) == (10, 5, 15)
+
+
+def test_missing_usage_stays_missing(valid_output: dict[str, Any]) -> None:
+    response = openai_response(json.dumps(valid_output))
+    del response["usage"]
+
+    assert provider_with(replying(200, response)).interpret(TICKET).usage is None

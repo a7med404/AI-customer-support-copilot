@@ -1,9 +1,14 @@
-"""Renders an evaluation run as a Markdown report (and raw results as JSON)."""
+"""Renders an evaluation run as a Markdown report. Machine-readable output: `storage`."""
 
 from collections import Counter
 
 from supportpilot.domain.taxonomy import Category, Priority, Sentiment
-from supportpilot.evaluation.metrics import NO_PREDICTION, BinaryScore, ClassificationReport
+from supportpilot.evaluation.metrics import (
+    NO_PREDICTION,
+    BinaryScore,
+    ClassificationReport,
+    Reliability,
+)
 from supportpilot.evaluation.runner import CaseResult, EvaluationRun
 
 MAX_FAILURES = 25
@@ -26,7 +31,12 @@ def _distribution(title: str, counts: Counter, order: list[str]) -> list[str]:
     return lines
 
 
-def render_markdown(run: EvaluationRun, notes: str | None = None) -> str:
+def render_markdown(
+    run: EvaluationRun,
+    notes: str | None = None,
+    run_id: str | None = None,
+    provider: str | None = None,
+) -> str:
     m = run.metrics
     cases = [r.case for r in run.results]
     lines: list[str] = [
@@ -40,11 +50,13 @@ def render_markdown(run: EvaluationRun, notes: str | None = None) -> str:
         "| | |",
         "|---|---|",
         f"| Dataset | `{run.dataset_name}` (version `{run.dataset_version}`, {len(cases)} cases) |",
+        *([f"| Run | `{run_id}` (predictions: `{run_id}/predictions.jsonl`) |"] if run_id else []),
+        *([f"| Provider | `{provider}` |"] if provider else []),
         f"| Model | `{run.model}` |",
         f"| Prompt / rules version | `{run.prompt_version}` |",
         f"| Taxonomy version | `{run.taxonomy_version}` |",
         f"| Run at | {run.started_at} |",
-        f"| Missing predictions | {m.category.missing} |",
+        f"| Missing predictions | {m.category.missing} (counted as wrong) |",
         "",
         "## Dataset",
         "",
@@ -85,6 +97,10 @@ def render_markdown(run: EvaluationRun, notes: str | None = None) -> str:
         f"| Urgent precision | {_pct(m.urgent.precision)} ({m.urgent.caught} of "
         f"{m.urgent.flagged} flagged) | |",
         f"| Booking reference accuracy | {_pct(m.booking_reference_accuracy)} | ≥ 98% recall |",
+        "",
+        "## Reliability, latency and tokens",
+        "",
+        *_reliability(m.reliability),
         "",
         "## Per category",
         "",
@@ -132,7 +148,7 @@ def _failures(results: tuple[CaseResult, ...]) -> list[str]:
         body = r.case.request.body
         excerpt = body if len(body) <= 90 else body[:87] + "..."
         if r.prediction is None:
-            got = f"no prediction ({r.error})"
+            got = f"no prediction: {r.status.value} ({r.error})"
         else:
             p = r.prediction
             got = f"{p.category}/{p.subcategory}, {p.priority_suggestion.level}"
@@ -172,22 +188,26 @@ def _failures(results: tuple[CaseResult, ...]) -> list[str]:
     return lines
 
 
-def results_as_json(run: EvaluationRun) -> dict:
-    """Per-case outputs and run details, for the raw results file (not committed)."""
-    return {
-        "dataset": run.dataset_name,
-        "dataset_version": run.dataset_version,
-        "taxonomy_version": run.taxonomy_version,
-        "model": run.model,
-        "prompt_version": run.prompt_version,
-        "started_at": run.started_at,
-        "cases": [
-            {
-                "case_id": r.case.case_id,
-                "expected": r.case.expected.model_dump(mode="json"),
-                "prediction": r.prediction.model_dump(mode="json") if r.prediction else None,
-                "error": r.error,
-            }
-            for r in run.results
-        ],
-    }
+def _reliability(r: Reliability) -> list[str]:
+    def ms(value: int | None) -> str:
+        return "n/a" if value is None else f"{value:,} ms"
+
+    if r.usage_reported:
+        tokens = (
+            f"{r.input_tokens:,} in / {r.output_tokens:,} out over {r.usage_reported} cases "
+            f"(mean {r.input_tokens // r.usage_reported:,} / "
+            f"{r.output_tokens // r.usage_reported:,} per case)"
+        )
+    else:
+        tokens = "not reported by this provider"
+    return [
+        "| | |",
+        "|---|---|",
+        f"| Answered | {r.ok} of {r.total} |",
+        f"| Invalid output | {r.invalid_output} ({_pct(r.invalid_output_rate)}) |",
+        f"| Provider unavailable | {r.unavailable} ({_pct(r.unavailable_rate)}) |",
+        f"| Latency p50 / p95 / max (answered cases) | {ms(r.latency_p50_ms)} / "
+        f"{ms(r.latency_p95_ms)} / {ms(r.latency_max_ms)} |",
+        f"| Tokens | {tokens} |",
+        "| Estimated cost | not computed yet (needs a price table; D5) |",
+    ]
