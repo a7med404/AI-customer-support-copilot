@@ -3,15 +3,14 @@ import type { AnalyzeTicketRequest } from '~~/types/aliases'
 
 useHead({ title: 'New ticket · SupportPilot' })
 
-const { analyze, pending, error } = useTicketAnalysis()
-const analyses = useAnalysisStore()
+const { run: createTicket, pending, error } = useApiAction(ticketsApi.create)
 
 async function onSubmit(request: AnalyzeTicketRequest) {
-  const response = await analyze(request)
-  if (!response) return // the form shows the error and keeps its values
-  analyses.save({ ticket: request, response })
-  // Only the analysis ID goes in the URL, never ticket content or customer details.
-  await navigateTo(`/analyses/${response.analysis_id}`)
+  const ticket = await createTicket(request)
+  if (!ticket) return // the form shows the error and keeps its values
+  // Only the ticket ID goes in the URL, never ticket content or customer details. The ticket
+  // view runs the analysis, so its progress, errors and retry live in one place.
+  await navigateTo({ path: `/tickets/${ticket.ticket_id}`, query: { analyse: '1' } })
 }
 </script>
 

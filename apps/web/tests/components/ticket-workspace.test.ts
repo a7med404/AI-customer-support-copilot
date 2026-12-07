@@ -54,13 +54,13 @@ describe('AnalysisPanel', () => {
 })
 
 describe('TicketMessage', () => {
-  it('shows the sender, channel, subject and message, labelled as from the ticket', async () => {
+  it('shows the subject, message, channel and time, labelled as from the ticket', async () => {
     const wrapper = await mountSuspended(TicketMessage, { props: { ticket: exampleTicket } })
     const text = wrapper.text()
     expect(text).toContain('From the ticket')
-    expect(text).toContain('sam.devries@example.com')
-    expect(text).toContain('Email')
-    expect(text).toContain('Shuttle not here!!')
+    expect(text).toContain('Email') // the channel
+    expect(text).not.toContain('sam.devries@example.com') // shown once, in Customer & booking
+    expect(text).not.toContain('Shuttle not here!!') // the subject is the page title
     expect(text).toContain('the shuttle hasn\'t come for 40 minutes')
   })
 
@@ -96,6 +96,11 @@ describe('SuggestedResponsePanel', () => {
 })
 
 describe('TicketWorkspace', () => {
+  it('shows the customer\'s email once', async () => {
+    const wrapper = await mountSuspended(TicketWorkspace, { props: { ticket: exampleTicket } })
+    expect(wrapper.text().split('sam.devries@example.com')).toHaveLength(2)
+  })
+
   it('lays out the four areas in reading order with section headings', async () => {
     const wrapper = await mountSuspended(TicketWorkspace, {
       props: { ticket: exampleTicket, interpretation: exampleInterpretation },

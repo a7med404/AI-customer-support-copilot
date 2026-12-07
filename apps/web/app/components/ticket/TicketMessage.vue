@@ -10,27 +10,13 @@ const props = defineProps<{ ticket: AnalyzeTicketRequest }>()
     icon="i-lucide-message-square-text"
     source="ticket"
   >
-    <!-- Customer text is rendered as text, never as HTML (docs/security.md, T10). -->
-    <p
-      v-if="props.ticket.subject"
-      class="text-lg font-bold text-highlighted"
-    >
-      {{ props.ticket.subject }}
-    </p>
-    <p
-      class="max-w-prose text-base leading-relaxed whitespace-pre-wrap text-default"
-      :class="{ 'mt-2': props.ticket.subject }"
-    >
+    <!-- Customer text is rendered as text, never as HTML (docs/security.md, T10). The subject
+         is the page's title, so it isn't repeated here. -->
+    <p class="max-w-prose text-base leading-relaxed whitespace-pre-wrap text-default">
       {{ props.ticket.body }}
     </p>
 
     <dl class="mt-5 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[8rem_1fr]">
-      <dt class="text-muted">
-        From
-      </dt>
-      <dd class="break-all text-default">
-        {{ props.ticket.customer_email }}
-      </dd>
       <dt class="text-muted">
         Received
       </dt>

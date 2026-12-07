@@ -1,6 +1,7 @@
 /**
- * Maps analyze failures to UI states by `error.code` (docs/api/tickets-analyze.md#errors),
- * never by HTTP status alone: 422 means either `validation_error` or `no_replay_recording`.
+ * Maps API failures to UI states by `error.code` (docs/api/tickets-analyze.md#errors and
+ * tickets-inbox.md#errors), never by HTTP status alone: 422 means either `validation_error`
+ * or `no_replay_recording`.
  *
  * Messages shown to the agent are the workspace's own. Backend messages are only used for
  * field-level validation, where the contract defines them.
@@ -13,6 +14,8 @@ export type AnalysisErrorKind =
   | 'invalid_model_output'
   | 'provider_unavailable'
   | 'backend_unreachable'
+  | 'ticket_not_found'
+  | 'ticket_store_full'
   | 'network'
   | 'unexpected'
 
@@ -69,6 +72,20 @@ const BY_CODE: Record<string, ErrorState> = {
     retryable: true,
   },
   internal_error: UNEXPECTED,
+  ticket_not_found: {
+    kind: 'ticket_not_found',
+    title: 'Ticket not found',
+    message: 'This ticket doesn\'t exist. Tickets are kept in memory for now, so they disappear '
+      + 'when the backend restarts.',
+    retryable: false,
+  },
+  ticket_store_full: {
+    kind: 'ticket_store_full',
+    title: 'The inbox is full',
+    message: 'SupportPilot holds at most 1,000 tickets until it has a database. Restart the '
+      + 'backend to reset the inbox.',
+    retryable: false,
+  },
 }
 
 const NETWORK: ErrorState = {

@@ -1,0 +1,35 @@
+{
+  "ticket": {
+    "subject": "Extra charge at pickup",
+    "body": "At pickup they asked 35 EUR for a late return, but my flight was delayed by the airline. Is that right?"
+  },
+  "model": "gpt-6-luna",
+  "prompt_version": "analyze-v2",
+  "taxonomy_version": "1",
+  "output": {
+    "summary": "The customer says they were asked to pay EUR 35 for a late return, although their flight was delayed by the airline, and asks whether the charge is correct.",
+    "category": "vehicle_return",
+    "subcategory": "extra_charge_on_return",
+    "intent": "get_information",
+    "sentiment": "neutral",
+    "priority_suggestion": {
+      "level": "high",
+      "reason": "The customer is disputing an extra charge of EUR 35."
+    },
+    "entities": {
+      "booking_reference": null,
+      "airport": null,
+      "car_park": null,
+      "flight_time": null,
+      "flight_number": null,
+      "licence_plate": null,
+      "dates": [],
+      "amounts": [
+        {
+          "value": "35",
+          "currency": "EUR"
+        }
+      ]
+    }
+  }
+}

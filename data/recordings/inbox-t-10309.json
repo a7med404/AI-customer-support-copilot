@@ -1,0 +1,30 @@
+{
+  "ticket": {
+    "subject": "Grow your bookings",
+    "body": "Increase your bookings by 300%! Our marketing agency guarantees results. Reply YES for a free demo."
+  },
+  "model": "gpt-6-luna",
+  "prompt_version": "analyze-v2",
+  "taxonomy_version": "1",
+  "output": {
+    "summary": "The message advertises a marketing agency and offers a free demo; it contains no ParkFly support request.",
+    "category": "other",
+    "subcategory": "spam",
+    "intent": "none",
+    "sentiment": "neutral",
+    "priority_suggestion": {
+      "level": "low",
+      "reason": "The message is advertising and contains no time-sensitive support issue."
+    },
+    "entities": {
+      "booking_reference": null,
+      "airport": null,
+      "car_park": null,
+      "flight_time": null,
+      "flight_number": null,
+      "licence_plate": null,
+      "dates": [],
+      "amounts": []
+    }
+  }
+}

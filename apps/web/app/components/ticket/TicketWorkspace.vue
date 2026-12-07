@@ -29,7 +29,14 @@ const sheet = 'overflow-hidden rounded bg-default ring-1 ring-default'
         :interpretation="props.interpretation"
         :warnings="props.warnings"
         :meta="props.meta"
-      />
+      >
+        <template
+          v-if="$slots['analysis-empty']"
+          #empty
+        >
+          <slot name="analysis-empty" />
+        </template>
+      </AnalysisPanel>
     </div>
     <div :class="sheet">
       <CustomerBookingPanel :ticket="props.ticket" />

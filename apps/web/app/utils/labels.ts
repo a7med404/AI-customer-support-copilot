@@ -7,11 +7,13 @@ import type {
   Category,
   Channel,
   DateRole,
+  InboxPriority,
   InformationSource,
   Intent,
   Priority,
   Sentiment,
   Subcategory,
+  TicketStatus,
 } from '~~/types/aliases'
 
 export const CATEGORY_LABELS: Record<Category, string> = {
@@ -97,6 +99,17 @@ export const DATE_ROLE_LABELS: Record<DateRole, string> = {
 }
 
 /** Trust labels shown next to each area of the workspace (docs/architecture/grounding.md). */
+export const TICKET_STATUS_LABELS: Record<TicketStatus, string> = {
+  new: 'Not analysed',
+  analysed: 'Analysed',
+}
+
+/** Where an inbox priority comes from (docs/api/tickets-inbox.md). */
+export const PRIORITY_SOURCE_LABELS: Record<InboxPriority['source'], string> = {
+  llm: 'AI-suggested',
+  rules: 'Final',
+}
+
 export const SOURCE_LABELS: Record<InformationSource, string> = {
   ticket: 'From the ticket',
   llm: 'AI-generated',

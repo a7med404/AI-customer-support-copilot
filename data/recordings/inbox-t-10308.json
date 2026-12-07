@@ -1,0 +1,30 @@
+{
+  "ticket": {
+    "subject": "Thank you",
+    "body": "Just wanted to say the shuttle driver this morning was brilliant and helped us with all our bags. Thank you!"
+  },
+  "model": "gpt-6-luna",
+  "prompt_version": "analyze-v2",
+  "taxonomy_version": "1",
+  "output": {
+    "summary": "The customer says the shuttle driver was brilliant and helped with their bags, and offers thanks.",
+    "category": "general",
+    "subcategory": "feedback",
+    "intent": "none",
+    "sentiment": "positive",
+    "priority_suggestion": {
+      "level": "low",
+      "reason": "This is positive feedback with no time-sensitive request."
+    },
+    "entities": {
+      "booking_reference": null,
+      "airport": null,
+      "car_park": null,
+      "flight_time": null,
+      "flight_number": null,
+      "licence_plate": null,
+      "dates": [],
+      "amounts": []
+    }
+  }
+}

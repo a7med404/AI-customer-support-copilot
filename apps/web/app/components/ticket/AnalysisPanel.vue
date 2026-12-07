@@ -50,7 +50,13 @@ const extracted = computed(() => {
     <UnavailableState
       v-if="!props.interpretation"
       message="No analysis yet."
-    />
+    >
+      <!-- The page's analyse action, progress and errors go here, where the result will appear. -->
+      <slot
+        v-if="$slots.empty"
+        name="empty"
+      />
+    </UnavailableState>
 
     <div
       v-else
