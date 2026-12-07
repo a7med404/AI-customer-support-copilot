@@ -14,12 +14,13 @@ useHead({ title: 'Ticket analysis · SupportPilot' })
         :description="`From ${record.ticket.customer_email} · analysis ${record.response.analysis_id}`"
       >
         <template #actions>
-          <NuxtLink
+          <UButton
             to="/tickets/new"
-            class="rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-          >
-            New ticket
-          </NuxtLink>
+            icon="i-lucide-square-pen"
+            label="New ticket"
+            color="neutral"
+            variant="outline"
+          />
         </template>
       </PageHeader>
       <TicketWorkspace
@@ -34,24 +35,24 @@ useHead({ title: 'Ticket analysis · SupportPilot' })
       <PageHeader title="Ticket analysis" />
       <section
         aria-labelledby="analysis-missing-title"
-        class="rounded-lg border border-dashed border-slate-300 bg-white px-6 py-12 text-center"
+        class="rounded-lg border border-dashed border-accented bg-default px-6 py-12 text-center"
       >
         <h2
           id="analysis-missing-title"
-          class="text-base font-semibold text-slate-900"
+          class="text-base font-semibold text-highlighted"
         >
           This analysis isn't available
         </h2>
-        <p class="mx-auto mt-2 max-w-md text-sm text-slate-600">
+        <p class="mx-auto mt-2 max-w-md text-sm text-muted">
           Analyses aren't stored yet, so they're lost when the page is reloaded or opened in a new
           tab. Submit the ticket again to analyse it.
         </p>
-        <NuxtLink
+        <UButton
           to="/tickets/new"
-          class="mt-5 inline-block rounded-md bg-slate-900 px-3.5 py-2 text-sm font-medium text-white hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-        >
-          New ticket
-        </NuxtLink>
+          icon="i-lucide-square-pen"
+          label="New ticket"
+          class="mt-5"
+        />
       </section>
     </template>
   </div>

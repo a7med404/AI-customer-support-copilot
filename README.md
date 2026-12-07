@@ -23,7 +23,7 @@ It's a full-stack product: agents work in a Nuxt.js agent workspace backed by a 
 ## Planned stack
 
 - **Backend:** Python 3.12+, FastAPI, Pydantic, the OpenAI Python SDK behind a provider interface, Pytest, Ruff, uv. PostgreSQL is added when persistence is needed. See [ADR 0005](docs/adr/0005-tech-stack.md).
-- **Agent workspace:** Nuxt.js, TypeScript, Tailwind CSS; Nuxt UI proposed. No React. See [ADR 0010](docs/adr/0010-nuxt-agent-workspace.md).
+- **Agent workspace:** Nuxt.js, TypeScript, Tailwind CSS, Nuxt UI. No React. See [ADR 0010](docs/adr/0010-nuxt-agent-workspace.md) and [ADR 0012](docs/adr/0012-nuxt-ui-component-library.md).
 - **Repository:** a monorepo with `apps/api/` (FastAPI), `apps/web/` (Nuxt), `data/`, `docs/` and `scripts/`.
 - **Running it:** Docker for the full demo.
 

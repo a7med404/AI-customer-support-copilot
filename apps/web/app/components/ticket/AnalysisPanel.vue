@@ -56,45 +56,45 @@ const extracted = computed(() => {
       class="space-y-5 text-sm"
     >
       <!-- AI text is rendered as text, never as HTML. -->
-      <p class="leading-relaxed text-slate-800">
+      <p class="leading-relaxed text-default">
         {{ props.interpretation.summary }}
       </p>
 
       <dl class="grid gap-x-6 gap-y-2 sm:grid-cols-[auto_1fr]">
-        <dt class="text-slate-500">
+        <dt class="text-muted">
           Category
         </dt>
-        <dd class="text-slate-900">
+        <dd class="text-highlighted">
           {{ CATEGORY_LABELS[props.interpretation.category] }}
-          <span class="text-slate-400">›</span>
+          <span class="text-dimmed">›</span>
           {{ SUBCATEGORY_LABELS[props.interpretation.subcategory] }}
         </dd>
-        <dt class="text-slate-500">
+        <dt class="text-muted">
           Intent
         </dt>
-        <dd class="text-slate-900">
+        <dd class="text-highlighted">
           {{ INTENT_LABELS[props.interpretation.intent] }}
         </dd>
-        <dt class="text-slate-500">
+        <dt class="text-muted">
           Sentiment
         </dt>
-        <dd class="text-slate-900">
+        <dd class="text-highlighted">
           {{ SENTIMENT_LABELS[props.interpretation.sentiment] }}
         </dd>
-        <dt class="text-slate-500">
+        <dt class="text-muted">
           Suggested priority
         </dt>
-        <dd class="text-slate-900">
+        <dd class="text-highlighted">
           <span class="font-medium">{{ PRIORITY_LABELS[props.interpretation.priority_suggestion.level] }}</span>
-          <span class="text-slate-600"> · {{ props.interpretation.priority_suggestion.reason }}</span>
+          <span class="text-muted"> · {{ props.interpretation.priority_suggestion.reason }}</span>
         </dd>
       </dl>
 
       <div>
-        <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <h3 class="text-xs font-semibold uppercase tracking-wide text-muted">
           Extracted details
         </h3>
-        <p class="mt-1 text-xs text-slate-500">
+        <p class="mt-1 text-xs text-muted">
           Read from the customer's message. Not verified.
         </p>
         <dl
@@ -105,78 +105,80 @@ const extracted = computed(() => {
             v-for="item in extracted"
             :key="`${item.label}-${item.value}`"
           >
-            <dt class="text-slate-500">
+            <dt class="text-muted">
               {{ item.label }}
             </dt>
-            <dd class="font-mono text-slate-900">
+            <dd class="font-mono text-highlighted">
               {{ item.value }}
             </dd>
           </template>
         </dl>
         <p
           v-else
-          class="mt-2 text-slate-600"
+          class="mt-2 text-muted"
         >
           None found.
         </p>
       </div>
 
-      <div
+      <UAlert
         v-if="props.warnings?.length"
         role="note"
         aria-label="Warnings"
-        class="rounded-md border border-amber-200 bg-amber-50 px-3 py-2"
+        color="warning"
+        variant="subtle"
+        icon="i-lucide-triangle-alert"
+        title="Check before replying"
       >
-        <h3 class="text-xs font-semibold uppercase tracking-wide text-amber-900">
-          Check before replying
-        </h3>
-        <ul class="mt-1 list-disc space-y-1 pl-5 text-amber-900">
-          <li
-            v-for="warning in props.warnings"
-            :key="warning.code + warning.message"
-          >
-            {{ warning.message }}
-          </li>
-        </ul>
-      </div>
+        <template #description>
+          <ul class="list-disc space-y-1 pl-5">
+            <li
+              v-for="warning in props.warnings"
+              :key="warning.code + warning.message"
+            >
+              {{ warning.message }}
+            </li>
+          </ul>
+        </template>
+      </UAlert>
 
       <div
         v-if="props.meta"
-        class="border-t border-slate-100 pt-4"
+        class="border-t border-muted pt-4"
       >
-        <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <h3 class="text-xs font-semibold uppercase tracking-wide text-muted">
           About this analysis
         </h3>
         <p
           v-if="isReplay"
-          class="mt-1 text-xs text-amber-800"
+          class="mt-1 text-xs text-warning"
         >
           Recorded response (replay mode), not a live model call.
         </p>
         <dl class="mt-2 grid gap-x-6 gap-y-1 text-xs sm:grid-cols-[auto_1fr]">
-          <dt class="text-slate-500">
+          <dt class="text-muted">
             Model
           </dt>
-          <dd class="font-mono text-slate-700">
+          <dd class="font-mono text-toned">
             {{ props.meta.model }}
           </dd>
-          <dt class="text-slate-500">
+          <dt class="text-muted">
             Prompt · taxonomy
           </dt>
-          <dd class="font-mono text-slate-700">
+          <dd class="font-mono text-toned">
             {{ props.meta.prompt_version }} · v{{ props.meta.taxonomy_version }}
           </dd>
-          <dt class="text-slate-500">
+          <dt class="text-muted">
             Time
           </dt>
-          <dd class="text-slate-700">
+          <dd class="text-toned">
             {{ props.meta.latency_ms.total }} ms total, {{ props.meta.latency_ms.llm }} ms model
           </dd>
           <template v-if="props.meta.usage">
-            <dt class="text-slate-500">
+            <dt class="text-muted">
               Tokens
             </dt>
-            <dd class="text-slate-700">
+            <dd class="text-toned">
               {{ props.meta.usage.input_tokens }} in, {{ props.meta.usage.output_tokens }} out
             </dd>
           </template>

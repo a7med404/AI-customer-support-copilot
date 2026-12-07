@@ -6,6 +6,7 @@ import NewTicketPage from '~/pages/tickets/new.vue'
 import AnalysisPage from '~/pages/analyses/[id].vue'
 import { useAnalysisStore } from '~/composables/useAnalysisStore'
 import replay from '../fixtures/replay-responses.json'
+import { describedBy } from '../helpers/a11y'
 
 const { navigateToMock } = vi.hoisted(() => ({ navigateToMock: vi.fn() }))
 mockNuxtImport('navigateTo', () => navigateToMock)
@@ -112,7 +113,7 @@ describe('New ticket page: submission', () => {
     await fillAndSubmit(wrapper)
 
     expect(wrapper.find('#customer_email').attributes('aria-invalid')).toBe('true')
-    expect(wrapper.find('#customer_email-error').text()).toBe('value is not a valid email address')
+    expect(describedBy(wrapper, '#customer_email')).toContain('value is not a valid email address')
     expect(navigateToMock).not.toHaveBeenCalled()
   })
 })

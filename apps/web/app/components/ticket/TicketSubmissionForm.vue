@@ -33,6 +33,7 @@ const FIELD_LABELS: Record<keyof TicketFormValues, string> = {
   subject: 'Subject',
   body: 'Customer message',
 }
+// Shown under the field. Nuxt UI links hints and errors to the input with aria-describedby.
 const HINTS: Partial<Record<keyof TicketFormValues, string>> = {
   received_at: 'Your local time; sent with its time zone offset.',
   booking_reference: 'Optional. PF- followed by 5 digits.',
@@ -40,8 +41,6 @@ const HINTS: Partial<Record<keyof TicketFormValues, string>> = {
 }
 
 const fieldError = (field: keyof TicketFormValues) => props.error?.fieldErrors[field]
-const describedBy = (field: keyof TicketFormValues) =>
-  [HINTS[field] && `${field}-hint`, fieldError(field) && `${field}-error`].filter(Boolean).join(' ') || undefined
 
 // Errors for fields the form doesn't have (shouldn't happen, but never hide one).
 const otherFieldErrors = computed(() =>
@@ -62,250 +61,158 @@ function onSubmit() {
   if (props.pending) return
   emit('submit', toAnalyzeRequest(form))
 }
-
-const inputClass = 'mt-1 block w-full rounded-md border bg-white px-3 py-2 text-sm shadow-sm '
-  + 'focus:outline-none focus:ring-1 disabled:bg-slate-50'
-const okClass = 'border-slate-300 focus:border-slate-500 focus:ring-slate-500'
-const invalidClass = 'border-red-500 focus:border-red-600 focus:ring-red-600'
-const fieldClass = (field: keyof TicketFormValues) => [inputClass, fieldError(field) ? invalidClass : okClass]
-const labelClass = 'block text-sm font-medium text-slate-800'
-const hintClass = 'mt-1 text-xs text-slate-500'
-const errorClass = 'mt-1 text-xs font-medium text-red-700'
 </script>
 
 <template>
   <form
     ref="formRef"
-    class="space-y-6 rounded-lg border border-slate-200 bg-white p-6"
+    class="space-y-6 rounded-lg border border-default bg-default p-6"
     novalidate
     :aria-busy="props.pending"
     @submit.prevent="onSubmit"
   >
-    <div
+    <UAlert
       v-if="props.error"
       id="submission-error"
       role="alert"
       tabindex="-1"
-      class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900 focus:outline-none"
+      color="error"
+      variant="subtle"
+      icon="i-lucide-circle-alert"
+      :title="props.error.title"
+      class="focus:outline-none"
     >
-      <p class="font-semibold">
-        {{ props.error.title }}
-      </p>
-      <p class="mt-1">
-        {{ props.error.message }}
-      </p>
-      <ul
-        v-if="otherFieldErrors.length"
-        class="mt-2 list-disc pl-5"
-      >
-        <li
-          v-for="[field, message] in otherFieldErrors"
-          :key="field"
+      <template #description>
+        <p>{{ props.error.message }}</p>
+        <ul
+          v-if="otherFieldErrors.length"
+          class="mt-2 list-disc pl-5"
         >
-          {{ field }}: {{ message }}
-        </li>
-      </ul>
-    </div>
+          <li
+            v-for="[field, message] in otherFieldErrors"
+            :key="field"
+          >
+            {{ field }}: {{ message }}
+          </li>
+        </ul>
+      </template>
+    </UAlert>
 
     <div class="grid gap-6 sm:grid-cols-2">
-      <div>
-        <label
-          for="customer_email"
-          :class="labelClass"
-        >{{ FIELD_LABELS.customer_email }} <span class="text-red-600">*</span></label>
-        <input
+      <UFormField
+        :label="FIELD_LABELS.customer_email"
+        name="customer_email"
+        required
+        :error="fieldError('customer_email')"
+      >
+        <UInput
           id="customer_email"
           v-model="form.customer_email"
           name="customer_email"
           type="email"
           autocomplete="off"
           required
-          :class="fieldClass('customer_email')"
-          :aria-invalid="!!fieldError('customer_email')"
-          :aria-describedby="describedBy('customer_email')"
-        >
-        <p
-          v-if="fieldError('customer_email')"
-          id="customer_email-error"
-          :class="errorClass"
-        >
-          {{ fieldError('customer_email') }}
-        </p>
-      </div>
+          class="w-full"
+        />
+      </UFormField>
 
-      <div>
-        <label
-          for="channel"
-          :class="labelClass"
-        >{{ FIELD_LABELS.channel }} <span class="text-red-600">*</span></label>
-        <select
+      <UFormField
+        :label="FIELD_LABELS.channel"
+        name="channel"
+        required
+        :error="fieldError('channel')"
+      >
+        <USelect
           id="channel"
           v-model="form.channel"
           name="channel"
+          :items="[...CHANNEL_OPTIONS]"
           required
-          :class="fieldClass('channel')"
-          :aria-invalid="!!fieldError('channel')"
-          :aria-describedby="describedBy('channel')"
-        >
-          <option
-            v-for="option in CHANNEL_OPTIONS"
-            :key="option.value"
-            :value="option.value"
-          >
-            {{ option.label }}
-          </option>
-        </select>
-        <p
-          v-if="fieldError('channel')"
-          id="channel-error"
-          :class="errorClass"
-        >
-          {{ fieldError('channel') }}
-        </p>
-      </div>
+          class="w-full"
+        />
+      </UFormField>
 
-      <div>
-        <label
-          for="received_at"
-          :class="labelClass"
-        >{{ FIELD_LABELS.received_at }} <span class="text-red-600">*</span></label>
-        <input
+      <UFormField
+        :label="FIELD_LABELS.received_at"
+        name="received_at"
+        required
+        :help="HINTS.received_at"
+        :error="fieldError('received_at')"
+      >
+        <UInput
           id="received_at"
           v-model="form.received_at"
           name="received_at"
           type="datetime-local"
           required
-          :class="fieldClass('received_at')"
-          :aria-invalid="!!fieldError('received_at')"
-          :aria-describedby="describedBy('received_at')"
-        >
-        <p
-          id="received_at-hint"
-          :class="hintClass"
-        >
-          {{ HINTS.received_at }}
-        </p>
-        <p
-          v-if="fieldError('received_at')"
-          id="received_at-error"
-          :class="errorClass"
-        >
-          {{ fieldError('received_at') }}
-        </p>
-      </div>
+          class="w-full"
+        />
+      </UFormField>
 
-      <div>
-        <label
-          for="booking_reference"
-          :class="labelClass"
-        >{{ FIELD_LABELS.booking_reference }}</label>
-        <input
+      <UFormField
+        :label="FIELD_LABELS.booking_reference"
+        name="booking_reference"
+        :help="HINTS.booking_reference"
+        :error="fieldError('booking_reference')"
+      >
+        <UInput
           id="booking_reference"
           v-model="form.booking_reference"
           name="booking_reference"
-          type="text"
           placeholder="PF-12345"
           autocomplete="off"
-          :class="fieldClass('booking_reference')"
-          :aria-invalid="!!fieldError('booking_reference')"
-          :aria-describedby="describedBy('booking_reference')"
-        >
-        <p
-          id="booking_reference-hint"
-          :class="hintClass"
-        >
-          {{ HINTS.booking_reference }}
-        </p>
-        <p
-          v-if="fieldError('booking_reference')"
-          id="booking_reference-error"
-          :class="errorClass"
-        >
-          {{ fieldError('booking_reference') }}
-        </p>
-      </div>
+          class="w-full"
+        />
+      </UFormField>
 
-      <div>
-        <label
-          for="external_id"
-          :class="labelClass"
-        >{{ FIELD_LABELS.external_id }}</label>
-        <input
+      <UFormField
+        :label="FIELD_LABELS.external_id"
+        name="external_id"
+        :help="HINTS.external_id"
+        :error="fieldError('external_id')"
+      >
+        <UInput
           id="external_id"
           v-model="form.external_id"
           name="external_id"
-          type="text"
           autocomplete="off"
-          :class="fieldClass('external_id')"
-          :aria-invalid="!!fieldError('external_id')"
-          :aria-describedby="describedBy('external_id')"
-        >
-        <p
-          id="external_id-hint"
-          :class="hintClass"
-        >
-          {{ HINTS.external_id }}
-        </p>
-        <p
-          v-if="fieldError('external_id')"
-          id="external_id-error"
-          :class="errorClass"
-        >
-          {{ fieldError('external_id') }}
-        </p>
-      </div>
+          class="w-full"
+        />
+      </UFormField>
 
-      <div>
-        <label
-          for="subject"
-          :class="labelClass"
-        >{{ FIELD_LABELS.subject }}</label>
-        <input
+      <UFormField
+        :label="FIELD_LABELS.subject"
+        name="subject"
+        :error="fieldError('subject')"
+      >
+        <UInput
           id="subject"
           v-model="form.subject"
           name="subject"
-          type="text"
-          :class="fieldClass('subject')"
-          :aria-invalid="!!fieldError('subject')"
-          :aria-describedby="describedBy('subject')"
-        >
-        <p
-          v-if="fieldError('subject')"
-          id="subject-error"
-          :class="errorClass"
-        >
-          {{ fieldError('subject') }}
-        </p>
-      </div>
+          class="w-full"
+        />
+      </UFormField>
     </div>
 
-    <div>
-      <label
-        for="body"
-        :class="labelClass"
-      >{{ FIELD_LABELS.body }} <span class="text-red-600">*</span></label>
-      <textarea
+    <UFormField
+      :label="FIELD_LABELS.body"
+      name="body"
+      required
+      :error="fieldError('body')"
+    >
+      <UTextarea
         id="body"
         v-model="form.body"
         name="body"
-        rows="8"
+        :rows="8"
         required
-        :class="fieldClass('body')"
-        :aria-invalid="!!fieldError('body')"
-        :aria-describedby="describedBy('body')"
+        class="w-full"
       />
-      <p
-        v-if="fieldError('body')"
-        id="body-error"
-        :class="errorClass"
-      >
-        {{ fieldError('body') }}
-      </p>
-    </div>
+    </UFormField>
 
-    <div class="flex flex-col gap-3 border-t border-slate-200 pt-6 sm:flex-row sm:items-center sm:justify-between">
+    <div class="flex flex-col gap-3 border-t border-default pt-6 sm:flex-row sm:items-center sm:justify-between">
       <p
-        class="text-sm text-slate-600"
+        class="text-sm text-muted"
         aria-live="polite"
       >
         <template v-if="props.pending">
@@ -315,13 +222,12 @@ const errorClass = 'mt-1 text-xs font-medium text-red-700'
           SupportPilot analyses the ticket; nothing is sent to the customer.
         </template>
       </p>
-      <button
+      <UButton
         type="submit"
-        class="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:bg-slate-400"
+        :loading="props.pending"
         :disabled="props.pending"
-      >
-        {{ props.pending ? 'Analysing…' : 'Analyse ticket' }}
-      </button>
+        :label="props.pending ? 'Analysing…' : 'Analyse ticket'"
+      />
     </div>
   </form>
 </template>

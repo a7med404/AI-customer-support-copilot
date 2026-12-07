@@ -2,9 +2,10 @@
 defineProps<{ open: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 
+const route = useRoute()
 const links = [
-  { to: '/', label: 'Inbox' },
-  { to: '/tickets/new', label: 'New ticket' },
+  { to: '/', label: 'Inbox', icon: 'i-lucide-inbox' },
+  { to: '/tickets/new', label: 'New ticket', icon: 'i-lucide-square-pen' },
 ]
 </script>
 
@@ -12,23 +13,23 @@ const links = [
   <!-- Backdrop for the mobile drawer -->
   <div
     v-if="open"
-    class="fixed inset-0 z-30 bg-slate-900/30 lg:hidden"
+    class="fixed inset-0 z-30 bg-inverted/30 lg:hidden"
     aria-hidden="true"
     @click="emit('close')"
   />
   <aside
     id="app-sidebar"
-    class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform lg:static lg:translate-x-0"
+    class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-default bg-default transition-transform lg:static lg:translate-x-0"
     :class="open ? 'translate-x-0' : '-translate-x-full'"
   >
-    <div class="flex h-14 items-center border-b border-slate-200 px-5">
-      <NuxtLink
+    <div class="flex h-14 items-center border-b border-default px-5">
+      <ULink
         to="/"
-        class="rounded text-base font-semibold tracking-tight text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+        class="rounded text-base font-semibold tracking-tight text-highlighted"
         @click="emit('close')"
       >
         SupportPilot
-      </NuxtLink>
+      </ULink>
     </div>
 
     <nav
@@ -40,19 +41,22 @@ const links = [
           v-for="link in links"
           :key="link.to"
         >
-          <NuxtLink
+          <UButton
             :to="link.to"
-            class="block rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-            exact-active-class="bg-slate-100 text-slate-900"
+            :icon="link.icon"
+            :label="link.label"
+            color="neutral"
+            :variant="route.path === link.to ? 'soft' : 'ghost'"
+            :aria-current="route.path === link.to ? 'page' : undefined"
+            block
+            class="justify-start"
             @click="emit('close')"
-          >
-            {{ link.label }}
-          </NuxtLink>
+          />
         </li>
       </ul>
     </nav>
 
-    <div class="border-t border-slate-200 px-5 py-4">
+    <div class="border-t border-default px-5 py-4">
       <BackendStatus />
     </div>
   </aside>

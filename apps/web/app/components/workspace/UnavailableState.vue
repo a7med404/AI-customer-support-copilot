@@ -3,7 +3,7 @@ defineProps<{ message: string }>()
 </script>
 
 <template>
-  <div class="text-sm text-slate-600">
+  <div class="text-sm text-muted">
     <p>{{ message }}</p>
     <div
       v-if="$slots.default"

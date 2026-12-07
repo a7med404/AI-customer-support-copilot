@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import TicketSubmissionForm from '~/components/ticket/TicketSubmissionForm.vue'
 import type { AnalysisUiError } from '~/utils/api-errors'
+import { describedBy } from '../helpers/a11y'
 
 const REQUEST_FIELDS = [
   'external_id',
@@ -40,8 +41,9 @@ describe('TicketSubmissionForm', () => {
 
   it('offers exactly the contract channels', async () => {
     const wrapper = await mountSuspended(TicketSubmissionForm)
-    const values = wrapper.findAll('#channel option').map(option => option.attributes('value'))
-    expect(values).toEqual(['email', 'web_form', 'chat'])
+    const select = wrapper.findComponent({ name: 'USelect' })
+    const items = select.props('items') as { value: string }[]
+    expect(items.map(item => item.value)).toEqual(['email', 'web_form', 'chat'])
   })
 
   it('pre-fills received_at with the current time', async () => {
@@ -90,8 +92,7 @@ describe('TicketSubmissionForm', () => {
     const input = wrapper.find('#booking_reference')
 
     expect(input.attributes('aria-invalid')).toBe('true')
-    expect(input.attributes('aria-describedby')).toContain('booking_reference-error')
-    expect(wrapper.find('#booking_reference-error').text()).toBe('Must be PF- followed by 5 digits.')
+    expect(describedBy(wrapper, '#booking_reference')).toContain('Must be PF- followed by 5 digits.')
     expect(wrapper.find('#body').attributes('aria-invalid')).toBe('false')
     expect(wrapper.find('[role="alert"]').text()).toContain('Check the ticket details')
   })
