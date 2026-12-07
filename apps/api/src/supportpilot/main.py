@@ -7,6 +7,8 @@ provider the app uses. Tests pass their own provider to `create_app`.
 from fastapi import FastAPI
 
 from supportpilot import __version__
+from supportpilot.ai.openai_provider import OpenAIInterpretationProvider, build_openai_client
+from supportpilot.ai.prompts import SETUP_PLACEHOLDER_PROMPT
 from supportpilot.ai.replay_provider import ReplayInterpretationProvider
 from supportpilot.api.errors import register_error_handlers
 from supportpilot.api.v1 import health, tickets
@@ -19,9 +21,14 @@ API_V1_PREFIX = "/api/v1"
 def build_interpretation_provider(settings: Settings) -> InterpretationProvider:
     if settings.llm_provider == "replay":
         return ReplayInterpretationProvider(settings.recordings_dir)
-    raise ConfigurationError(
-        f"LLM provider '{settings.llm_provider}' isn't available yet; use 'replay'."
-    )
+    if settings.llm_provider == "openai":
+        # Settings validation guarantees both are set for the openai provider.
+        assert settings.openai_api_key is not None and settings.openai_model is not None
+        client = build_openai_client(
+            settings.openai_api_key.get_secret_value(), settings.openai_timeout_seconds
+        )
+        return OpenAIInterpretationProvider(client, settings.openai_model, SETUP_PLACEHOLDER_PROMPT)
+    raise ConfigurationError(f"Unknown LLM provider '{settings.llm_provider}'.")
 
 
 def create_app(
