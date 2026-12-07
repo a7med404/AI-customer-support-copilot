@@ -14,7 +14,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
-  <div class="min-h-dvh bg-muted text-default lg:flex">
+  <div class="min-h-dvh bg-concrete text-default lg:flex">
     <a
       href="#main"
       class="sr-only z-50 rounded-md bg-default px-3 py-2 text-sm font-medium text-highlighted shadow focus:not-sr-only focus:fixed focus:left-3 focus:top-3"

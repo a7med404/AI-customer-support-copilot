@@ -30,7 +30,8 @@ useHead({ title: 'Inbox · SupportPilot' })
         No tickets to show
       </h2>
       <p class="mx-auto mt-2 max-w-md text-sm text-muted">
-        The inbox isn't connected to ticket storage yet. Tickets will appear here once it is.
+        The inbox isn't connected to ticket storage yet. To analyse a ticket now, enter it under
+        New ticket.
       </p>
     </section>
   </div>

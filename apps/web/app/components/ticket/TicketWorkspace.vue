@@ -7,9 +7,9 @@ import type {
 } from '~~/types/aliases'
 
 /**
- * The ticket workspace: the customer's message and AI analysis on the left; customer and
- * booking information and the suggested response on the right. Presentation only: all data
- * comes from the API through props.
+ * The ticket workspace: what the customer wrote and how the AI reads it, as one sheet on the
+ * left; customer and booking information and the suggested response on the right. Sign plates
+ * divide the sections. Presentation only: all data comes from the API through props.
  */
 const props = defineProps<{
   ticket: AnalyzeTicketRequest
@@ -17,11 +17,13 @@ const props = defineProps<{
   warnings?: AnalysisWarning[]
   meta?: AnalysisMeta | null
 }>()
+
+const sheet = 'overflow-hidden rounded bg-default ring-1 ring-default'
 </script>
 
 <template>
-  <div class="grid gap-6 lg:grid-cols-3">
-    <div class="space-y-6 lg:col-span-2">
+  <div class="grid items-start gap-6 lg:grid-cols-3">
+    <div :class="[sheet, 'lg:col-span-2']">
       <TicketMessage :ticket="props.ticket" />
       <AnalysisPanel
         :interpretation="props.interpretation"
@@ -29,7 +31,7 @@ const props = defineProps<{
         :meta="props.meta"
       />
     </div>
-    <div class="space-y-6">
+    <div :class="sheet">
       <CustomerBookingPanel :ticket="props.ticket" />
       <SuggestedResponsePanel />
     </div>
