@@ -81,6 +81,7 @@ class CaseResult:
     usage: TokenUsage | None = None  # as reported by the provider; None if not reported
     warnings: tuple[AnalysisWarning, ...] = ()
     error: str | None = None  # error type when the provider failed
+    error_kind: str | None = None  # InvalidProviderOutputError.kind (refusal, truncated, ...)
     error_detail: str | None = None  # its message (synthetic data only, so safe to keep)
 
 
@@ -199,6 +200,7 @@ def _failed(case: EvaluationCase, status: CaseStatus, error: Exception, latency:
         status=status,
         latency_ms=latency,
         error=type(error).__name__,
+        error_kind=getattr(error, "kind", None),
         error_detail=str(error),
     )
 

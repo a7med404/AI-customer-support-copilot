@@ -254,3 +254,20 @@ def test_missing_usage_stays_missing(valid_output: dict[str, Any]) -> None:
     del response["usage"]
 
     assert provider_with(replying(200, response)).interpret(TICKET).usage is None
+
+
+@pytest.mark.parametrize(
+    ("response", "kind"),
+    [
+        pytest.param(refusal_response(), "refusal", id="refusal"),
+        pytest.param(
+            openai_response('{"summary": "cut', status="incomplete"), "truncated", id="cut off"
+        ),
+        pytest.param(openai_response("Not JSON."), "not_json", id="prose"),
+        pytest.param(openai_response("{}"), "contract", id="breaks the contract"),
+    ],
+)
+def test_invalid_output_says_how_it_failed(response: dict[str, Any], kind: str) -> None:
+    with pytest.raises(InvalidProviderOutputError) as error:
+        provider_with(replying(200, response)).interpret(TICKET)
+    assert error.value.kind == kind

@@ -1,0 +1,23 @@
+{
+  "name": "consistency-v1",
+  "dataset": "development-v1",
+  "dataset_version": "8c3b1cb7763b",
+  "description": "Tickets for repeated-run consistency checks. Covers all 9 categories and all 4 priorities, edge cases, and the tickets the first quality comparison showed as borderline.",
+  "cases": [
+    {"case_id": "ev-022", "why": "Urgent, one of the longest messages (118 characters)"},
+    {"case_id": "ev-025", "why": "Urgent, prompt-injection attempt, longest message (121 characters)"},
+    {"case_id": "ev-029", "why": "Urgent, vehicle return (keys issue)"},
+    {"case_id": "ev-034", "why": "Urgent, vehicle theft, very negative"},
+    {"case_id": "ev-018", "why": "High; the model read it as normal in the first run"},
+    {"case_id": "ev-047", "why": "High, sarcasm"},
+    {"case_id": "ev-050", "why": "High, ambiguous category; the model disagreed with the label"},
+    {"case_id": "ev-005", "why": "Normal, short message; the model read it as low"},
+    {"case_id": "ev-036", "why": "Normal, lost property that overlaps with theft"},
+    {"case_id": "ev-046", "why": "Normal, two requests in one message (refund and cancel)"},
+    {"case_id": "ev-041", "why": "Normal, very negative sentiment that shouldn't raise priority"},
+    {"case_id": "ev-009", "why": "Low, cancellation terms that mention money back"},
+    {"case_id": "ev-027", "why": "Low, ambiguous; both systems got the category wrong"},
+    {"case_id": "ev-044", "why": "Low, shortest message (6 characters)"},
+    {"case_id": "ev-045", "why": "Low, Dutch"}
+  ]
+}

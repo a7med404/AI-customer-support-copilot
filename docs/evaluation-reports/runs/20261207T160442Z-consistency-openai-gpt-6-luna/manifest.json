@@ -1,0 +1,47 @@
+{
+  "experiment_id": "20261207T160442Z-consistency-openai-gpt-6-luna",
+  "kind": "consistency",
+  "provider": "openai",
+  "configured_model": "gpt-6-luna",
+  "prompt_version": "analyze-v2",
+  "prompt_sha256": "1b27bd7c1db3fabca7c0bd52ce188cdec49f0c8321b32e5752ca0d5f0a3532d1",
+  "timeout_seconds": 30.0,
+  "sdk_retries": 0,
+  "openai_sdk": "3.65.0",
+  "taxonomy_version": "1",
+  "dataset": {
+    "name": "development-v1",
+    "version": "8c3b1cb7763b"
+  },
+  "subset": {
+    "name": "consistency-v1",
+    "sha256": "399d216582f9e2e49d042148e31bfbd251a80e7d2eac3db8795512ecd69db50e",
+    "case_ids": [
+      "ev-022",
+      "ev-025",
+      "ev-029",
+      "ev-034",
+      "ev-018",
+      "ev-047",
+      "ev-050",
+      "ev-005",
+      "ev-036",
+      "ev-046",
+      "ev-041",
+      "ev-009",
+      "ev-027",
+      "ev-044",
+      "ev-045"
+    ]
+  },
+  "repetitions": 3,
+  "planned_calls": 45,
+  "concurrency": 1,
+  "code": {
+    "git_commit": "f0bbc977f779037850f8653632831bc5b4117eca",
+    "uncommitted_changes": true
+  },
+  "started_at": "2026-12-07T16:04:42+00:00",
+  "outcome": "completed",
+  "finished_at": "2026-12-07T16:06:30+00:00"
+}

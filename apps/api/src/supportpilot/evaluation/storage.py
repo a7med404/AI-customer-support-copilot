@@ -23,7 +23,7 @@ Prediction line fields:
 | `usage` | `{input_tokens, output_tokens, total_tokens}` as reported, or `null` |
 | `prediction` | Normalised interpretation, or `null` on failure |
 | `warnings` | Analysis warnings (for example dropped entities) |
-| `error` | `{type, detail}` on failure, else `null` |
+| `error` | `{type, kind, detail}` on failure, else `null` (kinds: InvalidProviderOutputError) |
 """
 
 import json
@@ -53,7 +53,11 @@ def prediction_record(result: CaseResult, provider: str) -> dict[str, Any]:
         "usage": result.usage.model_dump() if result.usage else None,
         "prediction": result.prediction.model_dump(mode="json") if result.prediction else None,
         "warnings": [w.model_dump(mode="json") for w in result.warnings],
-        "error": ({"type": result.error, "detail": result.error_detail} if result.error else None),
+        "error": (
+            {"type": result.error, "kind": result.error_kind, "detail": result.error_detail}
+            if result.error
+            else None
+        ),
     }
 
 
