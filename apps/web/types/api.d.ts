@@ -21,10 +21,201 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tickets/analyze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Analyze */
+        post: operations["analyze_api_v1_tickets_analyze_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AmountEntity */
+        AmountEntity: {
+            /** Value */
+            value: string;
+            /** Currency */
+            currency: string;
+        };
+        /** AnalysisMeta */
+        AnalysisMeta: {
+            /**
+             * Model
+             * @description Model that produced the interpretation; "replay:<model>" in replay mode.
+             */
+            model: string;
+            /** Prompt Version */
+            prompt_version: string;
+            /** Taxonomy Version */
+            taxonomy_version: string;
+            latency_ms: components["schemas"]["LatencyMs"];
+            /** @description Token usage; null in replay mode. */
+            usage: components["schemas"]["Usage"] | null;
+            /**
+             * Estimated Cost Usd
+             * @description Decimal string; null in replay mode.
+             */
+            estimated_cost_usd: string | null;
+        };
+        /** AnalysisWarning */
+        AnalysisWarning: {
+            code: components["schemas"]["WarningCode"];
+            /** Message */
+            message: string;
+        };
+        /**
+         * AnalyzeTicketRequest
+         * @description Body of `POST /api/v1/tickets/analyze`.
+         */
+        AnalyzeTicketRequest: {
+            /**
+             * External Id
+             * @description Caller's own ticket ID, echoed back for correlation.
+             */
+            external_id?: string | null;
+            channel: components["schemas"]["Channel"];
+            /**
+             * Subject
+             * @description Ticket subject line.
+             */
+            subject?: string | null;
+            /**
+             * Body
+             * @description The customer's message, 1-5,000 characters after trimming.
+             */
+            body: string;
+            /**
+             * Customer Email
+             * Format: email
+             * @description Sender's email. Compared with the booking's email; never trusted as identity.
+             */
+            customer_email: string;
+            /**
+             * Received At
+             * Format: date-time
+             * @description When the ticket arrived: ISO 8601 with a time zone offset.
+             */
+            received_at: string;
+            /**
+             * Booking Reference
+             * @description Booking reference from a form field (PF- followed by 5 digits).
+             */
+            booking_reference?: string | null;
+        };
+        /**
+         * AnalyzeTicketResponse
+         * @description Body of a successful `POST /api/v1/tickets/analyze` (Milestone 2 sections).
+         */
+        AnalyzeTicketResponse: {
+            /** Analysis Id */
+            analysis_id: string;
+            /** External Id */
+            external_id: string | null;
+            /**
+             * Advisory
+             * @default true
+             * @constant
+             */
+            advisory: true;
+            interpretation: components["schemas"]["InterpretationSection"];
+            /** Warnings */
+            warnings: components["schemas"]["AnalysisWarning"][];
+            meta: components["schemas"]["AnalysisMeta"];
+        };
+        /**
+         * Category
+         * @enum {string}
+         */
+        Category: "booking" | "cancellation" | "refund" | "payment" | "arrival_access" | "vehicle_return" | "damage_incident" | "general" | "other";
+        /**
+         * Channel
+         * @description Where the ticket came from.
+         * @enum {string}
+         */
+        Channel: "email" | "web_form" | "chat";
+        /** DateEntity */
+        DateEntity: {
+            /**
+             * Value
+             * Format: date
+             */
+            value: string;
+            role: components["schemas"]["DateRole"];
+        };
+        /**
+         * DateRole
+         * @enum {string}
+         */
+        DateRole: "start" | "end" | "travel" | "other";
+        /**
+         * Entities
+         * @description Normalised entities. `None` / `[]` = not mentioned or not usable.
+         */
+        Entities: {
+            /** Booking Reference */
+            booking_reference?: string | null;
+            /** Airport */
+            airport?: string | null;
+            /** Car Park */
+            car_park?: string | null;
+            /** Flight Time */
+            flight_time?: string | null;
+            /** Flight Number */
+            flight_number?: string | null;
+            /** Licence Plate */
+            licence_plate?: string | null;
+            /**
+             * Dates
+             * @default []
+             */
+            dates: components["schemas"]["DateEntity"][];
+            /**
+             * Amounts
+             * @default []
+             */
+            amounts: components["schemas"]["AmountEntity"][];
+        };
+        /**
+         * ErrorCode
+         * @enum {string}
+         */
+        ErrorCode: "validation_error" | "no_replay_recording" | "llm_unavailable" | "llm_invalid_output" | "internal_error";
+        /** ErrorDetail */
+        ErrorDetail: {
+            code: components["schemas"]["ErrorCode"];
+            /** Message */
+            message: string;
+            /** Request Id */
+            request_id: string;
+            /**
+             * Fields
+             * @description Validation errors only: one entry per invalid request field.
+             */
+            fields?: components["schemas"]["FieldError"][] | null;
+        };
+        /** ErrorResponse */
+        ErrorResponse: {
+            error: components["schemas"]["ErrorDetail"];
+        };
+        /** FieldError */
+        FieldError: {
+            /** Field */
+            field: string;
+            /** Message */
+            message: string;
+        };
         /** HealthResponse */
         HealthResponse: {
             /**
@@ -40,6 +231,72 @@ export interface components {
              */
             llm_provider: "openai" | "replay";
         };
+        /**
+         * Intent
+         * @enum {string}
+         */
+        Intent: "get_information" | "get_status" | "change_booking" | "cancel" | "get_refund" | "report_problem" | "complain" | "get_document" | "none";
+        /**
+         * InterpretationSection
+         * @description The `interpretation` section: AI-generated, never treated as fact.
+         */
+        InterpretationSection: {
+            /** Summary */
+            summary: string;
+            category: components["schemas"]["Category"];
+            subcategory: components["schemas"]["Subcategory"];
+            intent: components["schemas"]["Intent"];
+            sentiment: components["schemas"]["Sentiment"];
+            priority_suggestion: components["schemas"]["PrioritySuggestion"];
+            entities: components["schemas"]["Entities"];
+            /**
+             * Source
+             * @default llm
+             * @constant
+             */
+            source: "llm";
+        };
+        /** LatencyMs */
+        LatencyMs: {
+            /** Total */
+            total: number;
+            /** Llm */
+            llm: number;
+        };
+        /**
+         * Priority
+         * @enum {string}
+         */
+        Priority: "urgent" | "high" | "normal" | "low";
+        /** PrioritySuggestion */
+        PrioritySuggestion: {
+            level: components["schemas"]["Priority"];
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * Sentiment
+         * @enum {string}
+         */
+        Sentiment: "positive" | "neutral" | "negative" | "very_negative";
+        /**
+         * Subcategory
+         * @enum {string}
+         */
+        Subcategory: "change_dates" | "change_car_park" | "confirmation_missing" | "booking_details" | "cancel_request" | "cancellation_terms" | "refund_status" | "refund_request" | "refund_amount_dispute" | "double_charge" | "payment_failed" | "wrong_amount" | "invoice_request" | "cannot_find_car_park" | "shuttle_not_arrived" | "entry_refused" | "vehicle_not_ready" | "keys_issue" | "extra_charge_on_return" | "vehicle_damage" | "vehicle_break_in" | "vehicle_theft" | "lost_property" | "general_question" | "account_access" | "feedback" | "unclassifiable" | "spam";
+        /** Usage */
+        Usage: {
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+        };
+        /**
+         * WarningCode
+         * @description Warning codes from the analyze contract (docs/api/tickets-analyze.md#warnings).
+         * @enum {string}
+         */
+        WarningCode: "booking_customer_mismatch" | "booking_reference_conflict" | "invalid_entity_dropped" | "possible_prompt_injection" | "business_service_unavailable" | "low_retrieval_relevance";
     };
     responses: never;
     parameters: never;
@@ -65,6 +322,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    analyze_api_v1_tickets_analyze_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalyzeTicketRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyzeTicketResponse"];
+                };
+            };
+            /** @description validation_error or no_replay_recording */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description internal_error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description llm_invalid_output */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description llm_unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
