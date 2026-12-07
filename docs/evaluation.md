@@ -24,9 +24,10 @@ Evaluation is built in two stages, so that measurement starts as soon as there i
 |---|---|
 | Category macro-F1 and per-category precision, recall, F1 | Milestone 2 |
 | Subcategory accuracy, intent and sentiment macro-F1 | Milestone 2 |
-| Entity precision and recall per type | Milestone 2 |
+| Entity precision and recall per type | Needs gold entities beyond `booking_reference` (a new dataset version); today only booking-reference exact match is measured |
 | AI-suggested urgent recall and precision | Milestone 2 |
-| Latency (p50, p95) and mean estimated cost per analysis | Milestone 2 |
+| Latency (p50, p95), invalid-output and provider-error rates, token usage | Milestone 2 (implemented) |
+| Mean estimated cost per analysis | Needs a price table per model (D5) |
 | Fact status accuracy, rules-fired accuracy, final-priority urgent recall and precision, next-action accuracy | Milestone 3 |
 
 ### Model selection
@@ -37,14 +38,23 @@ Evaluation is built in two stages, so that measurement starts as soon as there i
 
 - The development set is used for tuning prompts. Its numbers are never reported as results against targets.
 - The runner refuses to run in replay mode ([ADR 0008](adr/0008-replay-llm-provider.md)): replay would only re-measure old outputs.
-- Real-model runs are opt-in (an environment flag), because they cost money.
+- Real-model runs are opt-in, because they cost money: `--provider openai` also needs `--live`, and stops before any call without it. Automated tests never call OpenAI.
 
 ### Current state
 
 - **Dataset:** `data/evaluation/development-v1.jsonl`, 50 hand-written cases covering all 9 categories and all 28 subcategories, every sentiment and priority (8 urgent), and tagged edge cases. It's the first part of the 90-ticket development set; cases are added, never silently relabelled (the content hash in every report changes when the file does).
 - **Keyword baseline:** `supportpilot.evaluation.baseline`, an `InterpretationProvider` built from the taxonomy's definitions.
-- **Runner:** `uv run python -m supportpilot.evaluation.run --report <path>` (from `apps/api`). It scores any provider; metric definitions, including how missing predictions count, are in `supportpilot/evaluation/metrics.py`.
-- **Reports:** [keyword baseline on development-v1](evaluation-reports/keyword-baseline-development-v1.md). Its scores are an optimistic upper bound: the same person wrote the cases and the rules. Independently written and labelled tickets are needed before any score means much.
+- **Runner:** from `apps/api`, `uv run python -m supportpilot.evaluation.run --provider keyword-baseline --report <path>`, or `--provider openai --live` (one paid call per case). Each ticket's subject and body go through the same `analyze_ticket` use case as the API; the expected labels never reach the provider. The replay provider is refused before any call.
+- **Run output:** a folder per run, `eval-results/<run_id>/` (git-ignored; see `supportpilot/evaluation/storage.py`):
+  - `manifest.json`: dataset name and content hash, provider, configured model, prompt version and SHA-256, taxonomy version, git commit, and the outcome (`completed` or `aborted: <reason>`);
+  - `predictions.jsonl`: one line per case, failures included, without the expected labels. Each line has the status (`ok`, `invalid_output`, `unavailable`), the model that answered, the prompt version, latency, token usage as reported, the prediction, warnings and error;
+  - `metrics.json`.
+- **Failures:** a failed case counts as wrong in every label metric, and the invalid-output and provider-error rates are reported separately. The run aborts after 3 provider errors in a row (bad key, no credit, wrong model), keeping the predictions it has. Metric definitions are in `supportpilot/evaluation/metrics.py`.
+- **Reports:**
+  - [Keyword baseline on development-v1](evaluation-reports/keyword-baseline-development-v1.md). Its scores are an optimistic upper bound: the same person wrote the cases and the rules.
+  - [`gpt-6-luna` with prompt `analyze-v2` on development-v1](evaluation-reports/openai-gpt-6-luna-development-v1.md): one run, ahead of the baseline on every label (category 94% vs 92%, intent 86% vs 80%, sentiment 84% vs 80%, priority 94% vs 90%; urgent recall 8 of 8 for both). At 50 cases, differences of one or two cases are noise. This is the first candidate for D5; a second candidate model is still needed.
+
+  Independently written and labelled tickets are needed before any score means much.
 
 ## Stage 2: Full evaluation (Milestone 5)
 
