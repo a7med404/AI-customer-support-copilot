@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { clearNuxtData } from '#imports'
-import BackendStatus from '~/components/BackendStatus.vue'
-import ReplayModeBanner from '~/components/ReplayModeBanner.vue'
+import BackendStatus from '~/components/app/BackendStatus.vue'
+import ReplayModeBanner from '~/components/app/ReplayModeBanner.vue'
 
 function backendReturns(body: Record<string, unknown>) {
   registerEndpoint('/api/v1/health', () => body)

@@ -1,37 +1,26 @@
 /**
- * The flat request body of `POST /api/v1/tickets/analyze` (docs/api/tickets-analyze.md).
- *
- * Hand-written for now because that endpoint isn't in the backend's OpenAPI schema yet.
- * Replace with the generated type (`pnpm api:types`) once it is.
+ * Mapping between the ticket submission form and the flat request body of
+ * `POST /api/v1/tickets/analyze` (docs/api/tickets-analyze.md). The request type is generated
+ * from the backend's OpenAPI schema.
  */
-export type TicketChannel = 'email' | 'web_form' | 'chat'
+import type { AnalyzeTicketRequest, Channel } from '~~/types/aliases'
+import { CHANNEL_LABELS } from './labels'
 
-export interface AnalyzeTicketRequest {
-  external_id: string | null
-  channel: TicketChannel
-  subject: string | null
+/** Form values: one per request field, as strings; `received_at` in `datetime-local` format. */
+export interface TicketFormValues {
+  external_id: string
+  channel: Channel
+  subject: string
   body: string
   customer_email: string
   received_at: string
-  booking_reference: string | null
-}
-
-/** Form values: one per request field, with `received_at` in `datetime-local` format. */
-export type TicketFormValues = Omit<
-  AnalyzeTicketRequest,
-  'external_id' | 'subject' | 'booking_reference'
-> & {
-  external_id: string
-  subject: string
   booking_reference: string
 }
 
-/** Display labels for the channel enum. */
-export const CHANNEL_OPTIONS: ReadonlyArray<{ value: TicketChannel, label: string }> = [
-  { value: 'email', label: 'Email' },
-  { value: 'web_form', label: 'Web form' },
-  { value: 'chat', label: 'Chat' },
-]
+/** Channel choices for the form, labelled from the shared display labels. */
+export const CHANNEL_OPTIONS: ReadonlyArray<{ value: Channel, label: string }> = (
+  Object.entries(CHANNEL_LABELS) as [Channel, string][]
+).map(([value, label]) => ({ value, label }))
 
 const pad = (value: number) => String(value).padStart(2, '0')
 

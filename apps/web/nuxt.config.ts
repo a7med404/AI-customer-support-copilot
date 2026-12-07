@@ -6,6 +6,8 @@ export default defineNuxtConfig({
   devtools: { enabled: true },
   modules: ['@nuxt/eslint', '@nuxt/test-utils/module'],
   css: ['~/assets/css/main.css'],
+  // Components are named by file name; folders only group them (components/ticket/…).
+  components: [{ path: '~/components', pathPrefix: false }],
   vite: {
     plugins: [tailwindcss()],
   },
@@ -18,9 +20,5 @@ export default defineNuxtConfig({
   runtimeConfig: {
     // Server-only: never exposed to the browser. Override with NUXT_API_BASE_URL.
     apiBaseUrl: 'http://127.0.0.1:8000',
-  },
-  routeRules: {
-    // The inbox arrives in Milestone 2; until then the start page is ticket submission.
-    '/': { redirect: '/tickets/new' },
   },
 })

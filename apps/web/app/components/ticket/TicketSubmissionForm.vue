@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { TicketFormValues } from '~/utils/analyze-request'
 
-// Submitting waits for POST /api/v1/tickets/analyze (next backend task). The form is
-// complete and maps 1:1 to the request (see toAnalyzeRequest); only sending is pending.
+// The analyze endpoint exists; connecting this form to it is the next workspace task.
+// The form already maps 1:1 to the request (see toAnalyzeRequest).
 const submissionAvailable = false
 
 const form = reactive<TicketFormValues>({
@@ -156,7 +156,7 @@ const hintClass = 'mt-1 text-xs text-slate-500'
         id="submit-status"
         class="text-sm text-slate-600"
       >
-        Submitting isn't available yet: ticket analysis arrives with the backend's analyze endpoint.
+        Submitting isn't connected yet: it arrives with the next workspace task.
       </p>
       <button
         type="submit"
