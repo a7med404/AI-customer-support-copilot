@@ -41,3 +41,20 @@ class TicketNotFoundError(Exception):
 
 class TicketStoreFullError(Exception):
     """The ticket store holds its maximum number of tickets. Contract: 409 ticket_store_full."""
+
+
+class BusinessServiceUnavailable(Exception):
+    """A booking, payment or refund service failed or timed out. Investigation turns it into
+    an `unavailable` fact with a `service_timeout` or `service_error` reason, never a failed
+    analysis (ADR 0014)."""
+
+    def __init__(self, service: str, kind: str) -> None:
+        super().__init__(f"The {service} is unavailable ({kind}).")
+        self.service = service  # "booking_service", "payment_service" or "refund_service"
+        self.kind = kind  # "timeout" or "error"
+
+
+class InvalidLookupKey(ValueError):
+    """A lookup was asked with a key that can't exist, such as a malformed booking reference.
+    A programming error: investigation validates keys before looking anything up, so callers
+    never see this for a well-formed request. Distinct from "not found", which is `None`."""

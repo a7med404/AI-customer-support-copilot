@@ -1,0 +1,33 @@
+{
+  "description": "Synthetic, fictional data for SupportPilot's mock business services (ADR 0014, D21). Never real customer data.",
+  "car_parks": [
+    {
+      "id": "AMS-P3",
+      "name": "ParkFly P3 Schiphol",
+      "airport": "Amsterdam Schiphol",
+      "operator": "Polder Parking BV",
+      "shuttle": true
+    },
+    {
+      "id": "AMS-COV",
+      "name": "ParkFly Covered Schiphol",
+      "airport": "Amsterdam Schiphol",
+      "operator": "Polder Parking BV",
+      "shuttle": true
+    },
+    {
+      "id": "EIN-P1",
+      "name": "ParkFly P1 Eindhoven",
+      "airport": "Eindhoven Airport",
+      "operator": "Kempen Parking BV",
+      "shuttle": false
+    },
+    {
+      "id": "RTM-P2",
+      "name": "ParkFly P2 Rotterdam",
+      "airport": "Rotterdam The Hague Airport",
+      "operator": "Maas Parking BV",
+      "shuttle": true
+    }
+  ]
+}

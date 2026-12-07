@@ -1,0 +1,10 @@
+{
+  "description": "Simulated service failures for demos (ADR 0005, D3). Keys: booking reference for the booking service, booking ID for the payment and refund services. Values: timeout or error. Tests use their own fakes, not this file.",
+  "booking_service": {
+    "PF-70005": "timeout"
+  },
+  "payment_service": {
+    "bk_70006": "error"
+  },
+  "refund_service": {}
+}
