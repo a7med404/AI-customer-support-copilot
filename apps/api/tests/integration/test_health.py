@@ -20,7 +20,8 @@ def test_health_returns_the_contract_body() -> None:
 @pytest.mark.parametrize("provider", ["replay", "openai"])
 def test_health_reports_the_configured_provider(provider: str) -> None:
     # Any provider object will do: health only reports the setting.
-    app = create_app(Settings(llm_provider=provider), interpretation_provider=object())  # type: ignore[arg-type]
+    settings = Settings(llm_provider=provider, openai_api_key="sk-test", openai_model="test-model")
+    app = create_app(settings, interpretation_provider=object())  # type: ignore[arg-type]
 
     assert TestClient(app).get("/api/v1/health").json()["llm_provider"] == provider
 

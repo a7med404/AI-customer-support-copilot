@@ -9,7 +9,8 @@
 | Anything else | 500 | `internal_error` |
 
 Responses carry no internal details. Logs carry the error type and request ID, never ticket
-content (security NFR5).
+content (security NFR5); for `ProviderUnavailableError` they also carry its message, which
+gives the cause (HTTP status, OpenAI error code and request ID) and never the API key.
 """
 
 import logging
@@ -82,7 +83,12 @@ async def _provider_error(request: Request, error: Exception) -> JSONResponse:
     status, code, message = next(
         mapping for error_type, mapping in _PROVIDER_ERRORS.items() if isinstance(error, error_type)
     )
-    logger.warning("analysis failed: %s (%s)", code, type(error).__name__)
+    if isinstance(error, ProviderUnavailableError):
+        # Its message is written to be log-safe (status, OpenAI error code, request ID).
+        # Other provider messages may quote model output, which can echo ticket text.
+        logger.warning("analysis failed: %s (%s: %s)", code, type(error).__name__, error)
+    else:
+        logger.warning("analysis failed: %s (%s)", code, type(error).__name__)
     return _response(status, code, message)
 
 

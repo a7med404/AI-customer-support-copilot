@@ -19,6 +19,10 @@ Run from `apps/api/`:
 | Check formatting | `uv run ruff format --check .` |
 | Format | `uv run ruff format .` |
 
+## Settings
+
+Copy [`.env.example`](.env.example) to `.env` (git-ignored); the API reads it at startup, and real environment variables override it. Restart the API after changing it: `--reload` only watches code. All settings are documented in `src/supportpilot/config.py`. The tests ignore `.env` and shell settings. The default provider is `replay`, which needs no key. With `SUPPORTPILOT_LLM_PROVIDER=openai`, `OPENAI_API_KEY` and `SUPPORTPILOT_OPENAI_MODEL` are required; the OpenAI provider doesn't analyse tickets yet (it uses a setup placeholder prompt, so every analysis fails with `llm_invalid_output`).
+
 With the API running: health at <http://127.0.0.1:8000/api/v1/health>, Swagger (developer tool) at <http://127.0.0.1:8000/docs>.
 
 ## Layout

@@ -1,6 +1,7 @@
 """`POST /api/v1/tickets/analyze` (docs/api/tickets-analyze.md), Milestone 2 scope."""
 
 import json
+import logging
 import uuid
 from pathlib import Path
 from typing import Any
@@ -248,6 +249,28 @@ def test_unavailable_provider_is_a_503() -> None:
     response = client_with(provider).post("/api/v1/tickets/analyze", json=SHUTTLE_REQUEST)
 
     assert_error(response, 503, "llm_unavailable")
+
+
+def test_unavailable_cause_is_logged_but_not_returned(caplog: pytest.LogCaptureFixture) -> None:
+    provider = FakeProvider(error=ProviderUnavailableError("HTTP 429 (insufficient_quota)"))
+
+    with caplog.at_level(logging.WARNING, logger="supportpilot.api"):
+        response = client_with(provider).post("/api/v1/tickets/analyze", json=SHUTTLE_REQUEST)
+
+    error = assert_error(response, 503, "llm_unavailable")
+    assert "insufficient_quota" not in error["message"]
+    assert "insufficient_quota" in caplog.text
+
+
+def test_invalid_output_detail_is_not_logged(caplog: pytest.LogCaptureFixture) -> None:
+    # Contract errors can quote model output, which can echo the ticket's text.
+    provider = FakeProvider(error=InvalidProviderOutputError("summary='Waiting at P3'"))
+
+    with caplog.at_level(logging.WARNING, logger="supportpilot.api"):
+        client_with(provider).post("/api/v1/tickets/analyze", json=SHUTTLE_REQUEST)
+
+    assert "llm_invalid_output" in caplog.text
+    assert "Waiting at P3" not in caplog.text
 
 
 def test_unexpected_provider_failure_is_a_500_without_details() -> None:
