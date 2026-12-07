@@ -44,6 +44,7 @@ const extracted = computed(() => {
 <template>
   <WorkspaceSection
     title="AI analysis"
+    icon="i-lucide-signpost"
     :source="props.interpretation ? 'llm' : undefined"
   >
     <UnavailableState
@@ -53,20 +54,24 @@ const extracted = computed(() => {
 
     <div
       v-else
-      class="space-y-5 text-sm"
+      class="space-y-6"
     >
       <!-- AI text is rendered as text, never as HTML. -->
-      <p class="leading-relaxed text-default">
+      <p class="max-w-prose text-base leading-relaxed text-default">
         {{ props.interpretation.summary }}
       </p>
 
-      <dl class="grid gap-x-6 gap-y-2 sm:grid-cols-[auto_1fr]">
+      <dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[8rem_1fr]">
         <dt class="text-muted">
           Category
         </dt>
         <dd class="text-highlighted">
           {{ CATEGORY_LABELS[props.interpretation.category] }}
-          <span class="text-dimmed">›</span>
+          <span
+            class="text-dimmed"
+            aria-hidden="true"
+          >›</span>
+          <span class="sr-only">, </span>
           {{ SUBCATEGORY_LABELS[props.interpretation.subcategory] }}
         </dd>
         <dt class="text-muted">
@@ -84,22 +89,22 @@ const extracted = computed(() => {
         <dt class="text-muted">
           Suggested priority
         </dt>
-        <dd class="text-highlighted">
-          <span class="font-medium">{{ PRIORITY_LABELS[props.interpretation.priority_suggestion.level] }}</span>
-          <span class="text-muted"> · {{ props.interpretation.priority_suggestion.reason }}</span>
+        <dd>
+          <span class="font-bold text-highlighted">{{ PRIORITY_LABELS[props.interpretation.priority_suggestion.level] }}</span>
+          <span class="block text-muted">{{ props.interpretation.priority_suggestion.reason }}</span>
         </dd>
       </dl>
 
       <div>
-        <h3 class="text-xs font-semibold uppercase tracking-wide text-muted">
-          Extracted details
+        <h3 class="text-sm font-bold text-highlighted">
+          Details the customer mentioned
         </h3>
-        <p class="mt-1 text-xs text-muted">
+        <p class="mt-0.5 text-sm text-muted">
           Read from the customer's message. Not verified.
         </p>
         <dl
           v-if="extracted.length"
-          class="mt-2 grid gap-x-6 gap-y-1.5 sm:grid-cols-[auto_1fr]"
+          class="mt-3 grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-[8rem_1fr]"
         >
           <template
             v-for="item in extracted"
@@ -108,14 +113,14 @@ const extracted = computed(() => {
             <dt class="text-muted">
               {{ item.label }}
             </dt>
-            <dd class="font-mono text-highlighted">
+            <dd class="tracking-wide text-highlighted tabular-nums">
               {{ item.value }}
             </dd>
           </template>
         </dl>
         <p
           v-else
-          class="mt-2 text-muted"
+          class="mt-3 text-sm text-muted"
         >
           None found.
         </p>
@@ -144,41 +149,47 @@ const extracted = computed(() => {
 
       <div
         v-if="props.meta"
-        class="border-t border-muted pt-4"
+        class="border-t border-default pt-4"
       >
-        <h3 class="text-xs font-semibold uppercase tracking-wide text-muted">
+        <h3 class="text-sm font-bold text-highlighted">
           About this analysis
         </h3>
         <p
           v-if="isReplay"
-          class="mt-1 text-xs text-warning"
+          class="mt-0.5 text-sm text-muted"
         >
           Recorded response (replay mode), not a live model call.
         </p>
-        <dl class="mt-2 grid gap-x-6 gap-y-1 text-xs sm:grid-cols-[auto_1fr]">
+        <dl class="mt-3 grid gap-x-6 gap-y-1 text-xs sm:grid-cols-[8rem_1fr]">
           <dt class="text-muted">
             Model
           </dt>
-          <dd class="font-mono text-toned">
+          <dd class="text-toned">
             {{ props.meta.model }}
           </dd>
           <dt class="text-muted">
-            Prompt · taxonomy
+            Prompt version
           </dt>
-          <dd class="font-mono text-toned">
-            {{ props.meta.prompt_version }} · v{{ props.meta.taxonomy_version }}
+          <dd class="text-toned">
+            {{ props.meta.prompt_version }}
+          </dd>
+          <dt class="text-muted">
+            Taxonomy version
+          </dt>
+          <dd class="text-toned">
+            {{ props.meta.taxonomy_version }}
           </dd>
           <dt class="text-muted">
             Time
           </dt>
-          <dd class="text-toned">
-            {{ props.meta.latency_ms.total }} ms total, {{ props.meta.latency_ms.llm }} ms model
+          <dd class="text-toned tabular-nums">
+            {{ props.meta.latency_ms.total }} ms in total, {{ props.meta.latency_ms.llm }} ms in the model
           </dd>
           <template v-if="props.meta.usage">
             <dt class="text-muted">
               Tokens
             </dt>
-            <dd class="text-toned">
+            <dd class="text-toned tabular-nums">
               {{ props.meta.usage.input_tokens }} in, {{ props.meta.usage.output_tokens }} out
             </dd>
           </template>

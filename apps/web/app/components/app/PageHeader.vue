@@ -3,7 +3,7 @@ defineProps<{ title: string, description?: string }>()
 </script>
 
 <template>
-  <div class="flex flex-col gap-3 border-b border-default pb-5 sm:flex-row sm:items-end sm:justify-between">
+  <div class="flex flex-col gap-3 pb-2 sm:flex-row sm:items-end sm:justify-between">
     <div>
       <h1 class="text-2xl font-semibold tracking-tight text-highlighted">
         {{ title }}

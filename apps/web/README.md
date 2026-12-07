@@ -14,6 +14,14 @@ pnpm dev                    # http://localhost:3000
 
 In another terminal, start the backend from `apps/api`: `uv run uvicorn supportpilot.main:app --reload`.
 
+## Design
+
+"Wayfinding for trust": like airport signs, each workspace section starts with a sign plate whose colour says where its information comes from, before the agent reads it. Black: the customer's ticket. Yellow: AI interpretation. Green: verified business data. Blue: policy. White with a black border: escalation rules. Grey: no data yet. Each colour is used only for its source, and the plate's text label carries the meaning on its own.
+
+- Tokens (plate colours, page colour, typeface) are in `app/assets/css/main.css`; Nuxt UI's semantic colours are in `app/app.config.ts`; the source-to-plate mapping is `app/utils/sources.ts`.
+- One typeface, Atkinson Hyperlegible Next, self-hosted from npm (no third-party requests).
+- Codes such as booking references use tabular figures, not monospace. Labels are sentence case.
+
 ## Commands
 
 | Task | Command |

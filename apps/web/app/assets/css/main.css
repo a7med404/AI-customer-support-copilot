@@ -1,16 +1,52 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
+/* Self-hosted (OFL), so the workspace still makes no third-party requests (ADR 0012). */
+@import "@fontsource-variable/atkinson-hyperlegible-next";
+
+/*
+ * Design: "wayfinding for trust". Like airport signs, a colour tells the agent where a piece
+ * of information comes from before they read it. Each information source has one sign
+ * colour, used only for that source:
+ *
+ *   customer's ticket  black plate   ("you are here": where the ticket starts)
+ *   AI interpretation  yellow plate  (a directional sign: it points, it isn't the destination)
+ *   verified business  green plate   (solid ground)
+ *   policy             blue plate    (the information desk)
+ *   rules              white plate with a black border (a regulatory board)
+ *
+ * Everything else stays quiet: concrete page, white sheets, graphite text, one typeface.
+ */
+@theme {
+  --font-sans: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-concrete: #eef0ef;
+
+  --color-plate-customer: #24292e;
+  --color-plate-customer-ink: #ffffff;
+  --color-plate-ai: #ffcd00;
+  --color-plate-ai-ink: #1b1d1f;
+  --color-plate-verified: #00704a;
+  --color-plate-verified-ink: #ffffff;
+  --color-plate-policy: #0057b8;
+  --color-plate-policy-ink: #ffffff;
+  --color-plate-rules: #ffffff;
+  --color-plate-rules-ink: #24292e;
+  --color-plate-none: #dfe3e1;
+  --color-plate-none-ink: #24292e;
+}
 
 /*
  * Accessibility (WCAG 2.2 AA, D15): Nuxt UI's light theme uses the 500 shade for coloured
- * text, which is below 4.5:1 on light backgrounds for most hues. Use the 700 shade instead,
- * so coloured text (badges, alerts, field errors) stays readable.
+ * text, which is below 4.5:1 on light backgrounds for most hues. Use the 700 shade instead.
+ * Primary actions are graphite, like the sign plates' black.
  */
 :root {
-  --ui-primary: var(--ui-color-primary-700);
+  --ui-primary: var(--ui-color-primary-800);
   --ui-secondary: var(--ui-color-secondary-700);
   --ui-success: var(--ui-color-success-700);
   --ui-info: var(--ui-color-info-700);
   --ui-warning: var(--ui-color-warning-700);
   --ui-error: var(--ui-color-error-700);
+  --ui-text-highlighted: #1b1d1f;
+  --ui-radius: 0.25rem;
 }

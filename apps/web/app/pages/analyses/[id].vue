@@ -11,7 +11,7 @@ useHead({ title: 'Ticket analysis · SupportPilot' })
     <template v-if="record">
       <PageHeader
         :title="record.ticket.subject || 'Ticket analysis'"
-        :description="`From ${record.ticket.customer_email} · analysis ${record.response.analysis_id}`"
+        :description="`From ${record.ticket.customer_email}. Analysis ${record.response.analysis_id}.`"
       >
         <template #actions>
           <UButton
