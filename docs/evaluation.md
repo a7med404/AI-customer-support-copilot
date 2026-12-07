@@ -52,7 +52,8 @@ Evaluation is built in two stages, so that measurement starts as soon as there i
 - **Failures:** a failed case counts as wrong in every label metric, and the invalid-output and provider-error rates are reported separately. The run aborts after 3 provider errors in a row (bad key, no credit, wrong model), keeping the predictions it has. Metric definitions are in `supportpilot/evaluation/metrics.py`.
 - **Reports:**
   - [Keyword baseline on development-v1](evaluation-reports/keyword-baseline-development-v1.md). Its scores are an optimistic upper bound: the same person wrote the cases and the rules.
-  - [`gpt-6-luna` with prompt `analyze-v2` on development-v1](evaluation-reports/openai-gpt-6-luna-development-v1.md): one run, ahead of the baseline on every label (category 94% vs 92%, intent 86% vs 80%, sentiment 84% vs 80%, priority 94% vs 90%; urgent recall 8 of 8 for both). At 50 cases, differences of one or two cases are noise. This is the first candidate for D5; a second candidate model is still needed.
+  - [`gpt-6-luna` with prompt `analyze-v2` on development-v1](evaluation-reports/openai-gpt-6-luna-development-v1.md): ahead of the baseline on every label (category 94% vs 92%, intent 88% vs 80%, sentiment 86% vs 80%, priority 92% vs 90%; urgent recall 8 of 8 for both), 50 of 50 answered, latency p50 2.1 s / p95 3.0 s, about 2,100 input and 210 output tokens per ticket. An earlier run of the same prompt and model differed by one case on intent, sentiment and priority: at 50 cases, differences of one or two cases are noise. This is the first candidate for D5; a second candidate model is still needed.
+  - Each report's run folder (manifest, predictions, metrics) is committed under [`evaluation-reports/runs/`](evaluation-reports/runs/).
 
   Independently written and labelled tickets are needed before any score means much.
 
