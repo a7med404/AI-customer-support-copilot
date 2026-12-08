@@ -149,7 +149,12 @@ class OpenAIInterpretationProvider:
         usages: list[TokenUsage] = []
 
         for correction in range(CORRECTIVE_RETRIES + 1):
-            response, calls = self._call_with_retries(messages)
+            try:
+                response, calls = self._call_with_retries(messages)
+            except ProviderUnavailableError as error:
+                # Count the calls of earlier rounds too, not only this round's.
+                error.attempts = attempts + (error.attempts or 0)
+                raise
             attempts += calls
             if (usage := _usage(response)) is not None:
                 usages.append(usage)

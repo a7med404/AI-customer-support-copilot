@@ -194,7 +194,11 @@ def test_claims_are_only_checked_when_they_exist() -> None:
         ({"dates": [{"value": "2026-12-15", "role": "travel"}]}, ClaimOutcome.MATCHES),
         ({"dates": [{"value": "2026-12-25", "role": "other"}]}, ClaimOutcome.DIFFERS),
         ({"car_park": "P3"}, ClaimOutcome.MATCHES),
+        ({"car_park": "P3 car park"}, ClaimOutcome.MATCHES),  # as the AI extracts it
+        ({"car_park": "the P3 parking"}, ClaimOutcome.MATCHES),
         ({"car_park": "P1"}, ClaimOutcome.DIFFERS),
+        ({"car_park": "P1 car park"}, ClaimOutcome.DIFFERS),
+        ({"car_park": "the car park"}, ClaimOutcome.NOT_CHECKABLE),  # names no car park
         ({"licence_plate": "XK123B"}, ClaimOutcome.MATCHES),
         ({"licence_plate": "AB999C"}, ClaimOutcome.DIFFERS),
     ],

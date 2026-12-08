@@ -190,6 +190,9 @@ def _check_date(value: date, role: DateRole, booking: BookingData | None) -> Cla
     return _claim(ClaimField.DATE, claimed, verified, outcome, reason)
 
 
+_GENERIC_CAR_PARK_WORDS = frozenset({"the", "car", "park", "parking", "lot", "garage"})
+
+
 def _check_car_park(claimed: str, booking: BookingData | None) -> ClaimCheck:
     if booking is None:
         return _claim(
@@ -199,11 +202,20 @@ def _check_car_park(claimed: str, booking: BookingData | None) -> ClaimCheck:
             ClaimOutcome.NOT_CHECKABLE,
             "No verified booking to compare with.",
         )
-    words = set(re.findall(r"[a-z0-9]+", claimed.casefold()))
+    # Customers add generic words ("the P3 car park"); only the naming words are compared.
+    words = set(re.findall(r"[a-z0-9]+", claimed.casefold())) - _GENERIC_CAR_PARK_WORDS
+    if not words:
+        return _claim(
+            ClaimField.CAR_PARK,
+            claimed,
+            booking.car_park.name,
+            ClaimOutcome.NOT_CHECKABLE,
+            "The ticket doesn't name a specific car park.",
+        )
     names = set(
         re.findall(r"[a-z0-9]+", f"{booking.car_park.name} {booking.car_park.id}".casefold())
     )
-    ok = bool(words) and words <= names
+    ok = words <= names
     return _claim(
         ClaimField.CAR_PARK,
         claimed,

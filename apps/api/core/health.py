@@ -2,14 +2,18 @@
 
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
 from core.config import Settings
-from core.dependencies import get_settings
 from core.version import VERSION
 
 router = APIRouter(tags=["health"])
+
+
+def get_settings(request: Request) -> Settings:
+    """The settings chosen once, in `create_app`."""
+    return request.app.state.settings
 
 
 class HealthResponse(BaseModel):

@@ -12,16 +12,18 @@ MAX_FAILURES = 25
 RUN_FOLDER_NOTE = "run folder in the results directory, by default `evaluation/results/`"
 
 
-def _pct(value: float | None) -> str:
+def pct(value: float | None) -> str:
+    """A share as a whole percentage ("94%"), or "n/a"."""
     return "n/a" if value is None else f"{value:.0%}"
 
 
-def _num(value: float) -> str:
+def num(value: float) -> str:
+    """A score with two decimals ("0.87")."""
     return f"{value:.2f}"
 
 
 def _binary(score: BinaryScore) -> str:
-    return f"{_pct(score.recall)} ({score.caught} of {score.positives})"
+    return f"{pct(score.recall)} ({score.caught} of {score.positives})"
 
 
 def _distribution(title: str, counts: Counter, order: list[str]) -> list[str]:
@@ -84,17 +86,17 @@ def render_markdown(
         "",
         "| Metric | Value | Target (judged later on the held-out set) |",
         "|---|---|---|",
-        f"| Category accuracy | {_pct(m.category.accuracy)} | |",
-        f"| Category macro-F1 | {_num(m.category.macro_f1)} | ≥ 0.85 |",
-        f"| Subcategory accuracy | {_pct(m.subcategory.accuracy)} | |",
-        f"| Intent accuracy / macro-F1 | {_pct(m.intent.accuracy)} / {_num(m.intent.macro_f1)} | |",
-        f"| Sentiment accuracy / macro-F1 | {_pct(m.sentiment.accuracy)} / "
-        f"{_num(m.sentiment.macro_f1)} | |",
-        f"| Priority accuracy | {_pct(m.priority.accuracy)} | |",
+        f"| Category accuracy | {pct(m.category.accuracy)} | |",
+        f"| Category macro-F1 | {num(m.category.macro_f1)} | ≥ 0.85 |",
+        f"| Subcategory accuracy | {pct(m.subcategory.accuracy)} | |",
+        f"| Intent accuracy / macro-F1 | {pct(m.intent.accuracy)} / {num(m.intent.macro_f1)} | |",
+        f"| Sentiment accuracy / macro-F1 | {pct(m.sentiment.accuracy)} / "
+        f"{num(m.sentiment.macro_f1)} | |",
+        f"| Priority accuracy | {pct(m.priority.accuracy)} | |",
         f"| Urgent recall | {_binary(m.urgent)} | ≥ 95% |",
-        f"| Urgent precision | {_pct(m.urgent.precision)} ({m.urgent.caught} of "
+        f"| Urgent precision | {pct(m.urgent.precision)} ({m.urgent.caught} of "
         f"{m.urgent.flagged} flagged) | |",
-        f"| Booking reference accuracy | {_pct(m.booking_reference_accuracy)} | ≥ 98% recall |",
+        f"| Booking reference accuracy | {pct(m.booking_reference_accuracy)} | ≥ 98% recall |",
         "",
         "## Reliability, latency and tokens",
         "",
@@ -120,7 +122,7 @@ def _per_label_table(report: ClassificationReport) -> list[str]:
     ]
     for s in report.per_label:
         rows.append(
-            f"| {s.label} | {_num(s.precision)} | {_num(s.recall)} | {_num(s.f1)} | "
+            f"| {s.label} | {num(s.precision)} | {num(s.recall)} | {num(s.f1)} | "
             f"{s.support} | {s.predicted} |"
         )
     return rows
@@ -202,8 +204,8 @@ def _reliability(r: Reliability) -> list[str]:
         "| | |",
         "|---|---|",
         f"| Answered | {r.ok} of {r.total} |",
-        f"| Invalid output | {r.invalid_output} ({_pct(r.invalid_output_rate)}) |",
-        f"| Provider unavailable | {r.unavailable} ({_pct(r.unavailable_rate)}) |",
+        f"| Invalid output | {r.invalid_output} ({pct(r.invalid_output_rate)}) |",
+        f"| Provider unavailable | {r.unavailable} ({pct(r.unavailable_rate)}) |",
         f"| Latency p50 / p95 / max (answered cases) | {ms(r.latency_p50_ms)} / "
         f"{ms(r.latency_p95_ms)} / {ms(r.latency_max_ms)} |",
         f"| Tokens | {tokens} |",

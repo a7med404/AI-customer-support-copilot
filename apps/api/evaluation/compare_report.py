@@ -5,16 +5,9 @@ from typing import Any
 from core.taxonomy import Category, Priority
 from evaluation.dataset import Dataset
 from evaluation.metrics import NO_PREDICTION
+from evaluation.report import num, pct
 
 MAX_EXAMPLES = 20
-
-
-def _pct(value: float | None) -> str:
-    return "n/a" if value is None else f"{value:.0%}"
-
-
-def _num(value: float) -> str:
-    return f"{value:.2f}"
 
 
 def render_comparison(result: dict[str, Any], dataset: Dataset) -> str:
@@ -55,38 +48,50 @@ def render_comparison(result: dict[str, Any], dataset: Dataset) -> str:
         "|---|---|---|",
     ]
     rows = [
-        ("Category accuracy", _pct(ma["category"]["accuracy"]), _pct(mb["category"]["accuracy"])),
+        (
+            "Category accuracy",
+            pct(ma["category"]["accuracy"]),
+            pct(mb["category"]["accuracy"]),
+        ),
         (
             "Category macro-precision",
-            _num(ma["category_macro_precision"]),
-            _num(mb["category_macro_precision"]),
+            num(ma["category_macro_precision"]),
+            num(mb["category_macro_precision"]),
         ),
         (
             "Category macro-recall",
-            _num(ma["category_macro_recall"]),
-            _num(mb["category_macro_recall"]),
+            num(ma["category_macro_recall"]),
+            num(mb["category_macro_recall"]),
         ),
-        ("Category macro-F1", _num(ma["category"]["macro_f1"]), _num(mb["category"]["macro_f1"])),
+        (
+            "Category macro-F1",
+            num(ma["category"]["macro_f1"]),
+            num(mb["category"]["macro_f1"]),
+        ),
         (
             "Subcategory accuracy",
-            _pct(ma["subcategory"]["accuracy"]),
-            _pct(mb["subcategory"]["accuracy"]),
+            pct(ma["subcategory"]["accuracy"]),
+            pct(mb["subcategory"]["accuracy"]),
         ),
         ("Intent accuracy / macro-F1", _acc_f1(ma["intent"]), _acc_f1(mb["intent"])),
         ("Sentiment accuracy / macro-F1", _acc_f1(ma["sentiment"]), _acc_f1(mb["sentiment"])),
         ("Priority accuracy / macro-F1", _acc_f1(ma["priority"]), _acc_f1(mb["priority"])),
         ("Urgent recall", _urgent(ma["urgent"]), _urgent(mb["urgent"])),
-        ("Urgent precision", _pct(ma["urgent"]["precision"]), _pct(mb["urgent"]["precision"])),
+        (
+            "Urgent precision",
+            pct(ma["urgent"]["precision"]),
+            pct(mb["urgent"]["precision"]),
+        ),
         ("Answered", _answered(ma), _answered(mb)),
         (
             "Invalid-output rate",
-            _pct(ma["reliability"]["invalid_output_rate"]),
-            _pct(mb["reliability"]["invalid_output_rate"]),
+            pct(ma["reliability"]["invalid_output_rate"]),
+            pct(mb["reliability"]["invalid_output_rate"]),
         ),
         (
             "Provider error rate",
-            _pct(ma["reliability"]["unavailable_rate"]),
-            _pct(mb["reliability"]["unavailable_rate"]),
+            pct(ma["reliability"]["unavailable_rate"]),
+            pct(mb["reliability"]["unavailable_rate"]),
         ),
         ("Missing predictions", str(ma["missing"]), str(mb["missing"])),
     ]
@@ -187,11 +192,11 @@ def _code(system: dict[str, Any]) -> str:
 
 
 def _acc_f1(report: dict[str, Any]) -> str:
-    return f"{_pct(report['accuracy'])} / {_num(report['macro_f1'])}"
+    return f"{pct(report['accuracy'])} / {num(report['macro_f1'])}"
 
 
 def _urgent(score: dict[str, Any]) -> str:
-    return f"{_pct(score['recall'])} ({score['caught']} of {score['positives']})"
+    return f"{pct(score['recall'])} ({score['caught']} of {score['positives']})"
 
 
 def _answered(metrics: dict[str, Any]) -> str:
@@ -200,7 +205,7 @@ def _answered(metrics: dict[str, Any]) -> str:
 
 
 def _prf(score: dict[str, Any]) -> str:
-    return f"{_num(score['precision'])} / {_num(score['recall'])} / {_num(score['f1'])}"
+    return f"{num(score['precision'])} / {num(score['recall'])} / {num(score['f1'])}"
 
 
 def _confusion(confusion: dict[str, dict[str, int]], labels: list[str]) -> list[str]:
