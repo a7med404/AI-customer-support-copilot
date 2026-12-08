@@ -71,4 +71,11 @@ describe('New ticket page', () => {
     expect(wrapper.find('h1').text()).toBe('New ticket')
     expect(wrapper.find('form').exists()).toBe(true)
   })
+
+  it('warns against real personal data before the form', async () => {
+    const wrapper = await mountSuspended(NewTicketPage)
+    const notice = wrapper.find('[role="note"]')
+    expect(notice.text()).toContain('Don\'t enter real personal data')
+    expect(notice.text()).toContain('Anyone using it can see the tickets you submit')
+  })
 })

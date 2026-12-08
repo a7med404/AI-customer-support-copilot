@@ -21,6 +21,17 @@ async function onSubmit(request: AnalyzeTicketRequest) {
       title="New ticket"
       description="Enter a customer's ticket to have SupportPilot read it. Fields marked * are required."
     />
+    <!-- Every instance holds synthetic data only (docs/product/data-and-privacy.md), and the
+         public demo shows submitted tickets to every visitor. -->
+    <UAlert
+      class="max-w-3xl"
+      role="note"
+      color="warning"
+      variant="subtle"
+      icon="i-lucide-shield-alert"
+      title="Don't enter real personal data"
+      description="This is a demo with made-up customers and bookings. Anyone using it can see the tickets you submit."
+    />
     <TicketSubmissionForm
       :pending="pending"
       :error="error"
