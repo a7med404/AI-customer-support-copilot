@@ -1,5 +1,6 @@
 """Interfaces the application layer depends on. Implementations live in other layers."""
 
+from collections.abc import Iterable
 from typing import TYPE_CHECKING, Protocol
 
 from pydantic import BaseModel, ConfigDict
@@ -8,6 +9,8 @@ from supportpilot.domain.models import RawInterpretation, TicketText
 
 if TYPE_CHECKING:  # tickets.py imports TokenUsage from here
     from supportpilot.domain.business import BookingRecord, PaymentRecord, RefundRecord
+    from supportpilot.domain.policies import PolicyDocument, PolicyPassage
+    from supportpilot.domain.taxonomy import Category
     from supportpilot.domain.tickets import Ticket
 
 
@@ -86,4 +89,27 @@ class PaymentLedger(Protocol):
 class RefundLedger(Protocol):
     def refunds_for(self, booking_id: str) -> "tuple[RefundRecord, ...]":
         """The booking's refunds, oldest first; () when it has none."""
+        ...
+
+
+# Policy retrieval (docs/architecture/policy-retrieval.md). Read-only. Implementation today:
+# Markdown documents searched in memory (`supportpilot.integrations.policy_library`); a
+# database or embedding-backed search can replace it behind the same methods.
+
+
+class PolicyLibrary(Protocol):
+    @property
+    def version(self) -> str:
+        """A hash of the policy texts searched, so a result can record which texts it saw."""
+        ...
+
+    def get(self, policy_id: str) -> "PolicyDocument | None":
+        """The document with this ID, or None."""
+        ...
+
+    def search(
+        self, query: str, *, limit: int = 3, categories: "Iterable[Category] | None" = None
+    ) -> "tuple[PolicyPassage, ...]":
+        """The passages that best match the query, best first; () when none match.
+        `categories` limits the search to documents tagged with one of them."""
         ...

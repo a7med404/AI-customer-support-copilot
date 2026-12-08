@@ -154,7 +154,7 @@ One LLM call per analysis ([ADR 0007](../adr/0007-single-llm-call-deterministic-
 | LLM provider | Structured interpretation, telemetry, retries | [ADR 0004](../adr/0004-grounding-and-untrusted-input.md), [ADR 0005](../adr/0005-tech-stack.md) |
 | Replay provider | Recorded responses for keyless runs and deterministic tests; refused by the evaluation runner | [ADR 0008](../adr/0008-replay-llm-provider.md) |
 | Mock business services | Read-only, in-process lookups over synthetic data | [ADR 0005](../adr/0005-tech-stack.md) |
-| Policy retriever | Category filter plus lexical ranking, in memory | [ADR 0005](../adr/0005-tech-stack.md) |
+| Policy retriever | Category filter plus lexical ranking, in memory ([Policy retrieval](policy-retrieval.md)) | [ADR 0005](../adr/0005-tech-stack.md), [ADR 0014](../adr/0014-investigation-provenance-and-claim-checks.md) |
 | Ticket store | Holds tickets and their latest analysis for the inbox, in memory until Milestone 6 | [ADR 0013](../adr/0013-in-memory-ticket-store.md) |
 | Draft store | Draft versions and decisions ([lifecycle](draft-lifecycle.md)), in memory until Milestone 6 | [ADR 0009](../adr/0009-approval-state-before-persistence.md), [ADR 0011](../adr/0011-draft-lifecycle.md) |
 | Evaluation | Keyword baseline and runner | [Evaluation strategy](../evaluation.md) |

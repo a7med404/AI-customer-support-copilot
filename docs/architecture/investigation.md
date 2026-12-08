@@ -374,18 +374,13 @@ data/business/
 
 ### Policy library
 
-- **Documents:** 8 to 10 Markdown files in `data/policies/`: cancellation, refunds, payments, booking changes, arrival and access, shuttle service, vehicle return, damage and claims, lost property, account. Each starts with a small header block:
-  ```
-  ---
-  id: refunds
-  title: Refunds
-  categories: refund, cancellation
-  ---
-  ```
-  It's parsed by hand: a fixed `key: value` format, so YAML isn't needed and there's no new dependency.
-- **Passages:** the text under each `##` heading. The passage ID is `document-id#heading-slug`.
-- **Ranking:** BM25 written in about 40 lines of plain Python (no `rank-bm25` dependency), over lower-cased word tokens with a short stop-word list. Passages from documents tagged with the ticket's category are ranked first. If none scores above the threshold, all passages are ranked and `low_retrieval_relevance` is added (the existing fallback). The top 3 are returned. The threshold and *k* are settings (D9).
-- **Version:** `meta.policy_version` is a content hash of the policy files (NEW), so an analysis records which policy texts it saw, like `prompt_version`.
+Implemented; see [Policy retrieval](policy-retrieval.md) for storage, ranking, limitations and how it evolves. In short:
+- 9 Markdown documents in `data/policies/`, each with an `id`, `title`, `categories`, `version` and `effective_date` header (read by hand, no YAML), split into sections by `##` heading;
+- passages cited as `document-id#heading-slug`;
+- BM25 written in-house over normalised word terms, optionally narrowed to the ticket's categories;
+- a content hash of the files, which becomes `meta.policy_version`.
+
+The category-first search with its fallback to all documents, the relevance threshold (D9) and the `low_retrieval_relevance` warning are applied by the investigation step that calls the library, when policies join the analysis.
 
 ## 7. Frontend implications (not built in M3.1)
 
@@ -485,12 +480,16 @@ All resolved by the owner's decisions D20–D22; the analyze contract and its Ex
 
 ## 11. Recommended implementation order (M3.2 onward)
 
-1. **M3.2: domain contracts and pure logic.** Fact, claim-check and policy models; reference selection; claim and consistency checks; new warning codes. Tests only, no I/O.
-2. **M3.3: synthetic business data and mock services.** Fixtures matching the seed tickets, loaders with startup validation, ports and failure simulation.
-3. **M3.4: investigation orchestration and API.** `investigate()`, `record_analysis` taking the submission, the new response sections on both analysis endpoints, regenerated types. Contract examples as golden tests.
-4. **M3.5: policy library.** Documents, parsing, in-house BM25, fallback and threshold, `meta.policy_version`.
-5. **M3.6: workspace.** Verified booking and payment panels, unknowns, claim markers, policies panel, warnings, display mappings and component tests.
-6. **M3.7: decision layer, after D1 is approved.** Rules R1 to R7, the next-action table, `decision` section, `meta.rules_version`.
-7. **M3.8: evaluation extension.** Business scenarios in the development set; fact-status, claim-check, rules-fired and next-action accuracy.
+Built so far:
+- domain contracts and pure logic;
+- synthetic business data and mock services;
+- investigation orchestration (`investigate()`, not yet called by the API);
+- the policy library ([Policy retrieval](policy-retrieval.md)).
 
-Steps 1 to 6 don't depend on D1, so they can start while D1 is reviewed.
+Next:
+1. **Investigation in the API.** The investigation and policies on both analysis endpoints, with `record_analysis` taking the submission. Also: the new response sections, the warning-code merge, the category-first policy search with its threshold and fallback, `meta.policy_version`, regenerated types, and the contract examples as golden tests.
+2. **Workspace.** Verified booking and payment panels, unknowns, claim markers, the policies panel, warnings, display mappings and component tests.
+3. **Decision layer, after D1 is approved.** Rules R1 to R7, the next-action table, the `decision` section and `meta.rules_version`.
+4. **Evaluation extension.** Business scenarios in the development set; fact-status, claim-check, rules-fired and next-action accuracy; policy recall at 3.
+
+Steps 1 and 2 don't depend on D1, so they can start while D1 is reviewed.

@@ -59,6 +59,8 @@ flowchart TD
 
 ### 3. Policy retrieval
 
+Implemented as a library; details, scoring and limitations in [Policy retrieval](policy-retrieval.md).
+
 - Policies are **documents** (Markdown files under `data/policies/`), not an API. They're loaded into memory at startup.
 - Each policy document has category tags in its front matter (for example `refunds` → `refund`, `cancellation`).
 - Documents are split into passages by heading. Passages from documents tagged with the ticket's category are ranked by lexical (BM25-style) similarity to the ticket text. The top 3 are returned.

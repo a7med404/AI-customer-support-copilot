@@ -262,7 +262,7 @@ Request `body`: `"The gate won't open and nobody answers. Booking PF-48213."`; t
     "source": "policy_retrieval",
     "status": "retrieved",
     "passages": [
-      { "document_id": "arrival-and-access", "title": "Arrival and access", "passage_id": "arrival-and-access#gate-problems", "text": "If a customer can't enter the car park, agents confirm the booking and contact the operator.", "score": 6.84 }
+      { "document_id": "arrival-and-access", "title": "Arrival and access", "passage_id": "arrival-and-access#gate-problems", "text": "If a customer can't enter the car park, agents confirm the booking and contact the operator. Most gates and barriers open by number-plate recognition or with the booking confirmation's QR code. If the gate does not open and nobody answers the intercom, the operator can open it remotely.", "score": 6.84 }
     ]
   },
   "decision": {
