@@ -163,7 +163,7 @@ Keep responsibilities separated:
 
 The backend is organised by feature, directly in `apps/api/` (ADR 0015); shared foundations are in `core/`.
 
-The repository is a monorepo with two independent applications: `apps/api/` (FastAPI backend) and `apps/web/` (Nuxt agent workspace), plus `data/` (synthetic data), `docs/` and `scripts/` at the root.
+The repository is a monorepo with two independent applications: `apps/api/` (FastAPI backend) and `apps/web/` (Nuxt agent workspace), plus `evaluation/` (evaluation datasets, results and reports), `docs/` and `scripts/` at the root. Data a backend module reads at runtime (policies, mock business data, the inbox seed, replay recordings) lives inside that module (ADR 0016).
 
 - The backend owns business rules, AI orchestration, verified facts and approval validation.
 - The frontend owns presentation, user interactions and API communication. It never computes priorities, escalation, next actions or other business rules, and business rules are never duplicated in TypeScript.

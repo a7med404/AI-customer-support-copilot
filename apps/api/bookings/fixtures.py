@@ -1,11 +1,13 @@
 """Mock business services over synthetic JSON fixtures (ADR 0005 D3, ADR 0014 D21).
 
-    data/business/
+    bookings/data/
     ├── car-parks.json     car parks: name, airport, operator, shuttle
     ├── bookings.json      bookings by reference; each record has a `note` on its scenario
+    └── simulations.json   keys for which a service times out or errors, for demos (all three
+                           services: the switches are read here, in one place)
+    payments/data/
     ├── payments.json      one payment record (with its charges) per booking that has one
-    ├── refunds.json       refunds per booking
-    └── simulations.json   keys for which a service times out or errors, for demos
+    └── refunds.json       refunds per booking
 
 `load_business_fixtures` reads and checks everything at once: every file against its shape,
 unique booking IDs, references and transaction references, and every payment, refund and
@@ -27,9 +29,11 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, TypeAdapter, ValidationError
 
+from bookings import DATA_DIR as BOOKINGS_DATA_DIR
 from bookings.models import BookingRecord, BookingStatus, CarPark
 from core.errors import BusinessServiceUnavailable, InvalidLookupKey
 from core.types import BookingReference
+from payments import DATA_DIR as PAYMENTS_DATA_DIR
 from payments.models import PaymentRecord, RefundRecord
 
 _REFERENCE: TypeAdapter[str] = TypeAdapter(BookingReference)
@@ -93,12 +97,14 @@ class BusinessFixtures:
     simulations: _Simulations = field(repr=False)
 
 
-def load_business_fixtures(directory: Path) -> BusinessFixtures:
-    car_parks = _read(directory / "car-parks.json", _CarParks).car_parks
-    entries = _read(directory / "bookings.json", _Bookings).bookings
-    payments = _read(directory / "payments.json", _Payments).payments
-    refunds = _read(directory / "refunds.json", _Refunds).refunds
-    simulations = _read(directory / "simulations.json", _Simulations)
+def load_business_fixtures(
+    bookings_dir: Path = BOOKINGS_DATA_DIR, payments_dir: Path = PAYMENTS_DATA_DIR
+) -> BusinessFixtures:
+    car_parks = _read(bookings_dir / "car-parks.json", _CarParks).car_parks
+    entries = _read(bookings_dir / "bookings.json", _Bookings).bookings
+    payments = _read(payments_dir / "payments.json", _Payments).payments
+    refunds = _read(payments_dir / "refunds.json", _Refunds).refunds
+    simulations = _read(bookings_dir / "simulations.json", _Simulations)
 
     parks = _unique({park.id: park for park in car_parks}, len(car_parks), "car park id")
     _unique({e.booking_id: e for e in entries}, len(entries), "booking_id")

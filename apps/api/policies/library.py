@@ -1,7 +1,7 @@
 """ParkFly policy documents, loaded from Markdown and searched in memory
 (docs/architecture/policy-retrieval.md).
 
-    data/policies/
+    policies/data/
     ├── refunds.md
     ├── shuttle-service.md
     └── …
@@ -44,6 +44,7 @@ from typing import Protocol
 from pydantic import ValidationError
 
 from core.taxonomy import Category
+from policies import DATA_DIR
 from policies.models import PolicyDocument, PolicyPassage, PolicySection
 from policies.ranking import Bm25Parameters, rank_passages
 
@@ -176,7 +177,7 @@ class InMemoryPolicyLibrary:
 
 
 def load_policy_library(
-    directory: Path, parameters: Bm25Parameters | None = None
+    directory: Path = DATA_DIR, parameters: Bm25Parameters | None = None
 ) -> InMemoryPolicyLibrary:
     """Every `*.md` file in `directory`, parsed, checked and ordered by policy ID."""
     try:

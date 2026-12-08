@@ -18,7 +18,8 @@ dist/
 .coverage
 htmlcov/
 
-# Evaluation run outputs (results are summarised in docs, not committed raw)
+# Old default folder for evaluation run output (now evaluation/results/). Kept so local copies
+# of earlier runs stay out of commits.
 eval-results/
 
 # OS and editors

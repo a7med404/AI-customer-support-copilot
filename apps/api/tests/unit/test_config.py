@@ -21,7 +21,7 @@ def test_defaults_to_replay_with_the_repository_recordings() -> None:
     settings = load_settings({})
 
     assert settings.llm_provider == "replay"
-    assert settings.recordings_dir.parts[-2:] == ("data", "recordings")
+    assert settings.recordings_dir.parts[-2:] == ("providers", "recordings")
     assert settings.recordings_dir.is_dir()
 
 

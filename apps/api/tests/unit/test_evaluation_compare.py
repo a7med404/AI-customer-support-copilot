@@ -6,13 +6,13 @@ from typing import Any
 
 import pytest
 
+from evaluation import DATASETS_DIR, RESULTS_DIR
 from evaluation.compare import ComparisonError, compare, load_run, macro_average, main
 from evaluation.compare_report import render_comparison
 from evaluation.dataset import Dataset, load_dataset
 from evaluation.metrics import classification_report
 
-REPO = Path(__file__).resolve().parents[4]
-REAL_RUNS = REPO / "docs" / "evaluation-reports" / "runs"
+REAL_RUNS = RESULTS_DIR
 
 
 def case(case_id: str, body: str, category: str, subcategory: str, priority: str) -> dict:
@@ -310,7 +310,7 @@ def test_the_same_inputs_give_identical_output(
 def test_comparison_of_the_committed_runs_matches_their_own_metrics() -> None:
     """The comparison recomputes metrics from stored predictions; they must agree with the
     metrics each run computed when it ran."""
-    dataset = load_dataset(REPO / "data" / "evaluation" / "development-v1.jsonl")
+    dataset = load_dataset(DATASETS_DIR / "development-v1.jsonl")
     # Evaluation runs only (the consistency experiment's folder has attempts, not predictions).
     directories = sorted(path.parent for path in REAL_RUNS.glob("*/predictions.jsonl"))
     assert len(directories) == 2

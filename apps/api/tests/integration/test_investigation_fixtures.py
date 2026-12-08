@@ -1,7 +1,5 @@
 """Investigation against the real mock services and committed fixtures (no LLM, no API)."""
 
-from pathlib import Path
-
 import pytest
 
 from bookings.fixtures import FixtureBookingDirectory, load_business_fixtures
@@ -10,12 +8,10 @@ from investigation.service import BusinessServices, investigate
 from payments.fixtures import FixturePaymentLedger, FixtureRefundLedger
 from tests.support.investigation import NOW, request
 
-FIXTURES = Path(__file__).resolve().parents[4] / "data" / "business"
-
 
 @pytest.fixture
 def services() -> BusinessServices:
-    fixtures = load_business_fixtures(FIXTURES)
+    fixtures = load_business_fixtures()
     return BusinessServices(
         FixtureBookingDirectory(fixtures),
         FixturePaymentLedger(fixtures),

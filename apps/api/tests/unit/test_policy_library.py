@@ -1,5 +1,5 @@
 """The policy library: loading the Markdown documents, and searching the committed ParkFly
-policies in data/policies."""
+policies in policies/data."""
 
 import shutil
 from datetime import date
@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from core.taxonomy import Category
+from policies import DATA_DIR
 from policies.library import (
     InMemoryPolicyLibrary,
     PolicyLibrary,
@@ -18,7 +19,7 @@ from policies.library import (
 )
 
 REPO = Path(__file__).resolve().parents[4]
-POLICIES = REPO / "data" / "policies"
+POLICIES = DATA_DIR
 CONTRACT = REPO / "docs" / "api" / "tickets-analyze.md"
 
 VALID = """---

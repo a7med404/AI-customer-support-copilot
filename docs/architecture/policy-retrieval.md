@@ -8,7 +8,7 @@ Policy retrieval finds the sections of ParkFly's support policies that are relev
 
 | Part | File | Responsibility |
 |---|---|---|
-| Documents | `data/policies/*.md` | Synthetic ParkFly policies, one per file |
+| Documents | `apps/api/policies/data/*.md` | Synthetic ParkFly policies, one per file; `load_policy_library()` reads this folder by default |
 | Models | `apps/api/policies/models.py` | `PolicyDocument`, `PolicySection`, `PolicyPassage`. Pure, no I/O |
 | Ranking | `apps/api/policies/ranking.py` | Text normalisation and BM25. Pure, no I/O |
 | Interface and storage | `apps/api/policies/library.py` | The `PolicyLibrary` interface (`search`, `get`, `version`); parses and validates the Markdown; `InMemoryPolicyLibrary` |

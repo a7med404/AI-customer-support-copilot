@@ -24,8 +24,18 @@ It's a full-stack product: agents work in a Nuxt.js agent workspace backed by a 
 
 - **Backend:** Python 3.12+, FastAPI, Pydantic, the OpenAI Python SDK behind a provider interface, Pytest, Ruff, uv. PostgreSQL is added when persistence is needed. See [ADR 0005](docs/adr/0005-tech-stack.md).
 - **Agent workspace:** Nuxt.js, TypeScript, Tailwind CSS, Nuxt UI. No React. See [ADR 0010](docs/adr/0010-nuxt-agent-workspace.md) and [ADR 0012](docs/adr/0012-nuxt-ui-component-library.md).
-- **Repository:** a monorepo with `apps/api/` (FastAPI), `apps/web/` (Nuxt), `data/`, `docs/` and `scripts/`.
+- **Repository:** a monorepo with `apps/api/` (FastAPI), `apps/web/` (Nuxt), `evaluation/`, `docs/` and `scripts/` (see [Repository layout](#repository-layout)).
 - **Running it:** Docker for the full demo.
+
+## Repository layout
+
+- `apps/api/`: the backend and its runtime resources. Data a module reads at runtime lives in that module: policies in `policies/data/`, booking and payment mock data in `bookings/data/` and `payments/data/`, the inbox seed in `tickets/data/`, replay recordings in `providers/recordings/`.
+- `apps/web/`: the frontend (Nuxt agent workspace).
+- `evaluation/`: project-wide evaluation assets: `datasets/` (hand-labelled cases), `results/` (machine-written run folders) and `reports/` (human-readable reports and comparisons).
+- `docs/`: technical and architectural documentation.
+- `scripts/`: development and maintenance scripts.
+
+Data that a module uses lives next to the code that reads it, so the module is self-contained and a path can't drift from its owner. Evaluation assets are separate because they belong to no single module: they measure the system as a whole, are written by people (datasets) or by the evaluation tools (results), and are read by people (reports). See [ADR 0016](docs/adr/0016-data-lives-with-its-owner.md).
 
 ## Documentation
 

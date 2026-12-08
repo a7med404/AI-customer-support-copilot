@@ -7,6 +7,7 @@ from typing import Any
 import httpx
 from openai import OpenAI
 
+from core.config import Settings
 from interpretation.models import TicketText
 from interpretation.prompts import ANALYZE_PROMPT, ANALYZE_PROMPT_VERSION
 from providers.openai_provider import OpenAIInterpretationProvider
@@ -54,7 +55,7 @@ def test_a_recording_is_served_by_the_replay_provider(
 
 
 def test_committed_recordings_are_real_runs_of_the_current_prompt() -> None:
-    recordings = Path(__file__).resolve().parents[4] / "data" / "recordings"
+    recordings = Settings().recordings_dir
     for path in recordings.glob("*.json"):
         recording = json.loads(path.read_text())
         assert recording["prompt_version"] == ANALYZE_PROMPT_VERSION, path.name

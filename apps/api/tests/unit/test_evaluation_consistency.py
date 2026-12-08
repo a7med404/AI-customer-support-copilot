@@ -13,6 +13,7 @@ from openai import OpenAI
 from core.config import Settings
 from core.errors import InvalidProviderOutputError, ProviderUnavailableError
 from core.taxonomy import Category, Priority
+from evaluation import DATASETS_DIR
 from evaluation import run as run_module
 from evaluation.consistency import (
     DEFAULT_SUBSET,
@@ -29,8 +30,7 @@ from interpretation.models import RawInterpretation, TicketText
 from interpretation.provider import ProviderResult, TokenUsage
 from providers.replay_provider import ReplayInterpretationProvider
 
-REPO = Path(__file__).resolve().parents[4]
-DATASET = REPO / "data" / "evaluation" / "development-v1.jsonl"
+DATASET = DATASETS_DIR / "development-v1.jsonl"
 
 
 def output(category: str, subcategory: str, priority: str) -> dict[str, Any]:

@@ -42,22 +42,22 @@ Evaluation is built in two stages, so that measurement starts as soon as there i
 
 ### Current state
 
-- **Dataset:** `data/evaluation/development-v1.jsonl`, 50 hand-written cases covering all 9 categories and all 28 subcategories, every sentiment and priority (8 urgent), and tagged edge cases. It's the first part of the 90-ticket development set; cases are added, never silently relabelled (the content hash in every report changes when the file does).
+- **Dataset:** `evaluation/datasets/development-v1.jsonl`, 50 hand-written cases covering all 9 categories and all 28 subcategories, every sentiment and priority (8 urgent), and tagged edge cases. It's the first part of the 90-ticket development set; cases are added, never silently relabelled (the content hash in every report changes when the file does).
 - **Keyword baseline:** `evaluation.baseline`, an `InterpretationProvider` built from the taxonomy's definitions.
 - **Runner:** from `apps/api`, `uv run python -m evaluation.run --provider keyword-baseline --report <path>`, or `--provider openai --live` (one paid call per case). Each ticket's subject and body go through the same `analyze_ticket` use case as the API; the expected labels never reach the provider. The replay provider is refused before any call.
-- **Run output:** a folder per run, `eval-results/<run_id>/` (git-ignored; see `supportpilot/evaluation/storage.py`):
+- **Run output:** a folder per run, `evaluation/results/<run_id>/` by default (see `apps/api/evaluation/storage.py`). A run is committed only when a report relies on it:
   - `manifest.json`: dataset name and content hash, provider, configured model, prompt version and SHA-256, taxonomy version, git commit, and the outcome (`completed` or `aborted: <reason>`);
   - `predictions.jsonl`: one line per case, failures included, without the expected labels. Each line has the status (`ok`, `invalid_output`, `unavailable`), the model that answered, the prompt version, latency, token usage as reported, the prediction, warnings and error;
   - `metrics.json`.
 - **Retries:** evaluations use the production provider, retries included (2 for transient failures, 1 corrective retry for invalid output), because they measure what agents get. Each prediction line records `attempts` (model calls, retries included) and `estimated_cost_usd`, so retries are never hidden.
-- **Failures:** a failed case counts as wrong in every label metric, and the invalid-output and provider-error rates are reported separately. The run aborts after 3 provider errors in a row (bad key, no credit, wrong model), keeping the predictions it has. Metric definitions are in `supportpilot/evaluation/metrics.py`.
+- **Failures:** a failed case counts as wrong in every label metric, and the invalid-output and provider-error rates are reported separately. The run aborts after 3 provider errors in a row (bad key, no credit, wrong model), keeping the predictions it has. Metric definitions are in `apps/api/evaluation/metrics.py`.
 - **Reports:**
-  - [Keyword baseline on development-v1](evaluation-reports/keyword-baseline-development-v1.md). Its scores are an optimistic upper bound: the same person wrote the cases and the rules.
-  - [`gpt-6-luna` with prompt `analyze-v2` on development-v1](evaluation-reports/openai-gpt-6-luna-development-v1.md): ahead of the baseline on every label (category 94% vs 92%, intent 88% vs 80%, sentiment 86% vs 80%, priority 92% vs 90%; urgent recall 8 of 8 for both), 50 of 50 answered, latency p50 2.1 s / p95 3.0 s, about 2,100 input and 210 output tokens per ticket. An earlier run of the same prompt and model differed by one case on intent, sentiment and priority: at 50 cases, differences of one or two cases are noise. This is the first candidate for D5; a second candidate model is still needed.
-  - Each report's run folder (manifest, predictions, metrics) is committed under [`evaluation-reports/runs/`](evaluation-reports/runs/).
-  - [Comparison of the two runs](evaluation-reports/comparison-openai-gpt-6-luna-vs-keyword-baseline-development-v1.md) (and its [JSON](evaluation-reports/comparison-openai-gpt-6-luna-vs-keyword-baseline-development-v1.json)): side-by-side metrics, confusion matrices, which tickets each system got right, and every priority error. Neither system missed an urgent ticket; the model's 4 priority errors are all one level too low, the baseline's 5 mostly too high.
-  - [Consistency, latency and reliability of `gpt-6-luna`](evaluation-reports/runs/20261207T160442Z-consistency-openai-gpt-6-luna/report.md): 15 selected tickets, 3 runs each, 45 of 45 answered. Category, subcategory and intent identical across runs on every ticket; sentiment on 12 of 15 and priority on 13 of 15. Both priority flips are one level at a boundary (ev-018 high/normal, ev-005 normal/low); the 4 urgent tickets were urgent every time. Latency p50 2.4 s, p95 3.0 s.
-- **Consistency experiment:** `uv run python -m evaluation.consistency --live` runs the tickets in `data/evaluation/consistency-subset-v1.json` (chosen for coverage, each with its reason) through the configured OpenAI model 3 times, one request at a time, and records every attempt; without `--live`, or above `--max-calls` (default 60), it refuses before any call. `--from <experiment folder>` regenerates the report from the stored attempts without calling anything.
+  - [Keyword baseline on development-v1](../evaluation/reports/keyword-baseline-development-v1.md). Its scores are an optimistic upper bound: the same person wrote the cases and the rules.
+  - [`gpt-6-luna` with prompt `analyze-v2` on development-v1](../evaluation/reports/openai-gpt-6-luna-development-v1.md): ahead of the baseline on every label (category 94% vs 92%, intent 88% vs 80%, sentiment 86% vs 80%, priority 92% vs 90%; urgent recall 8 of 8 for both), 50 of 50 answered, latency p50 2.1 s / p95 3.0 s, about 2,100 input and 210 output tokens per ticket. An earlier run of the same prompt and model differed by one case on intent, sentiment and priority: at 50 cases, differences of one or two cases are noise. This is the first candidate for D5; a second candidate model is still needed.
+  - Each report's run folder (manifest, predictions, metrics) is committed under [`evaluation/results/`](../evaluation/results/).
+  - [Comparison of the two runs](../evaluation/reports/comparison-openai-gpt-6-luna-vs-keyword-baseline-development-v1.md) (and its [JSON](../evaluation/results/comparison-openai-gpt-6-luna-vs-keyword-baseline-development-v1.json)): side-by-side metrics, confusion matrices, which tickets each system got right, and every priority error. Neither system missed an urgent ticket; the model's 4 priority errors are all one level too low, the baseline's 5 mostly too high.
+  - [Consistency, latency and reliability of `gpt-6-luna`](../evaluation/results/20261207T160442Z-consistency-openai-gpt-6-luna/report.md): 15 selected tickets, 3 runs each, 45 of 45 answered. Category, subcategory and intent identical across runs on every ticket; sentiment on 12 of 15 and priority on 13 of 15. Both priority flips are one level at a boundary (ev-018 high/normal, ev-005 normal/low); the 4 urgent tickets were urgent every time. Latency p50 2.4 s, p95 3.0 s.
+- **Consistency experiment:** `uv run python -m evaluation.consistency --live` runs the tickets in `evaluation/datasets/consistency-subset-v1.json` (chosen for coverage, each with its reason) through the configured OpenAI model 3 times, one request at a time, and records every attempt; without `--live`, or above `--max-calls` (default 60), it refuses before any call. `--from <experiment folder>` regenerates the report from the stored attempts without calling anything.
 - **Comparison:** `uv run python -m evaluation.compare RUN_A RUN_B --json <path> --report <path>` compares two stored run folders without calling any provider. It refuses runs on different dataset or taxonomy versions, duplicate or unknown case IDs and malformed lines; a missing or failed prediction is reported by case ID and counts as wrong. The same runs always give the same output.
 
   Independently written and labelled tickets are needed before any score means much.
@@ -104,7 +104,7 @@ Evaluation is built in two stages, so that measurement starts as soon as there i
 
 ### Test case format
 
-One JSON object per line (`data/evaluation/*.jsonl` at the repository root):
+One JSON object per line (`evaluation/datasets/*.jsonl` at the repository root):
 
 ```json
 {
@@ -200,8 +200,8 @@ One JSON object per line (`data/evaluation/*.jsonl` at the repository root):
 ## How evaluations run
 
 - Automated tests never call OpenAI. They use a fake provider returning fixed or deliberately malformed output, or the replay provider.
-- The evaluation runner and `apps/api/tests/evaluation/` call the real model only when explicitly enabled.
-- Results files are not committed raw; summaries go into the docs with their versions.
+- The evaluation runner calls the real model only when explicitly enabled (`--live`). Opt-in tests against the real model are planned in `apps/api/tests/evaluation/`; none exist yet.
+- Run folders are written to `evaluation/results/`. A run is committed only when a report in `evaluation/reports/` relies on it, so every committed number can be traced to its predictions.
 - Later: development-set metrics run in CI for prompt, model, taxonomy or rule changes.
 
 ## Honest limits

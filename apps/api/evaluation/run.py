@@ -4,7 +4,7 @@
     uv run python -m evaluation.run --provider openai --live [--report PATH]
 
 Options: --dataset PATH (default: the development set), --results-dir PATH (default:
-<repo>/eval-results, git-ignored), --report PATH (otherwise the report is printed).
+<repo>/evaluation/results), --report PATH (otherwise the report is printed).
 
 `openai` makes one paid API call per case, so it also needs `--live`; without it the command
 stops before any call. It uses OPENAI_API_KEY and SUPPORTPILOT_OPENAI_MODEL from the settings
@@ -31,6 +31,7 @@ import openai
 
 from core.config import load_settings
 from core.taxonomy import TAXONOMY_VERSION
+from evaluation import DATASETS_DIR, PROJECT_ROOT, RESULTS_DIR
 from evaluation.baseline import BASELINE_RULES_VERSION, KeywordBaselineProvider
 from evaluation.dataset import load_dataset
 from evaluation.report import render_markdown
@@ -40,9 +41,8 @@ from interpretation.prompts import ANALYZE_PROMPT
 from interpretation.provider import InterpretationProvider
 from providers.openai_provider import CORRECTIVE_RETRIES, build_openai_client, build_openai_provider
 
-_REPO_ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_DATASET = _REPO_ROOT / "data" / "evaluation" / "development-v1.jsonl"
-DEFAULT_RESULTS_DIR = _REPO_ROOT / "eval-results"
+DEFAULT_DATASET = DATASETS_DIR / "development-v1.jsonl"
+DEFAULT_RESULTS_DIR = RESULTS_DIR
 
 
 @dataclass
@@ -105,7 +105,7 @@ def _code_version() -> dict[str, Any]:
     def git(*args: str) -> str | None:
         try:
             done = subprocess.run(
-                ["git", "-C", str(_REPO_ROOT), *args], capture_output=True, text=True, check=True
+                ["git", "-C", str(PROJECT_ROOT), *args], capture_output=True, text=True, check=True
             )
         except (OSError, subprocess.CalledProcessError):
             return None
