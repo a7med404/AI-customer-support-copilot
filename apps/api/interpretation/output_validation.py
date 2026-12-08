@@ -17,7 +17,7 @@ from pydantic import TypeAdapter, ValidationError
 
 from core.errors import InvalidProviderOutputError
 from core.taxonomy import DateRole
-from core.types import BookingReference
+from core.value_types import BookingReference
 from interpretation.models import (
     AmountEntity,
     AnalysisWarning,

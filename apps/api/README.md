@@ -31,8 +31,8 @@ Replay recordings (`providers/recordings/`) are real OpenAI runs of synthetic ti
 
 | Task | Command |
 |---|---|
-| Record a new synthetic ticket | `uv run python -m providers.record NAME --subject "..." --body "..."` |
-| Re-record every recording after a prompt or taxonomy change | `uv run python -m providers.record --refresh` |
+| Record a new synthetic ticket | `uv run python -m providers.record_replays NAME --subject "..." --body "..."` |
+| Re-record every recording after a prompt or taxonomy change | `uv run python -m providers.record_replays --refresh` |
 
 With the API running: health at <http://127.0.0.1:8000/api/v1/health>, Swagger (developer tool) at <http://127.0.0.1:8000/docs>.
 
@@ -62,6 +62,6 @@ apps/api/
     └── integration/   # HTTP endpoints via TestClient
 ```
 
-Inside a feature, file names say what a file holds: `models.py` (data shapes), `service.py` (use cases), `rules.py` or `ranking.py` (pure logic), and `store.py`, `fixtures.py` or `library.py` (where the data comes from). Interfaces sit next to their feature; only `main.py` chooses implementations.
+Inside a feature, file names say what a file holds: `models.py` (data shapes), `use_cases.py` or a verb-named file such as `analyze.py` and `investigate.py` (use cases), `rules.py` or `ranking.py` (pure logic), `lookup.py`, `store.py` or `library.py` (an interface for getting data, sometimes with its in-memory implementation), `fixtures.py` (mocks over synthetic data), and `router.py` and `schemas.py` (HTTP). Interfaces sit next to their feature; only `main.py` chooses implementations.
 
 Data a module reads at runtime lives in that module and is found from the module's own location, so commands work from any working directory ([ADR 0016](../../docs/adr/0016-data-lives-with-its-owner.md)).

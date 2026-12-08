@@ -30,8 +30,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Analyze */
-        post: operations["analyze_api_v1_tickets_analyze_post"];
+        /**
+         * Analyze Ticket Text
+         * @description Analyses a ticket without storing it.
+         */
+        post: operations["analyze_ticket_text_api_v1_tickets_analyze_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -45,11 +48,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Inbox */
-        get: operations["inbox_api_v1_tickets_get"];
+        /** List Inbox */
+        get: operations["list_inbox_api_v1_tickets_get"];
         put?: never;
-        /** Create */
-        post: operations["create_api_v1_tickets_post"];
+        /** Create Ticket */
+        post: operations["create_ticket_api_v1_tickets_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -63,8 +66,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get */
-        get: operations["get_api_v1_tickets__ticket_id__get"];
+        /** Get Ticket */
+        get: operations["get_ticket_api_v1_tickets__ticket_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -82,8 +85,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Analyse */
-        post: operations["analyse_api_v1_tickets__ticket_id__analysis_post"];
+        /**
+         * Analyze Stored Ticket
+         * @description Analyses a stored ticket and keeps the result as its latest analysis.
+         */
+        post: operations["analyze_stored_ticket_api_v1_tickets__ticket_id__analysis_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -480,7 +486,7 @@ export interface operations {
             };
         };
     };
-    analyze_api_v1_tickets_analyze_post: {
+    analyze_ticket_text_api_v1_tickets_analyze_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -540,7 +546,7 @@ export interface operations {
             };
         };
     };
-    inbox_api_v1_tickets_get: {
+    list_inbox_api_v1_tickets_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -560,7 +566,7 @@ export interface operations {
             };
         };
     };
-    create_api_v1_tickets_post: {
+    create_ticket_api_v1_tickets_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -602,7 +608,7 @@ export interface operations {
             };
         };
     };
-    get_api_v1_tickets__ticket_id__get: {
+    get_ticket_api_v1_tickets__ticket_id__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -642,7 +648,7 @@ export interface operations {
             };
         };
     };
-    analyse_api_v1_tickets__ticket_id__analysis_post: {
+    analyze_stored_ticket_api_v1_tickets__ticket_id__analysis_post: {
         parameters: {
             query?: never;
             header?: never;

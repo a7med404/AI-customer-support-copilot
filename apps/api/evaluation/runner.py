@@ -35,7 +35,7 @@ from evaluation.metrics import (
 )
 from interpretation.analyze import analyze_ticket
 from interpretation.models import AnalysisWarning, Interpretation
-from interpretation.provider import InterpretationProvider, TokenUsage
+from interpretation.provider_interface import InterpretationProvider, TokenUsage
 from providers.replay_provider import ReplayInterpretationProvider
 
 MAX_CONSECUTIVE_UNAVAILABLE = 3

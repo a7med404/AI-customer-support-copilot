@@ -14,7 +14,7 @@ unique booking IDs, references and transaction references, and every payment, re
 simulation pointing at a booking that exists. A broken file stops startup with the problem
 named, rather than failing one lookup later.
 
-The booking service is here (`FixtureBookingDirectory`); the payment and refund services over
+The booking service is here (`FixtureBookingLookup`); the payment and refund services over
 the same fixtures are in `payments/fixtures.py`. The services hold immutable records, so
 callers can't change the data or each other's results, and the same key always gives the same
 answer. Fixture details (`note`, `car_park_id`) stay here: callers only ever see domain
@@ -32,7 +32,7 @@ from pydantic import BaseModel, ConfigDict, EmailStr, TypeAdapter, ValidationErr
 from bookings import DATA_DIR as BOOKINGS_DATA_DIR
 from bookings.models import BookingRecord, BookingStatus, CarPark
 from core.errors import BusinessServiceUnavailable, InvalidLookupKey
-from core.types import BookingReference
+from core.value_types import BookingReference
 from payments import DATA_DIR as PAYMENTS_DATA_DIR
 from payments.models import PaymentRecord, RefundRecord
 
@@ -174,8 +174,8 @@ def fail_if_simulated(service: str, failure: Failure | None) -> None:
         raise BusinessServiceUnavailable(service, failure)
 
 
-class FixtureBookingDirectory:
-    """A `BookingDirectory` over the fixtures. Lookups are by booking reference only."""
+class FixtureBookingLookup:
+    """A `BookingLookup` over the fixtures. Lookups are by booking reference only."""
 
     def __init__(self, fixtures: BusinessFixtures) -> None:
         self._fixtures = fixtures

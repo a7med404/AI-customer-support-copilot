@@ -13,7 +13,7 @@ from typing import Literal, Self
 from pydantic import BaseModel, ConfigDict, ValidationError, model_validator
 
 from core.taxonomy import SUBCATEGORIES, Category, Intent, Priority, Sentiment, Subcategory
-from core.types import BookingReference
+from core.value_types import BookingReference
 from interpretation.models import TicketText
 from tickets.schemas import AnalyzeTicketRequest
 

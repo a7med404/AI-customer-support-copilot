@@ -1,4 +1,5 @@
-"""Payments and refunds: records, service interfaces and their mocks over synthetic fixtures."""
+"""Payments and refunds: records, the payment and refund lookup interfaces and their mocks over
+synthetic fixtures."""
 
 from pathlib import Path
 

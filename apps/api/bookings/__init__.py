@@ -1,4 +1,4 @@
-"""Bookings: records, the booking service interface and its mock over synthetic fixtures."""
+"""Bookings: records, the booking lookup interface and its mock over synthetic fixtures."""
 
 from pathlib import Path
 

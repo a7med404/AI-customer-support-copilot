@@ -19,7 +19,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, EmailStr, field_validator
 
-from core.types import BookingReference
+from core.value_types import BookingReference
 
 
 class _Record(BaseModel):

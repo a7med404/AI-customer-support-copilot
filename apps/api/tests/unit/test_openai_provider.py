@@ -18,7 +18,7 @@ from openai import OpenAI
 from core.errors import InvalidProviderOutputError, ProviderUnavailableError
 from interpretation.models import TicketText
 from interpretation.prompts import Prompt
-from interpretation.provider import TokenUsage
+from interpretation.provider_interface import TokenUsage
 from providers.openai_provider import (
     OUTPUT_FORMAT,
     ModelPrice,

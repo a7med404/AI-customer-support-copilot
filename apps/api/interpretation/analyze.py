@@ -14,8 +14,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from interpretation.models import AnalysisWarning, Interpretation, TicketText
-from interpretation.normalize import normalize_interpretation, parse_provider_output
-from interpretation.provider import InterpretationProvider, TokenUsage
+from interpretation.output_validation import normalize_interpretation, parse_provider_output
+from interpretation.provider_interface import InterpretationProvider, TokenUsage
 
 
 @dataclass(frozen=True)

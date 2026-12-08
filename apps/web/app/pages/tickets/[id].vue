@@ -35,19 +35,19 @@ const priority = computed<InboxPriority | null>(() =>
     : null,
 )
 
-const { run: runAnalysis, pending: analysing, error: analysisError } = useApiAction(
-  ticketsApi.analyse,
+const { run: runAnalysis, pending: analyzing, error: analysisError } = useApiAction(
+  ticketsApi.analyze,
 )
 
-async function analyse() {
+async function analyze() {
   if (await runAnalysis(ticketId.value)) await refresh()
 }
 
 // Arriving from the new-ticket page: analyse straight away, once.
 onMounted(async () => {
-  if (route.query.analyse !== '1') return
+  if (route.query.analyze !== '1') return
   await router.replace({ query: {} })
-  if (ticket.value?.status === 'new') await analyse()
+  if (ticket.value?.status === 'new') await analyze()
 })
 </script>
 
@@ -102,7 +102,7 @@ onMounted(async () => {
               :description="analysisError.message"
             />
             <div
-              v-if="analysing"
+              v-if="analyzing"
               class="space-y-2"
               aria-hidden="true"
             >
@@ -114,16 +114,16 @@ onMounted(async () => {
               <UButton
                 v-if="!analysisError || analysisError.retryable"
                 icon="i-lucide-signpost"
-                :loading="analysing"
-                :disabled="analysing"
-                :label="analysing ? 'Analysing…' : analysisError ? 'Try again' : 'Analyse ticket'"
-                @click="analyse"
+                :loading="analyzing"
+                :disabled="analyzing"
+                :label="analyzing ? 'Analysing…' : analysisError ? 'Try again' : 'Analyse ticket'"
+                @click="analyze"
               />
               <p
                 class="text-sm text-muted"
                 aria-live="polite"
               >
-                {{ analysing ? 'Reading the customer\'s message…' : '' }}
+                {{ analyzing ? 'Reading the customer\'s message…' : '' }}
               </p>
             </div>
           </div>

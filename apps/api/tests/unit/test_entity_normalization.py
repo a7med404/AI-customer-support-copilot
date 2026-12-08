@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 
 from interpretation.models import Interpretation, WarningCode
-from interpretation.normalize import normalize_interpretation, parse_provider_output
+from interpretation.output_validation import normalize_interpretation, parse_provider_output
 
 
 def normalize(output: dict[str, Any], **entities: Any):

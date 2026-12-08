@@ -10,7 +10,7 @@ from decimal import Decimal
 from bookings.models import BookingData, BookingStatus
 from core.taxonomy import DateRole
 from interpretation.models import Interpretation, TicketText
-from interpretation.normalize import canonical_booking_reference
+from interpretation.output_validation import canonical_booking_reference
 from investigation.models import (
     BookingReferenceUsed,
     ClaimCheck,

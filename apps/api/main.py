@@ -12,16 +12,16 @@ from fastapi import FastAPI
 from pydantic import ValidationError
 
 from core import health
-from core.api_errors import register_error_handlers
 from core.config import ConfigurationError, Settings, load_settings
+from core.http_errors import register_error_handlers
 from core.version import VERSION
-from interpretation.provider import InterpretationProvider
+from interpretation.provider_interface import InterpretationProvider
 from providers.openai_provider import build_openai_provider
 from providers.replay_provider import ReplayInterpretationProvider
 from tickets import router as tickets_router
 from tickets.schemas import AnalyzeTicketRequest
-from tickets.service import create_ticket
 from tickets.store import InMemoryTicketStore, TicketStore
+from tickets.use_cases import create_ticket
 
 API_V1_PREFIX = "/api/v1"
 

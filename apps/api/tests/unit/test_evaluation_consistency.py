@@ -27,7 +27,7 @@ from evaluation.consistency_report import render_consistency
 from evaluation.dataset import Dataset, load_dataset
 from evaluation.runner import EvaluationAborted, EvaluationError
 from interpretation.models import RawInterpretation, TicketText
-from interpretation.provider import ProviderResult, TokenUsage
+from interpretation.provider_interface import ProviderResult, TokenUsage
 from providers.replay_provider import ReplayInterpretationProvider
 
 DATASET = DATASETS_DIR / "development-v1.jsonl"

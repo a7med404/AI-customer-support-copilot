@@ -9,9 +9,9 @@ import pytest
 from core.config import Settings
 from core.errors import InterpretationError, NoReplayRecordingError
 from interpretation.models import TicketText, WarningCode
-from interpretation.normalize import normalize_interpretation
+from interpretation.output_validation import normalize_interpretation
 from interpretation.prompts import ANALYZE_PROMPT_VERSION
-from interpretation.provider import InterpretationProvider
+from interpretation.provider_interface import InterpretationProvider
 from providers.replay_provider import (
     ReplayInterpretationProvider,
     ReplayRecordingError,

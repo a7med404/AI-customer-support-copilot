@@ -16,6 +16,6 @@ export const ticketsApi = {
   get: (ticketId: string) => $fetch<TicketResponse>(path(ticketId)),
   create: (request: AnalyzeTicketRequest) =>
     $fetch<TicketResponse>('/api/v1/tickets', { method: 'POST', body: request }),
-  analyse: (ticketId: string) =>
+  analyze: (ticketId: string) =>
     $fetch<AnalyzeTicketResponse>(`${path(ticketId)}/analysis`, { method: 'POST' }),
 }

@@ -51,7 +51,7 @@ from evaluation.runner import (
     evaluate,
 )
 from evaluation.storage import new_run_id, prediction_record
-from interpretation.provider import InterpretationProvider
+from interpretation.provider_interface import InterpretationProvider
 
 DEFAULT_SUBSET = DATASETS_DIR / "consistency-subset-v1.json"
 FIELDS = ("category", "subcategory", "intent", "sentiment", "priority")

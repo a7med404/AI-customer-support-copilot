@@ -1,7 +1,7 @@
 """Records replay files from real OpenAI runs (docs/adr/0008-replay-llm-provider.md).
 
-    uv run python -m providers.record NAME --body "..." [--subject "..."]
-    uv run python -m providers.record --refresh
+    uv run python -m providers.record_replays NAME --body "..." [--subject "..."]
+    uv run python -m providers.record_replays --refresh
 
 The first form analyses one new synthetic ticket and writes `providers/recordings/NAME.json`. The
 second re-runs every existing recording's ticket with the current prompt and overwrites it;

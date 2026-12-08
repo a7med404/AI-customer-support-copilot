@@ -2,10 +2,10 @@
 
 import pytest
 
-from bookings.fixtures import FixtureBookingDirectory, load_business_fixtures
+from bookings.fixtures import FixtureBookingLookup, load_business_fixtures
+from investigation.investigate import BusinessServices, investigate
 from investigation.models import ClaimOutcome, FactStatus, InvestigationWarningCode
-from investigation.service import BusinessServices, investigate
-from payments.fixtures import FixturePaymentLedger, FixtureRefundLedger
+from payments.fixtures import FixturePaymentLookup, FixtureRefundLookup
 from tests.support.investigation import NOW, request
 
 
@@ -13,9 +13,9 @@ from tests.support.investigation import NOW, request
 def services() -> BusinessServices:
     fixtures = load_business_fixtures()
     return BusinessServices(
-        FixtureBookingDirectory(fixtures),
-        FixturePaymentLedger(fixtures),
-        FixtureRefundLedger(fixtures),
+        FixtureBookingLookup(fixtures),
+        FixturePaymentLookup(fixtures),
+        FixtureRefundLookup(fixtures),
     )
 
 

@@ -11,7 +11,7 @@ from typing import Protocol
 from bookings.models import BookingRecord
 
 
-class BookingDirectory(Protocol):
+class BookingLookup(Protocol):
     def find(self, reference: str) -> BookingRecord | None:
         """The booking with this reference (`PF-` and 5 digits), or None if there is none.
         Raises `InvalidLookupKey` for a malformed reference."""

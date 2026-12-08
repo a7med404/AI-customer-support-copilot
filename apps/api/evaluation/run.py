@@ -38,7 +38,7 @@ from evaluation.report import render_markdown
 from evaluation.runner import EvaluationAborted, EvaluationError, check_provider, evaluate
 from evaluation.storage import RunWriter, new_run_id
 from interpretation.prompts import ANALYZE_PROMPT
-from interpretation.provider import InterpretationProvider
+from interpretation.provider_interface import InterpretationProvider
 from providers.openai_provider import CORRECTIVE_RETRIES, build_openai_client, build_openai_provider
 
 DEFAULT_DATASET = DATASETS_DIR / "development-v1.jsonl"

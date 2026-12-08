@@ -108,7 +108,7 @@ flowchart LR
 
 - `core` imports no feature. Every feature may use it.
 - Pure logic (models, `rules.py`, `ranking.py`, interpretation validation) has no I/O, no FastAPI and no OpenAI SDK, and is tested without mocks.
-- Use cases (`service.py`, `interpretation/analyze.py`) depend on **interfaces** that sit next to their feature: the provider interface in `interpretation/provider.py`, the business services in `bookings/directory.py` and `payments/ledgers.py`, the policy library and ticket store in their own modules. Never on an implementation. `main.py` plugs in real implementations; tests plug in fakes.
+- Use cases (`tickets/use_cases.py`, `interpretation/analyze.py`, `investigation/investigate.py`) depend on **interfaces** that sit next to their feature: the provider interface in `interpretation/provider_interface.py`, the booking, payment and refund lookups in `bookings/lookup.py` and `payments/lookups.py`, the policy library and ticket store in their own modules. Never on an implementation. `main.py` plugs in real implementations; tests plug in fakes.
 - `bookings` and `payments` depend on each other only through the fixture loader (`bookings/fixtures.py`), which checks every payment and refund against its booking. Their models don't.
 - Routers (`tickets/router.py`, `core/health.py`) only translate HTTP to the use case and back. No business logic.
 - The OpenAI SDK is imported only in the OpenAI provider.

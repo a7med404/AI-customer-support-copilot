@@ -43,9 +43,9 @@ from openai.types.responses import Response
 from core.config import Settings
 from core.errors import InvalidProviderOutputError, ProviderUnavailableError
 from interpretation.models import RawInterpretation, TicketText
-from interpretation.normalize import parse_provider_output
+from interpretation.output_validation import parse_provider_output
 from interpretation.prompts import ANALYZE_PROMPT, Prompt, render_ticket
-from interpretation.provider import ProviderResult, TokenUsage
+from interpretation.provider_interface import ProviderResult, TokenUsage
 
 OUTPUT_FORMAT: dict[str, Any] = {
     "type": "json_schema",

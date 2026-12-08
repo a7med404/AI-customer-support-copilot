@@ -9,35 +9,35 @@ from typing import Any
 import pytest
 
 from bookings import DATA_DIR as BOOKINGS_DATA_DIR
-from bookings.directory import BookingDirectory
-from bookings.fixtures import BusinessFixtureError, FixtureBookingDirectory, load_business_fixtures
+from bookings.fixtures import BusinessFixtureError, FixtureBookingLookup, load_business_fixtures
+from bookings.lookup import BookingLookup
 from bookings.models import BookingData, BookingStatus, booking_data
 from core.config import Settings
 from core.errors import BusinessServiceUnavailable, InvalidLookupKey
 from payments import DATA_DIR as PAYMENTS_DATA_DIR
-from payments.fixtures import FixturePaymentLedger, FixtureRefundLedger
-from payments.ledgers import PaymentLedger, RefundLedger
+from payments.fixtures import FixturePaymentLookup, FixtureRefundLookup
+from payments.lookups import PaymentLookup, RefundLookup
 from payments.models import PaymentData, PaymentStatus, RefundStatus, payment_data, refund_data
 
 REPO = Path(__file__).resolve().parents[4]
 
 
 @pytest.fixture
-def services() -> tuple[FixtureBookingDirectory, FixturePaymentLedger, FixtureRefundLedger]:
+def services() -> tuple[FixtureBookingLookup, FixturePaymentLookup, FixtureRefundLookup]:
     """Fresh services per test, from the committed files: no shared state between tests."""
     fixtures = load_business_fixtures()
     return (
-        FixtureBookingDirectory(fixtures),
-        FixturePaymentLedger(fixtures),
-        FixtureRefundLedger(fixtures),
+        FixtureBookingLookup(fixtures),
+        FixturePaymentLookup(fixtures),
+        FixtureRefundLookup(fixtures),
     )
 
 
 def test_they_implement_the_ports(services) -> None:
     bookings, payments, refunds = services
-    _: BookingDirectory = bookings
-    _p: PaymentLedger = payments
-    _r: RefundLedger = refunds
+    _: BookingLookup = bookings
+    _p: PaymentLookup = payments
+    _r: RefundLookup = refunds
 
 
 # Bookings
@@ -147,8 +147,8 @@ def test_the_same_key_always_gives_the_same_answer(services) -> None:
     fresh = load_business_fixtures()
 
     assert bookings.find("PF-27741") == bookings.find("PF-27741")
-    assert bookings.find("PF-27741") == FixtureBookingDirectory(fresh).find("PF-27741")
-    assert payments.payment_for("bk_27741") == FixturePaymentLedger(fresh).payment_for("bk_27741")
+    assert bookings.find("PF-27741") == FixtureBookingLookup(fresh).find("PF-27741")
+    assert payments.payment_for("bk_27741") == FixturePaymentLookup(fresh).payment_for("bk_27741")
 
 
 def test_callers_cannot_change_the_data(services) -> None:

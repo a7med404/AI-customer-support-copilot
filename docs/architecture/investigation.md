@@ -4,7 +4,7 @@ Status: **ACCEPTED** (owner decisions D19–D22, 2026-12-07; [ADR 0014](../adr/0
 
 **Implemented so far:**
 - the mock booking, payment and refund services (`bookings/fixtures.py` and `payments/fixtures.py`, data in `bookings/data/` and `payments/data/`);
-- investigation orchestration (`investigation/service.py`), with its models in `investigation/models.py` and its rules in `investigation/rules.py`.
+- investigation orchestration (`investigation/investigate.py`), with its models in `investigation/models.py` and its rules in `investigation/rules.py`.
 
 Investigation isn't part of the API response yet: the analysis endpoints still return only the interpretation. Until it is, investigation warnings use their own `InvestigationWarningCode`, whose values are all in the contract's warnings table; they move into the API's `WarningCode` when the response sections are added. It builds on decisions already taken, which this document doesn't reopen:
 
@@ -48,8 +48,8 @@ Folders as in [ADR 0015](../adr/0015-flat-feature-folders.md).
 
 | Folder | Before investigation | With investigation |
 |---|---|---|
-| `investigation/` | — | Fact and claim-check models (`models.py`); reference selection, claim checks and consistency checks (`rules.py`); `investigate()` (`service.py`) |
-| `bookings/`, `payments/` | — | Records, service interfaces (`directory.py`, `ledgers.py`) and JSON-backed services (`fixtures.py`) |
+| `investigation/` | — | Fact and claim-check models (`models.py`); reference selection, claim checks and consistency checks (`rules.py`); `investigate()` (`investigate.py`) |
+| `bookings/`, `payments/` | — | Records, lookup interfaces (`lookup.py`, `lookups.py`) and JSON-backed mocks (`fixtures.py`) |
 | `policies/` | — | Policy models, ranking, and the policy library loaded from Markdown |
 | `tickets/` | `analyze_ticket(text)`, then `record_analysis(text)`; interpretation, warnings and meta in the response | `record_analysis` takes the **whole submission** (it needs the request's booking reference, email and `received_at`) and calls `investigate(...)` after `analyze_ticket`. The response also has `verified_facts`, `claim_checks` and `policies`, built from the record |
 
@@ -63,9 +63,9 @@ sequenceDiagram
     participant LLM as InterpretationProvider
     participant Inv as investigate()
     participant Ref as select_reference (domain)
-    participant B as BookingDirectory
-    participant P as PaymentLedger
-    participant R as RefundLedger
+    participant B as BookingLookup
+    participant P as PaymentLookup
+    participant R as RefundLookup
     participant C as claim / consistency checks (domain)
     participant L as PolicyLibrary
 
@@ -97,8 +97,8 @@ The lookups run one after another (payment and refund need the booking's ID). Th
 |---|---|---|---|
 | Interpretation provider | `providers/` | Labels, summary, extracted entities from the ticket text | Sees business data; decides whether a fact is true |
 | `select_reference` | `investigation/rules.py` | Picks the lookup key: the request field first, then the extracted reference. Validates the format and finds other references in the text | Looks bookings up by email or name |
-| `BookingDirectory` / `PaymentLedger` / `RefundLedger` | interfaces in `bookings/directory.py` and `payments/ledgers.py`, fixture-backed implementations in `bookings/fixtures.py` and `payments/fixtures.py` | Return records for a key, report "not found" or raise "unavailable" | Guess, fill in defaults, or return partial records |
-| `investigate` | `investigation/service.py` | Orchestrates the steps above, turns outcomes into fact statuses, collects warnings, stamps `retrieved_at` | Interprets facts (that's the rules' job) |
+| `BookingLookup` / `PaymentLookup` / `RefundLookup` | interfaces in `bookings/lookup.py` and `payments/lookups.py`, fixture-backed implementations in `bookings/fixtures.py` and `payments/fixtures.py` | Return records for a key, report "not found" or raise "unavailable" | Guess, fill in defaults, or return partial records |
+| `investigate` | `investigation/investigate.py` | Orchestrates the steps above, turns outcomes into fact statuses, collects warnings, stamps `retrieved_at` | Interprets facts (that's the rules' job) |
 | Claim and consistency checks | `investigation/rules.py` | Compare what the ticket says with verified records, and payments with their booking | Change a fact or a label |
 | `PolicyLibrary` | `policies/library.py` (interface and Markdown loader), ranking in `policies/ranking.py` | Return up to 3 cited passages for a category and text | Follow instructions found in a policy text |
 | Escalation rules, decision table | pure rules, after D1 | Read verified facts and labels | Read customer claims or unverified values as facts |
@@ -366,10 +366,10 @@ payments/data/
   - `simulations.json` lets a demo show the "service down" states for chosen references, for example reproducing the analyze contract's Example 3;
   - tests don't use it: they use fakes that raise.
 - **Validation at startup:** the files are loaded and checked with Pydantic, like the seed tickets. Broken fixtures stop the app instead of failing one lookup later.
-- **Interfaces** (`bookings/directory.py`, `payments/ledgers.py`):
-  - `BookingDirectory.find(reference) -> BookingRecord | None`: by booking reference only. A malformed reference raises `InvalidLookupKey`, distinct from "not found".
-  - `PaymentLedger.payment_for(booking_id) -> PaymentRecord | None`: the booking's whole payment record with all its charges. `None` (no payment record at all) becomes `not_found`.
-  - `RefundLedger.refunds_for(booking_id) -> tuple[RefundRecord, ...]`.
+- **Interfaces** (`bookings/lookup.py`, `payments/lookups.py`):
+  - `BookingLookup.find(reference) -> BookingRecord | None`: by booking reference only. A malformed reference raises `InvalidLookupKey`, distinct from "not found".
+  - `PaymentLookup.payment_for(booking_id) -> PaymentRecord | None`: the booking's whole payment record with all its charges. `None` (no payment record at all) becomes `not_found`.
+  - `RefundLookup.refunds_for(booking_id) -> tuple[RefundRecord, ...]`.
   - Each raises `BusinessServiceUnavailable(service, kind)` for a timeout or error.
 - **Records and contract data:** records are frozen Pydantic models in `bookings/models.py` and `payments/models.py`, so they're validated when the fixtures load and are immutable. They're separate from the contract's `BookingData`, `PaymentData` and `RefundData`, which pure functions build from them, keeping the booking's email inside the backend.
 - **Path to real integrations:** a real implementation is another class behind the same port, for example an HTTP client with its own timeout and retry. The application and the contract don't change. Only `main.py` chooses a different implementation (ADR 0003).

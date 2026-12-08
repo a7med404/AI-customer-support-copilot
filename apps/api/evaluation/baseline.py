@@ -21,7 +21,7 @@ from dataclasses import dataclass
 
 from core.taxonomy import SUBCATEGORIES, Intent, Priority, Sentiment, Subcategory
 from interpretation.models import RawInterpretation, TicketText
-from interpretation.provider import ProviderResult
+from interpretation.provider_interface import ProviderResult
 
 BASELINE_MODEL = "keyword-baseline"
 BASELINE_RULES_VERSION = "keyword-rules-v1"

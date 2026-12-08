@@ -12,7 +12,7 @@ from core.config import Settings
 from core.errors import InvalidProviderOutputError, ProviderUnavailableError
 from interpretation.models import RawInterpretation, TicketText
 from interpretation.prompts import ANALYZE_PROMPT_VERSION
-from interpretation.provider import ProviderResult, TokenUsage
+from interpretation.provider_interface import ProviderResult, TokenUsage
 from main import create_app
 
 RECORDINGS = Settings().recordings_dir

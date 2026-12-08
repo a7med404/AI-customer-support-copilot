@@ -2,17 +2,18 @@
 tickets behind the inbox (docs/api/tickets-inbox.md).
 
 Handlers only translate HTTP to the use cases and back: validation happens in the request
-model, orchestration in `tickets.service` and `interpretation.analyze`, error mapping in
-`core.api_errors`.
+model, orchestration in `tickets.use_cases` and `interpretation.analyze`, error mapping in
+`core.http_errors`. Each handler is named after the use case it calls.
 """
 
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, status
 
-from core.api_errors import ERROR_RESPONSES, TICKET_ERROR_RESPONSES, ErrorResponse
+from core.http_errors import ERROR_RESPONSES, TICKET_ERROR_RESPONSES, ErrorResponse
 from interpretation.models import TicketText
-from interpretation.provider import InterpretationProvider
+from interpretation.provider_interface import InterpretationProvider
+from tickets import use_cases
 from tickets.models import AnalysisRecord, Ticket, TicketSubmission, preview
 from tickets.schemas import (
     AnalysisMeta,
@@ -25,13 +26,6 @@ from tickets.schemas import (
     LatencyMs,
     TicketResponse,
     Usage,
-)
-from tickets.service import (
-    analyse_stored_ticket,
-    create_ticket,
-    get_ticket,
-    list_inbox,
-    record_analysis,
 )
 from tickets.store import TicketStore
 
@@ -53,9 +47,11 @@ Store = Annotated[TicketStore, Depends(get_ticket_store)]
 
 
 @router.post("/tickets/analyze", responses=ERROR_RESPONSES)
-def analyze(request: AnalyzeTicketRequest, provider: Provider) -> AnalyzeTicketResponse:
+def analyze_ticket_text(request: AnalyzeTicketRequest, provider: Provider) -> AnalyzeTicketResponse:
+    """Analyses a ticket without storing it."""
     # The provider sees the ticket text only: no email, no booking reference field.
-    record = record_analysis(TicketText(subject=request.subject, body=request.body), provider)
+    ticket_text = TicketText(subject=request.subject, body=request.body)
+    record = use_cases.record_analysis(ticket_text, provider)
     return analysis_response(record, request.external_id)
 
 
@@ -67,25 +63,28 @@ def analyze(request: AnalyzeTicketRequest, provider: Provider) -> AnalyzeTicketR
         409: {"model": ErrorResponse, "description": "ticket_store_full"},
     },
 )
-def create(request: AnalyzeTicketRequest, store: Store) -> TicketResponse:
-    return ticket_response(create_ticket(submission_from(request), store))
+def create_ticket(request: AnalyzeTicketRequest, store: Store) -> TicketResponse:
+    return ticket_response(use_cases.create_ticket(submission_from(request), store))
 
 
 @router.get("/tickets")
-def inbox(store: Store) -> InboxResponse:
-    return InboxResponse(tickets=[_inbox_ticket(ticket) for ticket in list_inbox(store)])
+def list_inbox(store: Store) -> InboxResponse:
+    return InboxResponse(tickets=[_inbox_ticket(ticket) for ticket in use_cases.list_inbox(store)])
 
 
 @router.get("/tickets/{ticket_id}", responses=TICKET_ERROR_RESPONSES)
-def get(ticket_id: str, store: Store) -> TicketResponse:
-    return ticket_response(get_ticket(store, ticket_id))
+def get_ticket(ticket_id: str, store: Store) -> TicketResponse:
+    return ticket_response(use_cases.get_ticket(store, ticket_id))
 
 
 @router.post(
     "/tickets/{ticket_id}/analysis", responses={**ERROR_RESPONSES, **TICKET_ERROR_RESPONSES}
 )
-def analyse(ticket_id: str, store: Store, provider: Provider) -> AnalyzeTicketResponse:
-    ticket = analyse_stored_ticket(store, ticket_id, provider)
+def analyze_stored_ticket(
+    ticket_id: str, store: Store, provider: Provider
+) -> AnalyzeTicketResponse:
+    """Analyses a stored ticket and keeps the result as its latest analysis."""
+    ticket = use_cases.analyze_stored_ticket(store, ticket_id, provider)
     assert ticket.latest_analysis is not None
     return analysis_response(ticket.latest_analysis, ticket.submission.external_id)
 

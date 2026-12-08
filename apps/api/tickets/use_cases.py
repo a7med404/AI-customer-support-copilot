@@ -14,7 +14,7 @@ from core.errors import TicketNotFoundError
 from core.taxonomy import TAXONOMY_VERSION
 from interpretation.analyze import analyze_ticket
 from interpretation.models import TicketText
-from interpretation.provider import InterpretationProvider
+from interpretation.provider_interface import InterpretationProvider
 from tickets.models import AnalysisRecord, Ticket, TicketSubmission, inbox_order
 from tickets.store import TicketStore
 
@@ -63,7 +63,7 @@ def get_ticket(store: TicketStore, ticket_id: str) -> Ticket:
     return ticket
 
 
-def analyse_stored_ticket(
+def analyze_stored_ticket(
     store: TicketStore, ticket_id: str, provider: InterpretationProvider
 ) -> Ticket:
     """Analyses a stored ticket's text and keeps the result as its latest analysis."""

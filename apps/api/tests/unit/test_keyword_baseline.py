@@ -6,8 +6,8 @@ from evaluation import DATASETS_DIR
 from evaluation.baseline import BASELINE_MODEL, BASELINE_RULES_VERSION, KeywordBaselineProvider
 from evaluation.dataset import load_dataset
 from interpretation.models import TicketText
-from interpretation.normalize import parse_provider_output
-from interpretation.provider import InterpretationProvider
+from interpretation.output_validation import parse_provider_output
+from interpretation.provider_interface import InterpretationProvider
 
 DATASET = DATASETS_DIR / "development-v1.jsonl"
 provider = KeywordBaselineProvider()
