@@ -12,7 +12,7 @@ cp .env.example .env        # optional: change NUXT_API_BASE_URL (default http:/
 pnpm dev                    # http://localhost:3000
 ```
 
-In another terminal, start the backend from `apps/api`: `uv run uvicorn supportpilot.main:app --reload`.
+In another terminal, start the backend from `apps/api`: `uv run uvicorn main:app --reload`.
 
 ## Design
 

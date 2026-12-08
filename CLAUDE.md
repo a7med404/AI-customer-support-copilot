@@ -154,12 +154,14 @@ Start with a modular monolith.
 
 Keep responsibilities separated:
 
-- API layer: HTTP endpoints and request handling.
-- Domain layer: Business concepts and domain rules.
-- Application layer: Use cases and orchestration.
-- AI layer: LLM provider integration, prompts and structured outputs.
-- Integration layer: Mock booking, payment and refund services, and policy retrieval.
-- Evaluation layer: Dataset and AI quality measurement.
+- HTTP: endpoints and request handling (`tickets/router.py`, `core/health.py`).
+- Business concepts and rules: models and pure rules in each feature (`models.py`, `rules.py`, `ranking.py`).
+- Use cases and orchestration: each feature's `service.py`, and `interpretation/analyze.py`.
+- AI: LLM providers in `providers/`; prompts, structured outputs and their validation in `interpretation/`.
+- Business data: mock booking, payment and refund services in `bookings/` and `payments/`; policy retrieval in `policies/`.
+- Evaluation: dataset and AI quality measurement in `evaluation/`.
+
+The backend is organised by feature, directly in `apps/api/` (ADR 0015); shared foundations are in `core/`.
 
 The repository is a monorepo with two independent applications: `apps/api/` (FastAPI backend) and `apps/web/` (Nuxt agent workspace), plus `data/` (synthetic data), `docs/` and `scripts/` at the root.
 

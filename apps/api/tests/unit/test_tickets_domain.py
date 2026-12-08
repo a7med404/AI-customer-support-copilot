@@ -4,8 +4,8 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from supportpilot.domain.models import Interpretation
-from supportpilot.domain.tickets import (
+from interpretation.models import Interpretation
+from tickets.models import (
     AnalysisRecord,
     Ticket,
     TicketStatus,

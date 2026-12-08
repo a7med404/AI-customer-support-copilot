@@ -8,25 +8,13 @@ from typing import Any
 
 import pytest
 
-from supportpilot.domain.business import (
-    BookingData,
-    BookingStatus,
-    PaymentData,
-    PaymentStatus,
-    RefundStatus,
-    booking_data,
-    payment_data,
-    refund_data,
-)
-from supportpilot.domain.errors import BusinessServiceUnavailable, InvalidLookupKey
-from supportpilot.domain.ports import BookingDirectory, PaymentLedger, RefundLedger
-from supportpilot.integrations.business_fixtures import (
-    BusinessFixtureError,
-    FixtureBookingDirectory,
-    FixturePaymentLedger,
-    FixtureRefundLedger,
-    load_business_fixtures,
-)
+from bookings.directory import BookingDirectory
+from bookings.fixtures import BusinessFixtureError, FixtureBookingDirectory, load_business_fixtures
+from bookings.models import BookingData, BookingStatus, booking_data
+from core.errors import BusinessServiceUnavailable, InvalidLookupKey
+from payments.fixtures import FixturePaymentLedger, FixtureRefundLedger
+from payments.ledgers import PaymentLedger, RefundLedger
+from payments.models import PaymentData, PaymentStatus, RefundStatus, payment_data, refund_data
 
 REPO = Path(__file__).resolve().parents[4]
 FIXTURES = REPO / "data" / "business"

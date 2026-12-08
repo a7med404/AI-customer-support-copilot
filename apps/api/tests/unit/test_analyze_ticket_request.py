@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from supportpilot.api.v1.schemas import AnalyzeTicketRequest, Channel
+from tickets.schemas import AnalyzeTicketRequest, Channel
 
 # The contract's example request.
 CONTRACT_EXAMPLE: dict[str, Any] = {

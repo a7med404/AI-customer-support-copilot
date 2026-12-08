@@ -11,7 +11,7 @@ Run from `apps/api/`:
 | Task | Command |
 |---|---|
 | Install dependencies | `uv sync` |
-| Run the API (with reload) | `uv run uvicorn supportpilot.main:app --reload` |
+| Run the API (with reload) | `uv run uvicorn main:app --reload` |
 | Run all tests | `uv run pytest` |
 | Run one test file | `uv run pytest tests/unit/test_analyze_ticket_request.py` |
 | Run tests matching a name | `uv run pytest -k booking_reference` |
@@ -21,34 +21,40 @@ Run from `apps/api/`:
 
 ## Settings
 
-Copy [`.env.example`](.env.example) to `.env` (git-ignored); the API reads it at startup, and real environment variables override it. Restart the API after changing it: `--reload` only watches code. All settings are documented in `src/supportpilot/config.py`. The tests ignore `.env` and shell settings. The default provider is `replay`, which needs no key. With `SUPPORTPILOT_LLM_PROVIDER=openai`, `OPENAI_API_KEY` and `SUPPORTPILOT_OPENAI_MODEL` are required, and every analysis is one paid OpenAI call.
+Copy [`.env.example`](.env.example) to `.env` (git-ignored); the API reads it at startup, and real environment variables override it. Restart the API after changing it: `--reload` only watches code. All settings are documented in `core/config.py`. The tests ignore `.env` and shell settings. The default provider is `replay`, which needs no key. With `SUPPORTPILOT_LLM_PROVIDER=openai`, `OPENAI_API_KEY` and `SUPPORTPILOT_OPENAI_MODEL` are required, and every analysis is one paid OpenAI call.
 
 ## Prompts and replay recordings
 
-The analysis prompt is `src/supportpilot/ai/prompts/<version>.md`; the current version is `ANALYZE_PROMPT_VERSION` in `src/supportpilot/ai/__init__.py`. A changed prompt is a new file and version, never an edit to a committed one.
+The analysis prompt is `interpretation/prompts/<version>.md`; the current version is `ANALYZE_PROMPT_VERSION` in `interpretation/prompts/__init__.py`. A changed prompt is a new file and version, never an edit to a committed one.
 
 Replay recordings (`data/recordings/`) are real OpenAI runs of synthetic tickets. With the openai provider configured:
 
 | Task | Command |
 |---|---|
-| Record a new synthetic ticket | `uv run python -m supportpilot.ai.record NAME --subject "..." --body "..."` |
-| Re-record every recording after a prompt or taxonomy change | `uv run python -m supportpilot.ai.record --refresh` |
+| Record a new synthetic ticket | `uv run python -m providers.record NAME --subject "..." --body "..."` |
+| Re-record every recording after a prompt or taxonomy change | `uv run python -m providers.record --refresh` |
 
 With the API running: health at <http://127.0.0.1:8000/api/v1/health>, Swagger (developer tool) at <http://127.0.0.1:8000/docs>.
 
 ## Layout
 
+One folder per feature, directly in `apps/api/` ([ADR 0015](../../docs/adr/0015-flat-feature-folders.md)). Commands run from this folder, which is how Python finds the packages; the backend isn't installed as a package.
+
 ```
-src/supportpilot/
-├── main.py            # app factory; chooses the interpretation provider
-├── config.py          # settings from the environment and .env
-├── api/               # HTTP endpoints, request/response schemas, error mapping
-├── application/       # use cases (analyze_ticket)
-├── domain/            # taxonomy, models, provider interface, validation
-├── ai/                # OpenAI and replay providers, prompts, recording command
-├── integrations/      # in-memory ticket store (ADR 0013)
-└── evaluation/        # dataset, metrics, keyword baseline, runner
-tests/
-├── unit/
-└── integration/       # HTTP endpoints via TestClient
+apps/api/
+├── main.py            # app factory: chooses the provider and store, registers the routes
+├── core/              # shared: settings, taxonomy, value types, errors, HTTP error mapping, health
+├── tickets/           # ticket endpoints and schemas, stored tickets, inbox use cases, ticket store
+├── interpretation/    # the AI's reading of a ticket: models, output validation, prompts, provider interface
+├── providers/         # LLM providers: OpenAI, replay, and the recording command
+├── investigation/     # investigation results, the rules behind them, and the orchestration
+├── bookings/          # booking records, the booking service interface, the fixture loader
+├── payments/          # payment and refund records, their service interfaces and fixtures
+├── policies/          # policy models, lexical ranking, the Markdown policy library
+├── evaluation/        # dataset, metrics, keyword baseline, runner, reports
+└── tests/
+    ├── unit/
+    └── integration/   # HTTP endpoints via TestClient
 ```
+
+Inside a feature, file names say what a file holds: `models.py` (data shapes), `service.py` (use cases), `rules.py` or `ranking.py` (pure logic), and `store.py`, `fixtures.py` or `library.py` (where the data comes from). Interfaces sit next to their feature; only `main.py` chooses implementations.

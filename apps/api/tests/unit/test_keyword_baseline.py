@@ -4,15 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from supportpilot.domain.interpretation import parse_provider_output
-from supportpilot.domain.models import TicketText
-from supportpilot.domain.ports import InterpretationProvider
-from supportpilot.evaluation.baseline import (
-    BASELINE_MODEL,
-    BASELINE_RULES_VERSION,
-    KeywordBaselineProvider,
-)
-from supportpilot.evaluation.dataset import load_dataset
+from evaluation.baseline import BASELINE_MODEL, BASELINE_RULES_VERSION, KeywordBaselineProvider
+from evaluation.dataset import load_dataset
+from interpretation.models import TicketText
+from interpretation.normalize import parse_provider_output
+from interpretation.provider import InterpretationProvider
 
 DATASET = Path(__file__).resolve().parents[4] / "data" / "evaluation" / "development-v1.jsonl"
 provider = KeywordBaselineProvider()

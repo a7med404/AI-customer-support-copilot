@@ -12,9 +12,10 @@ dependencies = [
     "uvicorn>=0.55.0",
 ]
 
-[build-system]
-requires = ["uv_build>=0.10.10,<0.11.0"]
-build-backend = "uv_build"
+[tool.uv]
+# An application, not a library: its packages (core, tickets, …) are imported from this folder,
+# which `uv run` commands are started in. Nothing is built or installed.
+package = false
 
 [dependency-groups]
 dev = [

@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from supportpilot.domain.ports import PolicyLibrary
-from supportpilot.domain.taxonomy import Category
-from supportpilot.integrations.policy_library import (
+from core.taxonomy import Category
+from policies.library import (
     InMemoryPolicyLibrary,
+    PolicyLibrary,
     PolicyLibraryError,
     load_policy_library,
     parse_policy,

@@ -6,16 +6,16 @@ from typing import Any
 
 import pytest
 
-from supportpilot.ai import ANALYZE_PROMPT_VERSION
-from supportpilot.ai.replay_provider import (
+from core.errors import InterpretationError, NoReplayRecordingError
+from interpretation.models import TicketText, WarningCode
+from interpretation.normalize import normalize_interpretation
+from interpretation.prompts import ANALYZE_PROMPT_VERSION
+from interpretation.provider import InterpretationProvider
+from providers.replay_provider import (
     ReplayInterpretationProvider,
     ReplayRecordingError,
     recording_key,
 )
-from supportpilot.domain.errors import InterpretationError, NoReplayRecordingError
-from supportpilot.domain.interpretation import normalize_interpretation
-from supportpilot.domain.models import TicketText, WarningCode
-from supportpilot.domain.ports import InterpretationProvider
 
 REPO_RECORDINGS = Path(__file__).resolve().parents[4] / "data" / "recordings"
 SHUTTLE_TICKET = TicketText(

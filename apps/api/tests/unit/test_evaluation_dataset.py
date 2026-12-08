@@ -7,8 +7,8 @@ from typing import Any
 
 import pytest
 
-from supportpilot.domain.taxonomy import Category, Priority, Sentiment, Subcategory
-from supportpilot.evaluation.dataset import DatasetError, load_dataset
+from core.taxonomy import Category, Priority, Sentiment, Subcategory
+from evaluation.dataset import DatasetError, load_dataset
 
 REPO = Path(__file__).resolve().parents[4]
 DATASET = REPO / "data" / "evaluation" / "development-v1.jsonl"

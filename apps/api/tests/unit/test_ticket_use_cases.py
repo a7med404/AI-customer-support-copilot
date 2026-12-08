@@ -1,21 +1,16 @@
-"""Stored-ticket use cases (application layer), with fake providers."""
+"""Stored-ticket use cases (tickets/service.py), with fake providers."""
 
 from datetime import UTC, datetime
 from typing import Any
 
 import pytest
 
-from supportpilot.application.tickets import (
-    analyse_stored_ticket,
-    create_ticket,
-    get_ticket,
-    list_inbox,
-)
-from supportpilot.domain.errors import ProviderUnavailableError, TicketNotFoundError
-from supportpilot.domain.models import RawInterpretation, TicketText
-from supportpilot.domain.ports import ProviderResult
-from supportpilot.domain.tickets import TicketStatus, TicketSubmission
-from supportpilot.integrations.memory_ticket_store import InMemoryTicketStore
+from core.errors import ProviderUnavailableError, TicketNotFoundError
+from interpretation.models import RawInterpretation, TicketText
+from interpretation.provider import ProviderResult
+from tickets.models import TicketStatus, TicketSubmission
+from tickets.service import analyse_stored_ticket, create_ticket, get_ticket, list_inbox
+from tickets.store import InMemoryTicketStore
 
 SUBMISSION = TicketSubmission(
     channel="email",

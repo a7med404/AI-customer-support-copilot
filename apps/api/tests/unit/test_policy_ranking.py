@@ -1,4 +1,4 @@
-"""Lexical policy ranking (domain/policies.py) over small documents written in the test, so
+"""Lexical policy ranking (policies/ranking.py) over small documents written in the test, so
 each test shows exactly which words decide the result."""
 
 import math
@@ -7,16 +7,15 @@ from datetime import date
 import pytest
 from pydantic import ValidationError
 
-from supportpilot.domain.policies import (
+from core.taxonomy import Category
+from policies.models import PolicyDocument, PolicySection
+from policies.ranking import (
     Bm25Parameters,
-    PolicyDocument,
-    PolicySection,
     normalize_terms,
     passage_terms,
     rank_passages,
     strip_suffix,
 )
-from supportpilot.domain.taxonomy import Category
 
 
 def _doc(

@@ -4,14 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from supportpilot.application.investigate import BusinessServices, investigate
-from supportpilot.domain.investigation import ClaimOutcome, FactStatus, InvestigationWarningCode
-from supportpilot.integrations.business_fixtures import (
-    FixtureBookingDirectory,
-    FixturePaymentLedger,
-    FixtureRefundLedger,
-    load_business_fixtures,
-)
+from bookings.fixtures import FixtureBookingDirectory, load_business_fixtures
+from investigation.models import ClaimOutcome, FactStatus, InvestigationWarningCode
+from investigation.service import BusinessServices, investigate
+from payments.fixtures import FixturePaymentLedger, FixtureRefundLedger
 from tests.support.investigation import NOW, request
 
 FIXTURES = Path(__file__).resolve().parents[4] / "data" / "business"

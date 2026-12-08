@@ -4,21 +4,17 @@ from dataclasses import dataclass, field
 
 import pytest
 
-from supportpilot.application.investigate import BusinessServices, investigate
-from supportpilot.domain.business import (
-    BookingRecord,
-    CarPark,
-    PaymentRecord,
-    RefundRecord,
-)
-from supportpilot.domain.errors import BusinessServiceUnavailable
-from supportpilot.domain.investigation import (
+from bookings.models import BookingRecord, CarPark
+from core.errors import BusinessServiceUnavailable
+from investigation.models import (
     ClaimOutcome,
     FactReason,
     FactSource,
     FactStatus,
     InvestigationWarningCode,
 )
+from investigation.service import BusinessServices, investigate
+from payments.models import PaymentRecord, RefundRecord
 from tests.support.investigation import NOW, request
 
 PARK = CarPark(

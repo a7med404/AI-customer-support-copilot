@@ -6,8 +6,9 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from supportpilot.domain.business import BookingData, PaymentData, RefundData
-from supportpilot.domain.investigation import (
+from bookings.models import BookingData
+from interpretation.models import TicketText
+from investigation.models import (
     ClaimOutcome,
     Fact,
     FactReason,
@@ -16,11 +17,9 @@ from supportpilot.domain.investigation import (
     InvestigationWarningCode,
     ReferenceOrigin,
     VerifiedFacts,
-    check_claims,
-    find_inconsistencies,
-    select_reference,
 )
-from supportpilot.domain.models import TicketText
+from investigation.rules import check_claims, find_inconsistencies, select_reference
+from payments.models import PaymentData, RefundData
 from tests.support.investigation import NOW, interpretation
 
 CONTRACT = Path(__file__).resolve().parents[4] / "docs" / "api" / "tickets-analyze.md"

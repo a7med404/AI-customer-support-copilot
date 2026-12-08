@@ -10,14 +10,11 @@ import httpx
 import pytest
 from openai import OpenAI
 
-from supportpilot.ai.replay_provider import ReplayInterpretationProvider
-from supportpilot.config import Settings
-from supportpilot.domain.errors import InvalidProviderOutputError, ProviderUnavailableError
-from supportpilot.domain.models import RawInterpretation, TicketText
-from supportpilot.domain.ports import ProviderResult, TokenUsage
-from supportpilot.domain.taxonomy import Category, Priority
-from supportpilot.evaluation import run as run_module
-from supportpilot.evaluation.consistency import (
+from core.config import Settings
+from core.errors import InvalidProviderOutputError, ProviderUnavailableError
+from core.taxonomy import Category, Priority
+from evaluation import run as run_module
+from evaluation.consistency import (
     DEFAULT_SUBSET,
     SubsetError,
     analyse,
@@ -25,9 +22,12 @@ from supportpilot.evaluation.consistency import (
     main,
     run_repetitions,
 )
-from supportpilot.evaluation.consistency_report import render_consistency
-from supportpilot.evaluation.dataset import Dataset, load_dataset
-from supportpilot.evaluation.runner import EvaluationAborted, EvaluationError
+from evaluation.consistency_report import render_consistency
+from evaluation.dataset import Dataset, load_dataset
+from evaluation.runner import EvaluationAborted, EvaluationError
+from interpretation.models import RawInterpretation, TicketText
+from interpretation.provider import ProviderResult, TokenUsage
+from providers.replay_provider import ReplayInterpretationProvider
 
 REPO = Path(__file__).resolve().parents[4]
 DATASET = REPO / "data" / "evaluation" / "development-v1.jsonl"

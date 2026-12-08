@@ -11,10 +11,10 @@ import httpx
 import pytest
 from openai import OpenAI
 
-from supportpilot.ai import ANALYZE_PROMPT_VERSION
-from supportpilot.evaluation import run as run_module
-from supportpilot.evaluation.run import main
-from supportpilot.evaluation.storage import read_predictions
+from evaluation import run as run_module
+from evaluation.run import main
+from evaluation.storage import read_predictions
+from interpretation.prompts import ANALYZE_PROMPT_VERSION
 
 DATASET = Path(__file__).resolve().parents[4] / "data" / "evaluation" / "development-v1.jsonl"
 

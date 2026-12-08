@@ -248,7 +248,8 @@ The browser calls the Nuxt app at `/api/v1/...`; a Nuxt server route forwards to
 ### C.6 Repository layout — top level `DECIDED` (D17), inside the apps `PROPOSED`
 
 ```text
-apps/api/    pyproject.toml, src/supportpilot/{api/v1, application, domain, ai, integrations, evaluation},
+apps/api/    pyproject.toml, main.py, {core, tickets, interpretation, providers, investigation, bookings,
+             payments, policies, evaluation}/,
              tests/{unit, integration, evaluation}
 apps/web/    nuxt.config.ts, app.vue, pages/, components/, composables/, server/, types/, tests/
 data/        business/, policies/, recordings/, evaluation/

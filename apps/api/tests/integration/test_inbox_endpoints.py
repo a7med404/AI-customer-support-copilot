@@ -9,9 +9,9 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from supportpilot.config import ConfigurationError, Settings
-from supportpilot.integrations.memory_ticket_store import InMemoryTicketStore
-from supportpilot.main import create_app, load_seed_tickets
+from core.config import ConfigurationError, Settings
+from main import create_app, load_seed_tickets
+from tickets.store import InMemoryTicketStore
 
 REPO = Path(__file__).resolve().parents[4]
 SEED_FILE = REPO / "data" / "inbox" / "seed-tickets.json"
@@ -227,8 +227,8 @@ def test_an_invalid_seed_file_stops_startup(tmp_path: Path) -> None:
 
 
 def test_a_stored_analysis_keeps_usage_and_cost() -> None:
-    from supportpilot.domain.models import RawInterpretation, TicketText
-    from supportpilot.domain.ports import ProviderResult, TokenUsage
+    from interpretation.models import RawInterpretation, TicketText
+    from interpretation.provider import ProviderResult, TokenUsage
 
     output = json.loads((RECORDINGS / "shuttle-not-arrived.json").read_text())["output"]
 

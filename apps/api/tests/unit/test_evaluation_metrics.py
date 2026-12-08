@@ -1,8 +1,8 @@
-"""Metric calculations (definitions in supportpilot/evaluation/metrics.py)."""
+"""Metric calculations (definitions in evaluation/metrics.py)."""
 
 import pytest
 
-from supportpilot.evaluation.metrics import (
+from evaluation.metrics import (
     NO_PREDICTION,
     binary_score,
     classification_report,
