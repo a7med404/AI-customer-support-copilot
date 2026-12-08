@@ -11,6 +11,7 @@ from enum import StrEnum
 from core.taxonomy import Priority
 from interpretation.models import AnalysisWarning, Interpretation, TicketText
 from interpretation.provider_interface import TokenUsage
+from investigation.models import Investigation
 
 PREVIEW_LENGTH = 160
 
@@ -40,11 +41,13 @@ class TicketSubmission:
 
 @dataclass(frozen=True)
 class AnalysisRecord:
-    """One completed analysis, as returned by the analyze contract."""
+    """One completed analysis, as returned by the analyze contract: the AI's interpretation and
+    the investigation that followed it (facts, claim checks, policies)."""
 
     analysis_id: str
     interpretation: Interpretation
-    warnings: tuple[AnalysisWarning, ...]
+    investigation: Investigation
+    warnings: tuple[AnalysisWarning, ...]  # the interpretation's own; the investigation's are in it
     model: str
     prompt_version: str
     taxonomy_version: str

@@ -296,13 +296,17 @@ Each fact (`booking`, `payment`, `refund`) names its `source` (`booking_service`
 
 Anything other than `verified` is listed in `unknowns`. A verified empty list (for example `refunds: []`) is a fact; an unknown is never shown as empty or zero.
 
+Fields that don't apply to a status ("No" in the table) are returned as `null`, like other empty optional fields in this contract; the examples above leave them out for brevity. Read `status` first: `data` is meaningful only when it's `verified`.
+
 ### Claim checks
 
 `claim_checks.checks[]` compares what the ticket states (extracted entities and the `booking_reference` request field) with the verified records, one comparable field at a time: `booking_reference`, `amount`, `date`, `car_park`, `licence_plate`. Each check has `claimed`, `claimed_from` (`request_field` or `extracted`), `verified` (or `null`), `outcome` (`matches`, `differs`, `not_checkable`) and a `reason`. `not_checkable` means nothing verified to compare with; it is never read as `differs`. Escalation rules don't read claim checks.
 
 ### Policies
 
-`policies.status` is `retrieved` (up to 3 passages, best first), `none_relevant` (no passage above the threshold; `low_retrieval_relevance` warning) or `unavailable` (the policy library failed; `policy_retrieval_unavailable` warning). `meta.policy_version` is a content hash of the policy documents searched.
+`policies.status` is `retrieved` (up to 3 passages, best first), `none_relevant` (no passage above the threshold; `low_retrieval_relevance` warning) or `unavailable` (the policy library failed; `policy_retrieval_unavailable` warning). `meta.policy_version` is a content hash of the policy documents searched, `null` when the library was unavailable.
+
+Each passage has `document_id`, `title`, `passage_id` (the citation, `document#section`), `text` (verbatim) and `score` (only comparable within one response). Policies are searched with the ticket's text, the AI category's policies first and all policies if none of those match ([policy retrieval](../architecture/policy-retrieval.md)). A passage is evidence about the rules, never a fact about this booking or payment.
 
 ### Warnings
 
@@ -421,13 +425,15 @@ Business-service failures don't fail the request: they show up as `unavailable` 
 
 ## Delivery by milestone
 
-The contract above is the MVP target. Sections are filled in as milestones land; until then they're **absent** from the response (not `null`), and the generated TypeScript types mark them optional, so the workspace handles both.
+The contract above is the MVP target. Sections are filled in as milestones land; until then they're **absent** from the response (not `null`). The generated TypeScript types mark the later sections optional, so the workspace handles both.
+
+The investigation sections are delivered: both analysis endpoints (`POST /api/v1/tickets/analyze` and `POST /api/v1/tickets/{ticket_id}/analysis`) run the investigation after the interpretation, in the same request (D19), and a stored ticket keeps it with its analysis. There is no separate investigation endpoint. Only `decision` is still absent.
 
 | Section | Milestone |
 |---|---|
 | Request validation, `analysis_id`, `external_id`, `advisory`, `meta.latency_ms.total` | 1 |
 | `interpretation`, LLM fields in `meta` (`model`, `prompt_version`, `taxonomy_version`, `latency_ms.llm`, `usage`, `estimated_cost_usd`), `warnings` (only `invalid_entity_dropped` until Milestone 3) | 2 |
-| `verified_facts`, `claim_checks`, `policies`, the other warning codes, `meta.policy_version` (investigation, [design](../architecture/investigation.md)) | 3 |
+| `verified_facts`, `claim_checks`, `policies`, the other warning codes, `meta.policy_version` (investigation, [design](../architecture/investigation.md)) | 3 (delivered) |
 | `decision` (priority and next action), `meta.rules_version` | 3, after D1 |
 
 Owner decisions for Milestone 2:

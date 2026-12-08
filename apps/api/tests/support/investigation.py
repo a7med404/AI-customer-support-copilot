@@ -3,8 +3,11 @@
 from datetime import UTC, datetime
 from typing import Any
 
+from bookings.fixtures import FixtureBookingLookup, load_business_fixtures
 from interpretation.models import Interpretation, TicketText
-from investigation.investigate import InvestigationInput
+from investigation.investigate import BusinessServices, InvestigationInput, investigate
+from investigation.models import Investigation
+from payments.fixtures import FixturePaymentLookup, FixtureRefundLookup
 from policies.library import load_policy_library
 
 NOW = datetime(2026, 12, 7, 9, 30, 1, tzinfo=UTC)
@@ -55,3 +58,18 @@ def request(
         received_at=NOW,
         interpretation=interpretation(category, subcategory, **entities),
     )
+
+
+def business_services() -> BusinessServices:
+    """The mock services over the committed synthetic fixtures."""
+    fixtures = load_business_fixtures()
+    return BusinessServices(
+        FixtureBookingLookup(fixtures),
+        FixturePaymentLookup(fixtures),
+        FixtureRefundLookup(fixtures),
+    )
+
+
+def an_investigation() -> Investigation:
+    """A complete, valid investigation, for tests that only need one to exist."""
+    return investigate(request(), business_services(), POLICIES, now=lambda: NOW)

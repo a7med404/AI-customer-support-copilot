@@ -6,14 +6,9 @@ import pytest
 
 from bookings.models import BookingRecord, CarPark
 from core.errors import BusinessServiceUnavailable
+from interpretation.models import WarningCode
 from investigation.investigate import BusinessServices, investigate
-from investigation.models import (
-    ClaimOutcome,
-    FactReason,
-    FactSource,
-    FactStatus,
-    InvestigationWarningCode,
-)
+from investigation.models import ClaimOutcome, FactReason, FactSource, FactStatus
 from payments.models import PaymentRecord, RefundRecord
 from tests.support.investigation import NOW, POLICIES, request
 
@@ -129,7 +124,7 @@ def test_booking_not_found() -> None:
     assert facts.booking.retrieved_at == NOW and facts.booking.reason is None
     assert (facts.payment.status, facts.payment.reason) == ("not_looked_up", "booking_not_found")
     assert result.claim_checks[0].outcome == ClaimOutcome.DIFFERS
-    assert InvestigationWarningCode.CLAIM_DIFFERS_FROM_RECORDS in codes(result)
+    assert WarningCode.CLAIM_DIFFERS_FROM_RECORDS in codes(result)
 
 
 def test_a_booking_without_a_payment_record() -> None:
@@ -156,7 +151,7 @@ def test_a_payment_failure_keeps_the_booking(kind: str, reason: str) -> None:
     assert facts.payment.data is None and facts.payment.retrieved_at is None  # not an empty success
     assert facts.refund.status == FactStatus.VERIFIED  # the refund service still answered
     assert facts.unknowns == ["payment"]
-    assert codes(result) == [InvestigationWarningCode.BUSINESS_SERVICE_UNAVAILABLE]
+    assert codes(result) == [WarningCode.BUSINESS_SERVICE_UNAVAILABLE]
 
 
 def test_a_booking_failure_stops_the_dependent_lookups() -> None:
@@ -168,7 +163,7 @@ def test_a_booking_failure_stops_the_dependent_lookups() -> None:
     assert (facts.booking.status, facts.booking.reason) == ("unavailable", "service_timeout")
     assert (facts.payment.status, facts.payment.reason) == ("not_looked_up", "booking_not_verified")
     assert {c.outcome for c in result.claim_checks} == {ClaimOutcome.NOT_CHECKABLE}
-    assert codes(result) == [InvestigationWarningCode.BUSINESS_SERVICE_UNAVAILABLE]
+    assert codes(result) == [WarningCode.BUSINESS_SERVICE_UNAVAILABLE]
 
 
 def test_a_refund_failure_keeps_booking_and_payment() -> None:
@@ -230,7 +225,7 @@ def test_a_different_booking_email_is_flagged_not_hidden() -> None:
     result = run(Fakes(), reference="PF-27741", email="someone.else@example.org")
 
     assert result.verified_facts.booking.data.customer_email_matches is False
-    assert InvestigationWarningCode.BOOKING_CUSTOMER_MISMATCH in codes(result)
+    assert WarningCode.BOOKING_CUSTOMER_MISMATCH in codes(result)
 
 
 def test_the_same_input_gives_the_same_investigation() -> None:

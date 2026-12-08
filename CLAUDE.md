@@ -320,6 +320,7 @@ Project documentation (read the relevant parts before planning a task):
 - `docs/api/README.md`: index of API contracts and their status; `docs/api/tickets-analyze.md`: the analyze endpoint contract.
 - `docs/architecture/overview.md`: system context, repository layout, backend and frontend rules, request flow.
 - `docs/architecture/code-walkthrough.md`: one ticket followed through the code, file by file; start here to learn the codebase.
+- `learning/`: the developer's learning notes (start-here map, concept notes, decision trail, focus). Keep them accurate when a change affects what they describe.
 - `docs/architecture/grounding.md`: how verified facts, policies and LLM output interact; conflict handling.
 - `docs/architecture/draft-lifecycle.md`: draft states, versions and approval decisions.
 - `docs/architecture/policy-retrieval.md`: policy documents, lexical search, scoring and its limits.

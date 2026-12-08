@@ -12,13 +12,13 @@ from pydantic import ValidationError
 from bookings.fixtures import FixtureBookingLookup, load_business_fixtures
 from core.errors import PolicyRetrievalUnavailable
 from core.taxonomy import Category
+from interpretation.models import WarningCode
 from investigation.investigate import BusinessServices, investigate
 from investigation.models import (
     ClaimOutcome,
     FactReason,
     FactStatus,
     Investigation,
-    InvestigationWarningCode,
     PolicyEvidence,
     PolicySearchScope,
     PolicyStatus,
@@ -28,7 +28,7 @@ from policies.library import InMemoryPolicyLibrary
 from policies.models import PolicyDocument, PolicyPassage, PolicySection
 from tests.support.investigation import NOW, POLICIES, request
 
-W = InvestigationWarningCode
+W = WarningCode
 
 DOUBLE_CHARGE = "I was charged twice for booking PF-27741, 89.00 EUR each time. Please refund one."
 SHUTTLE = "The shuttle has not arrived after 40 minutes, can I take a taxi?"

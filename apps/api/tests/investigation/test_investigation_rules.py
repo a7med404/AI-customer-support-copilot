@@ -7,14 +7,13 @@ import pytest
 from pydantic import ValidationError
 
 from bookings.models import BookingData
-from interpretation.models import TicketText
+from interpretation.models import TicketText, WarningCode
 from investigation.models import (
     ClaimOutcome,
     Fact,
     FactReason,
     FactSource,
     FactStatus,
-    InvestigationWarningCode,
     ReferenceOrigin,
     VerifiedFacts,
 )
@@ -145,9 +144,7 @@ def test_a_conflict_uses_the_request_field_and_warns() -> None:
     choice = select_reference("PF-27741", "PF-48213", text("It's PF-48213."))
 
     assert choice.used.value == "PF-27741"
-    assert [w.code for w in choice.warnings] == [
-        InvestigationWarningCode.BOOKING_REFERENCE_CONFLICT
-    ]
+    assert [w.code for w in choice.warnings] == [WarningCode.BOOKING_REFERENCE_CONFLICT]
 
 
 def test_several_references_in_the_text_are_named() -> None:
@@ -155,7 +152,7 @@ def test_several_references_in_the_text_are_named() -> None:
 
     assert choice.used.value == "PF-48213"
     (warning,) = choice.warnings
-    assert warning.code == InvestigationWarningCode.MULTIPLE_BOOKING_REFERENCES
+    assert warning.code == WarningCode.MULTIPLE_BOOKING_REFERENCES
     assert "PF-27741" in warning.message
 
 
@@ -273,4 +270,4 @@ def test_a_failed_charge_of_another_amount_is_not_inconsistent() -> None:
 def test_every_investigation_warning_is_in_the_contract() -> None:
     table = CONTRACT.read_text().split("### Warnings", 1)[1].split("## Enumerations", 1)[0]
     documented = set(re.findall(r"^\| `([a-z_]+)` \|", table, re.M))
-    assert {code.value for code in InvestigationWarningCode} <= documented
+    assert {code.value for code in WarningCode} <= documented

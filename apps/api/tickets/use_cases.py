@@ -1,8 +1,11 @@
 """Use cases for stored tickets (docs/api/tickets-inbox.md, ADR 0013).
 
 Storing a ticket never analyses it; analysing is a separate, explicit step that runs the same
-`analyze_ticket` pipeline as the stateless endpoint. A failed analysis stores nothing: the
-ticket keeps its status and any earlier analysis.
+pipeline as the stateless endpoint: the AI's interpretation (one LLM call), then the
+investigation of that interpretation against the business services and policies (no LLM;
+D19: investigation runs inside the analysis). A failed interpretation stores nothing: the
+ticket keeps its status and any earlier analysis. A failing business service or policy library
+never fails the analysis; it shows up in the investigation as an unknown with a warning.
 """
 
 import time
@@ -13,24 +16,42 @@ from datetime import UTC, datetime
 from core.errors import TicketNotFoundError
 from core.taxonomy import TAXONOMY_VERSION
 from interpretation.analyze import analyze_ticket
-from interpretation.models import TicketText
 from interpretation.provider_interface import InterpretationProvider
+from investigation.investigate import BusinessServices, InvestigationInput, investigate
+from policies.library import PolicyLibrary
 from tickets.models import AnalysisRecord, Ticket, TicketSubmission, inbox_order
 from tickets.store import TicketStore
 
 
 def record_analysis(
-    text: TicketText,
+    submission: TicketSubmission,
     provider: InterpretationProvider,
+    services: BusinessServices,
+    policies: PolicyLibrary,
     clock: Callable[[], float] = time.perf_counter,
 ) -> AnalysisRecord:
-    """Analyses ticket text and returns the record the analyze contract describes.
-    Provider errors propagate unchanged."""
+    """Analyses a submitted ticket and returns the record the analyze contract describes.
+
+    The provider sees the ticket text only. Investigation then uses the interpretation the
+    backend just produced and validated (never one supplied by a client), plus the submission's
+    own booking reference, email and arrival time. Provider errors propagate unchanged."""
     started = clock()
-    analysis = analyze_ticket(text, provider, clock)
+    analysis = analyze_ticket(submission.text, provider, clock)
+    found = investigate(
+        InvestigationInput(
+            ticket=submission.text,
+            request_reference=submission.booking_reference,
+            customer_email=submission.customer_email,
+            received_at=submission.received_at,
+            interpretation=analysis.interpretation,
+        ),
+        services,
+        policies,
+    )
     return AnalysisRecord(
         analysis_id=str(uuid.uuid4()),
         interpretation=analysis.interpretation,
+        investigation=found,
         warnings=tuple(analysis.warnings),
         model=analysis.model,
         prompt_version=analysis.prompt_version,
@@ -64,12 +85,16 @@ def get_ticket(store: TicketStore, ticket_id: str) -> Ticket:
 
 
 def analyze_stored_ticket(
-    store: TicketStore, ticket_id: str, provider: InterpretationProvider
+    store: TicketStore,
+    ticket_id: str,
+    provider: InterpretationProvider,
+    services: BusinessServices,
+    policies: PolicyLibrary,
 ) -> Ticket:
-    """Analyses a stored ticket's text and keeps the result as its latest analysis."""
+    """Analyses a stored ticket and keeps the result, investigation included, as its latest
+    analysis."""
     ticket = get_ticket(store, ticket_id)
-    # The provider sees the ticket text only: no email, no booking reference field.
-    analysis = record_analysis(ticket.submission.text, provider)
+    analysis = record_analysis(ticket.submission, provider, services, policies)
     updated = ticket.with_analysis(analysis)
     store.replace(updated)
     return updated

@@ -23,6 +23,7 @@ htmlcov/
 eval-results/
 
 # OS and editors
+.obsidian/
 .DS_Store
 .idea/
 .vscode/

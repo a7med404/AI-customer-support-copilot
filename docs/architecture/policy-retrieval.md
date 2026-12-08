@@ -1,6 +1,6 @@
 # Policy retrieval
 
-Status: implemented. Investigation calls it and puts its passages in the unified result ([Investigation §4.7](investigation.md#47-the-unified-investigation-result-implemented)). The analyze endpoint doesn't return them yet. The design follows [ADR 0014](../adr/0014-investigation-provenance-and-claim-checks.md) (decision 10: in-house BM25 over Markdown, no new dependencies) and [Grounding](grounding.md#3-policy-retrieval).
+Status: implemented. Investigation calls it, and both analysis endpoints return its passages in the `policies` section ([Investigation §4.7](investigation.md#47-the-unified-investigation-result-implemented)). The design follows [ADR 0014](../adr/0014-investigation-provenance-and-claim-checks.md) (decision 10: in-house BM25 over Markdown, no new dependencies) and [Grounding](grounding.md#3-policy-retrieval).
 
 Policy retrieval finds the sections of ParkFly's support policies that are relevant to a piece of text, usually a ticket. It returns ParkFly's own wording with a citation. It never says anything about a booking or a payment: a retrieved passage states a rule, not a fact about what happened.
 

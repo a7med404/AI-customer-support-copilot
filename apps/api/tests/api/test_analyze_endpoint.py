@@ -80,7 +80,7 @@ def client() -> TestClient:
 # Successful analysis
 
 
-def test_analysis_returns_the_milestone_2_sections(client: TestClient) -> None:
+def test_analysis_returns_interpretation_and_investigation(client: TestClient) -> None:
     response = client.post("/api/v1/tickets/analyze", json=SHUTTLE_REQUEST)
 
     assert response.status_code == 200
@@ -90,6 +90,9 @@ def test_analysis_returns_the_milestone_2_sections(client: TestClient) -> None:
         "external_id",
         "advisory",
         "interpretation",
+        "verified_facts",
+        "claim_checks",
+        "policies",
         "warnings",
         "meta",
     }
@@ -139,11 +142,10 @@ def test_meta_reports_the_providers_usage_and_cost() -> None:
     assert meta["estimated_cost_usd"] == "0.001176"
 
 
-def test_no_verified_facts_or_decisions_yet(client: TestClient) -> None:
+def test_no_decision_yet(client: TestClient) -> None:
     body = client.post("/api/v1/tickets/analyze", json=SHUTTLE_REQUEST).json()
 
-    for later_section in ("verified_facts", "policies", "decision"):
-        assert later_section not in body
+    assert "decision" not in body  # rules and next action wait for D1
 
 
 def test_each_analysis_gets_its_own_id(client: TestClient) -> None:

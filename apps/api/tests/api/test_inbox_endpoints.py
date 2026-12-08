@@ -136,6 +136,8 @@ def test_the_stored_analysis_matches_the_stateless_endpoint() -> None:
 
     for body in (stored, stateless):
         del body["analysis_id"], body["meta"]["latency_ms"]
+        for fact in ("booking", "payment", "refund"):
+            body["verified_facts"][fact].pop("retrieved_at")  # looked up at different moments
     assert stored == stateless
 
 

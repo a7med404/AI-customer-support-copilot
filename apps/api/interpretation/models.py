@@ -180,6 +180,10 @@ class WarningCode(StrEnum):
     POSSIBLE_PROMPT_INJECTION = "possible_prompt_injection"
     BUSINESS_SERVICE_UNAVAILABLE = "business_service_unavailable"
     LOW_RETRIEVAL_RELEVANCE = "low_retrieval_relevance"
+    MULTIPLE_BOOKING_REFERENCES = "multiple_booking_references"
+    CLAIM_DIFFERS_FROM_RECORDS = "claim_differs_from_records"
+    BUSINESS_DATA_INCONSISTENT = "business_data_inconsistent"
+    POLICY_RETRIEVAL_UNAVAILABLE = "policy_retrieval_unavailable"
 
 
 class AnalysisWarning(_Model):

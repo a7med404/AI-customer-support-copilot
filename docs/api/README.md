@@ -7,7 +7,7 @@ All endpoints live under `/api/v1` on the FastAPI backend. The Nuxt agent worksp
 | `GET /api/v1/health` | Liveness check; lets the workspace confirm the backend is reachable | PROPOSED, below | 1 |
 | `POST /api/v1/tickets/analyze` | Stateless analysis of one ticket; used by the Milestone 1 ticket submission page | PROPOSED: [tickets-analyze.md](tickets-analyze.md) | 1 (validation) → 2 → 3 |
 | Ticket inbox endpoints (create, list, get, analyse a stored ticket) | Feed the inbox and ticket view | APPROVED: [tickets-inbox.md](tickets-inbox.md) | 2 |
-| Investigation sections of the analysis (`verified_facts`, `claim_checks`, `policies`) | Trusted facts and policies for both analysis endpoints | Part of [tickets-analyze.md](tickets-analyze.md) (investigation design accepted: [D19–D22](../architecture/investigation.md)) | 3 |
+| Investigation sections of the analysis (`verified_facts`, `claim_checks`, `policies`) | Trusted facts and policies for both analysis endpoints | Delivered, part of [tickets-analyze.md](tickets-analyze.md): investigation runs inside the analysis, with no separate endpoint ([D19](../architecture/investigation.md)) | 3 |
 | Draft endpoints (generate, edit, get) | Suggested response | NOT WRITTEN; outline below; depends on D18 | 4 |
 | Draft decision endpoint (approve, reject) | Human approval | NOT WRITTEN; outline below; depends on D16, D18 | 4 |
 

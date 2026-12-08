@@ -9,7 +9,7 @@ from decimal import Decimal
 
 from bookings.models import BookingData, BookingStatus
 from core.taxonomy import DateRole
-from interpretation.models import Interpretation, TicketText
+from interpretation.models import AnalysisWarning, Interpretation, TicketText, WarningCode
 from interpretation.output_validation import canonical_booking_reference
 from investigation.models import (
     BookingReferenceUsed,
@@ -18,8 +18,6 @@ from investigation.models import (
     ClaimOutcome,
     FactReason,
     FactStatus,
-    InvestigationWarning,
-    InvestigationWarningCode,
     ReferenceOrigin,
     VerifiedFacts,
     _Model,
@@ -35,7 +33,7 @@ _REFERENCE_LIKE = re.compile(r"\bpf[-\s]?[0-9]+\b", re.IGNORECASE)
 class ReferenceChoice(_Model):
     used: BookingReferenceUsed | None
     reason_if_none: FactReason | None  # no_booking_reference or invalid_booking_reference
-    warnings: tuple[InvestigationWarning, ...]
+    warnings: tuple[AnalysisWarning, ...]
 
 
 def select_reference(
@@ -49,14 +47,14 @@ def select_reference(
     mentioned = [match.group(0) for match in _REFERENCE_LIKE.finditer(text)]
     valid_in_text = _unique(r for m in mentioned if (r := canonical_booking_reference(m)))
 
-    warnings: list[InvestigationWarning] = []
+    warnings: list[AnalysisWarning] = []
     if request_reference:
         used = BookingReferenceUsed(value=request_reference, origin=ReferenceOrigin.REQUEST_FIELD)
         others = [r for r in [extracted_reference, *valid_in_text] if r and r != request_reference]
         if extracted_reference and extracted_reference != request_reference:
             warnings.append(
                 _warning(
-                    InvestigationWarningCode.BOOKING_REFERENCE_CONFLICT,
+                    WarningCode.BOOKING_REFERENCE_CONFLICT,
                     f"The form says {request_reference} but the message mentions "
                     f"{extracted_reference}; {request_reference} was looked up.",
                 )
@@ -75,7 +73,7 @@ def select_reference(
     if others:
         warnings.append(
             _warning(
-                InvestigationWarningCode.MULTIPLE_BOOKING_REFERENCES,
+                WarningCode.MULTIPLE_BOOKING_REFERENCES,
                 f"The message also mentions {', '.join(others)}; only {used.value} was looked up.",
             )
         )
@@ -298,8 +296,8 @@ def find_inconsistencies(facts: VerifiedFacts) -> list[str]:
     return problems
 
 
-def _warning(code: InvestigationWarningCode, message: str) -> InvestigationWarning:
-    return InvestigationWarning(code=code, message=message)
+def _warning(code: WarningCode, message: str) -> AnalysisWarning:
+    return AnalysisWarning(code=code, message=message)
 
 
 def _unique(values: Iterable[str]) -> list[str]:

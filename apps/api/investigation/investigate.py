@@ -24,15 +24,13 @@ from bookings.lookup import BookingLookup
 from bookings.models import BookingData, BookingRecord, booking_data
 from core.errors import BusinessServiceUnavailable, PolicyRetrievalUnavailable
 from core.taxonomy import Category
-from interpretation.models import Interpretation, TicketText
+from interpretation.models import AnalysisWarning, Interpretation, TicketText, WarningCode
 from investigation.models import (
     Fact,
     FactReason,
     FactSource,
     FactStatus,
     Investigation,
-    InvestigationWarning,
-    InvestigationWarningCode,
     PolicyEvidence,
     PolicySearchScope,
     PolicyStatus,
@@ -119,8 +117,8 @@ def investigate(
     differing = [c for c in claims if c.outcome == "differs"]
     if differing:
         warnings.append(
-            InvestigationWarning(
-                code=InvestigationWarningCode.CLAIM_DIFFERS_FROM_RECORDS,
+            AnalysisWarning(
+                code=WarningCode.CLAIM_DIFFERS_FROM_RECORDS,
                 message="The ticket and the records disagree on: "
                 + ", ".join(dict.fromkeys(c.field.value.replace("_", " ") for c in differing))
                 + ".",
@@ -128,8 +126,8 @@ def investigate(
         )
     if problems := find_inconsistencies(facts):
         warnings.append(
-            InvestigationWarning(
-                code=InvestigationWarningCode.BUSINESS_DATA_INCONSISTENT,
+            AnalysisWarning(
+                code=WarningCode.BUSINESS_DATA_INCONSISTENT,
                 message=" ".join(problems),
             )
         )
@@ -146,7 +144,7 @@ def _retrieve_policies(
     ticket: TicketText,
     category: Category,
     library: PolicyLibrary,
-    warnings: list[InvestigationWarning],
+    warnings: list[AnalysisWarning],
 ) -> PolicyEvidence:
     """Relevant passages for the ticket's text. The AI's category only narrows where to look
     first; a wrong category falls back to all policies rather than hiding them."""
@@ -161,8 +159,8 @@ def _retrieve_policies(
     except PolicyRetrievalUnavailable as error:
         logger.warning("investigation: policy retrieval unavailable (%s)", type(error).__name__)
         warnings.append(
-            InvestigationWarning(
-                code=InvestigationWarningCode.POLICY_RETRIEVAL_UNAVAILABLE,
+            AnalysisWarning(
+                code=WarningCode.POLICY_RETRIEVAL_UNAVAILABLE,
                 message="The policy library is unavailable; relevant policies are unknown, "
                 "not absent. Check the policies manually.",
             )
@@ -173,8 +171,8 @@ def _retrieve_policies(
 
     if not passages:
         warnings.append(
-            InvestigationWarning(
-                code=InvestigationWarningCode.LOW_RETRIEVAL_RELEVANCE,
+            AnalysisWarning(
+                code=WarningCode.LOW_RETRIEVAL_RELEVANCE,
                 message="No policy section matched the ticket's words. Check the policies "
                 "manually: the search matches words, not meaning.",
             )
@@ -199,7 +197,7 @@ def _look_up_booking(
     customer_email: str,
     services: BusinessServices,
     now: Callable[[], datetime],
-    warnings: list[InvestigationWarning],
+    warnings: list[AnalysisWarning],
 ) -> tuple[Fact[BookingData], BookingRecord | None]:
     try:
         record = services.bookings.find(reference)
@@ -215,8 +213,8 @@ def _look_up_booking(
     data = booking_data(record, customer_email)
     if not data.customer_email_matches:
         warnings.append(
-            InvestigationWarning(
-                code=InvestigationWarningCode.BOOKING_CUSTOMER_MISMATCH,
+            AnalysisWarning(
+                code=WarningCode.BOOKING_CUSTOMER_MISMATCH,
                 message=f"Booking {reference} belongs to a different email address than the "
                 "ticket's sender. Check identity before sharing booking details.",
             )
@@ -234,7 +232,7 @@ def _look_up_payment(
     booking_id: str,
     services: BusinessServices,
     now: Callable[[], datetime],
-    warnings: list[InvestigationWarning],
+    warnings: list[AnalysisWarning],
 ) -> Fact[PaymentData]:
     try:
         record = services.payments.payment_for(booking_id)
@@ -260,7 +258,7 @@ def _look_up_refunds(
     booking_id: str,
     services: BusinessServices,
     now: Callable[[], datetime],
-    warnings: list[InvestigationWarning],
+    warnings: list[AnalysisWarning],
 ) -> Fact[RefundData]:
     try:
         records = services.refunds.refunds_for(booking_id)
@@ -280,13 +278,13 @@ def _not_looked_up(source: FactSource, reason: FactReason) -> Fact:
 
 
 def _unavailable(
-    source: FactSource, error: BusinessServiceUnavailable, warnings: list[InvestigationWarning]
+    source: FactSource, error: BusinessServiceUnavailable, warnings: list[AnalysisWarning]
 ) -> Fact:
     logger.warning("investigation: %s unavailable (%s)", source.value, error.kind)
     reason = FactReason.SERVICE_TIMEOUT if error.kind == "timeout" else FactReason.SERVICE_ERROR
     warnings.append(
-        InvestigationWarning(
-            code=InvestigationWarningCode.BUSINESS_SERVICE_UNAVAILABLE,
+        AnalysisWarning(
+            code=WarningCode.BUSINESS_SERVICE_UNAVAILABLE,
             message=f"The {source.value.replace('_', ' ')} is unavailable ({error.kind}); "
             "its information is unknown, not empty.",
         )
