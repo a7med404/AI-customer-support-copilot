@@ -54,6 +54,11 @@ class BusinessServiceUnavailable(Exception):
         self.kind = kind  # "timeout" or "error"
 
 
+class PolicyRetrievalUnavailable(Exception):
+    """The policy library couldn't search (for example a storage or index failure). Investigation
+    turns it into policies with status `unavailable` and a warning, never a failed analysis."""
+
+
 class InvalidLookupKey(ValueError):
     """A lookup was asked with a key that can't exist, such as a malformed booking reference.
     A programming error: investigation validates keys before looking anything up, so callers

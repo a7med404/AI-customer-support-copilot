@@ -116,7 +116,7 @@ The error classes live in [`core/errors.py`](../../apps/api/core/errors.py). The
 
 These modules work and are tested, but the analysis doesn't call them yet (Milestone 3):
 
-- **[`investigation/`](../../apps/api/investigation/)**: `investigate()` picks the booking reference and looks up the booking, payment and refunds. It turns each answer into a verified fact with its source, or an explained unknown, and compares the customer's claims with the records.
+- **[`investigation/`](../../apps/api/investigation/)**: `investigate()` picks the booking reference and looks up the booking, payment and refunds. It turns each answer into a verified fact with its source, or an explained unknown, and compares the customer's claims with the records. It also searches the policies, and returns everything as one `Investigation` ([§4.7](investigation.md#47-the-unified-investigation-result-implemented)).
 - **[`bookings/`](../../apps/api/bookings/) and [`payments/`](../../apps/api/payments/)**: the lookup interfaces (`BookingLookup`, `PaymentLookup`, `RefundLookup`) and their mocks over synthetic data.
 - **[`policies/`](../../apps/api/policies/)**: the policy documents and the lexical search that finds the relevant sections ([policy retrieval](policy-retrieval.md)).
 

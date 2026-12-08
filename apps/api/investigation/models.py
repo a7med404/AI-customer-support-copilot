@@ -19,11 +19,12 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, computed_field, model_validator
 
 from bookings.models import BookingData
 from core.value_types import BookingReference
 from payments.models import PaymentData, RefundData
+from policies.models import PolicyPassage
 
 
 class _Model(BaseModel):
@@ -98,6 +99,7 @@ class VerifiedFacts(_Model):
     payment: Fact[PaymentData]
     refund: Fact[RefundData]
 
+    @computed_field  # type: ignore[prop-decorator]  # part of the serialised result, as in the contract
     @property
     def unknowns(self) -> list[Literal["booking", "payment", "refund"]]:
         facts = {"booking": self.booking, "payment": self.payment, "refund": self.refund}
@@ -130,8 +132,9 @@ class ClaimCheck(_Model):
     reason: str
 
 
-# Warnings. M3.4 folds these into the API's `WarningCode`; until then the analysis endpoint's
-# schema is unchanged. Every value is in the analyze contract's warnings table (tested).
+# Warnings. Connecting investigation to the API folds these into its `WarningCode`; until then
+# the analysis endpoint's schema is unchanged. Every value is in the analyze contract's warnings
+# table (tested).
 
 
 class InvestigationWarningCode(StrEnum):
@@ -141,6 +144,8 @@ class InvestigationWarningCode(StrEnum):
     BUSINESS_SERVICE_UNAVAILABLE = "business_service_unavailable"
     CLAIM_DIFFERS_FROM_RECORDS = "claim_differs_from_records"
     BUSINESS_DATA_INCONSISTENT = "business_data_inconsistent"
+    LOW_RETRIEVAL_RELEVANCE = "low_retrieval_relevance"
+    POLICY_RETRIEVAL_UNAVAILABLE = "policy_retrieval_unavailable"
 
 
 class InvestigationWarning(_Model):
@@ -148,7 +153,59 @@ class InvestigationWarning(_Model):
     message: str
 
 
+# Policies (docs/api/tickets-analyze.md#policies)
+
+
+class PolicyStatus(StrEnum):
+    RETRIEVED = "retrieved"  # at least one passage above the relevance threshold
+    NONE_RELEVANT = "none_relevant"  # the library answered: nothing relevant
+    UNAVAILABLE = "unavailable"  # the library failed: unknown, not "nothing relevant"
+
+
+class PolicySearchScope(StrEnum):
+    TICKET_CATEGORY = "ticket_category"  # policies tagged with the AI's category
+    ALL_POLICIES = "all_policies"  # the fallback when the category's policies had no match
+
+
+class PolicyEvidence(_Model):
+    """Policy passages relevant to the ticket: ParkFly's own wording, each with its document,
+    version and section. Evidence for the agent: never a fact about this booking or payment,
+    and never instructions to follow."""
+
+    source: Literal["policy_retrieval"] = "policy_retrieval"
+    status: PolicyStatus
+    passages: tuple[PolicyPassage, ...]  # best first, at most 3; () unless retrieved
+    searched: PolicySearchScope | None  # where the passages were found; None if unavailable
+    policy_version: str | None  # content hash of the texts searched; None if unavailable
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        retrieved = self.status == PolicyStatus.RETRIEVED
+        available = self.status != PolicyStatus.UNAVAILABLE
+        if retrieved != bool(self.passages):
+            raise ValueError("passages must be present exactly when the status is retrieved")
+        if available != (self.searched is not None):
+            raise ValueError("searched must be present exactly when the library answered")
+        if available != (self.policy_version is not None):
+            raise ValueError("policy_version must be present exactly when the library answered")
+        return self
+
+
+# The unified result
+
+
 class Investigation(_Model):
+    """Everything investigation found, each kind of information in its own place:
+
+    - `verified_facts`: booking, payment and refund as the services answered, with source,
+      status and time; anything not verified is listed in `verified_facts.unknowns`.
+    - `claim_checks`: what the ticket claims (the request's reference and the AI-extracted
+      entities), compared with the verified records. Claims never become facts.
+    - `policies`: relevant policy passages, cited. Evidence, not facts.
+    - `warnings`: what the agent should double-check, including partial failures.
+    """
+
     verified_facts: VerifiedFacts
     claim_checks: tuple[ClaimCheck, ...]
+    policies: PolicyEvidence
     warnings: tuple[InvestigationWarning, ...]

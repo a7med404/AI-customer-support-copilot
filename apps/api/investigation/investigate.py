@@ -6,10 +6,13 @@ Order, from docs/architecture/investigation.md:
 2. Booking lookup, if there's a valid reference.
 3. Payment and refund lookups, only for a verified booking: they're keyed by its booking ID.
 4. Claim checks and consistency checks over what was verified (domain rules).
+5. Policy retrieval over the ticket text: the policies of the AI's category first, all policies
+   if none of those match (docs/architecture/policy-retrieval.md).
 
 Every outcome becomes a fact with its source, status and time, or a reason why there's none.
-A failing service makes its fact `unavailable` and adds a warning; the other facts are kept.
-Nothing here calls an LLM, retries a lookup, or fills in a missing value.
+A failing service or policy library makes its part `unavailable` and adds a warning; the other
+parts are kept. Each source is asked at most once per investigation. Nothing here calls an LLM,
+retries a lookup, fills in a missing value or decides anything for the customer.
 """
 
 import logging
@@ -19,7 +22,8 @@ from datetime import UTC, datetime
 
 from bookings.lookup import BookingLookup
 from bookings.models import BookingData, BookingRecord, booking_data
-from core.errors import BusinessServiceUnavailable
+from core.errors import BusinessServiceUnavailable, PolicyRetrievalUnavailable
+from core.taxonomy import Category
 from interpretation.models import Interpretation, TicketText
 from investigation.models import (
     Fact,
@@ -29,13 +33,25 @@ from investigation.models import (
     Investigation,
     InvestigationWarning,
     InvestigationWarningCode,
+    PolicyEvidence,
+    PolicySearchScope,
+    PolicyStatus,
     VerifiedFacts,
 )
 from investigation.rules import check_claims, find_inconsistencies, select_reference
 from payments.lookups import PaymentLookup, RefundLookup
 from payments.models import PaymentData, RefundData, payment_data, refund_data
+from policies.library import PolicyLibrary
+from policies.models import PolicyPassage
 
 logger = logging.getLogger("supportpilot.investigation")
+
+POLICY_PASSAGES = 3
+"""Passages returned at most (D9: top 3)."""
+
+POLICY_MIN_SCORE = 0.0
+"""A passage counts as relevant above this score. D9 makes it a setting tuned by evaluation; its
+value isn't approved yet (D1), so for now any passage sharing a word with the ticket counts."""
 
 
 @dataclass(frozen=True)
@@ -60,6 +76,7 @@ class BusinessServices:
 def investigate(
     request: InvestigationInput,
     services: BusinessServices,
+    policies: PolicyLibrary,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
 ) -> Investigation:
     choice = select_reference(
@@ -117,7 +134,64 @@ def investigate(
             )
         )
 
-    return Investigation(verified_facts=facts, claim_checks=claims, warnings=tuple(warnings))
+    evidence = _retrieve_policies(
+        request.ticket, request.interpretation.category, policies, warnings
+    )
+    return Investigation(
+        verified_facts=facts, claim_checks=claims, policies=evidence, warnings=tuple(warnings)
+    )
+
+
+def _retrieve_policies(
+    ticket: TicketText,
+    category: Category,
+    library: PolicyLibrary,
+    warnings: list[InvestigationWarning],
+) -> PolicyEvidence:
+    """Relevant passages for the ticket's text. The AI's category only narrows where to look
+    first; a wrong category falls back to all policies rather than hiding them."""
+    query = f"{ticket.subject or ''}\n{ticket.body}"
+    try:
+        version = library.version
+        scope = PolicySearchScope.TICKET_CATEGORY
+        passages = _relevant(library.search(query, limit=POLICY_PASSAGES, categories=[category]))
+        if not passages:
+            scope = PolicySearchScope.ALL_POLICIES
+            passages = _relevant(library.search(query, limit=POLICY_PASSAGES))
+    except PolicyRetrievalUnavailable as error:
+        logger.warning("investigation: policy retrieval unavailable (%s)", type(error).__name__)
+        warnings.append(
+            InvestigationWarning(
+                code=InvestigationWarningCode.POLICY_RETRIEVAL_UNAVAILABLE,
+                message="The policy library is unavailable; relevant policies are unknown, "
+                "not absent. Check the policies manually.",
+            )
+        )
+        return PolicyEvidence(
+            status=PolicyStatus.UNAVAILABLE, passages=(), searched=None, policy_version=None
+        )
+
+    if not passages:
+        warnings.append(
+            InvestigationWarning(
+                code=InvestigationWarningCode.LOW_RETRIEVAL_RELEVANCE,
+                message="No policy section matched the ticket's words. Check the policies "
+                "manually: the search matches words, not meaning.",
+            )
+        )
+        return PolicyEvidence(
+            status=PolicyStatus.NONE_RELEVANT,
+            passages=(),
+            searched=PolicySearchScope.ALL_POLICIES,
+            policy_version=version,
+        )
+    return PolicyEvidence(
+        status=PolicyStatus.RETRIEVED, passages=passages, searched=scope, policy_version=version
+    )
+
+
+def _relevant(passages: tuple[PolicyPassage, ...]) -> tuple[PolicyPassage, ...]:
+    return tuple(p for p in passages if p.score > POLICY_MIN_SCORE)
 
 
 def _look_up_booking(

@@ -1,6 +1,6 @@
 # Policy retrieval
 
-Status: implemented as a library (storage and lexical search). Not yet called by the analysis: the investigation and the `policies` section of the [analyze contract](../api/tickets-analyze.md) use it in a later step. The design follows [ADR 0014](../adr/0014-investigation-provenance-and-claim-checks.md) (decision 10: in-house BM25 over Markdown, no new dependencies) and [Grounding](grounding.md#3-policy-retrieval).
+Status: implemented. Investigation calls it and puts its passages in the unified result ([Investigation §4.7](investigation.md#47-the-unified-investigation-result-implemented)). The analyze endpoint doesn't return them yet. The design follows [ADR 0014](../adr/0014-investigation-provenance-and-claim-checks.md) (decision 10: in-house BM25 over Markdown, no new dependencies) and [Grounding](grounding.md#3-policy-retrieval).
 
 Policy retrieval finds the sections of ParkFly's support policies that are relevant to a piece of text, usually a ticket. It returns ParkFly's own wording with a citation. It never says anything about a booking or a payment: a retrieved passage states a rule, not a fact about what happened.
 
@@ -143,7 +143,7 @@ This is word matching. It doesn't understand questions, meaning or synonyms, and
 - **A shared word can outrank the right section.** "My return flight was delayed, do I pay the extra parking?" ranks `shuttle-service#missed-flights` first, because it contains "ParkFly does not **pay** for a missed flight". `flight-delays#delayed-return-flight` comes second.
 - **Neighbouring sections can outrank each other.** "How many working days until my refund is paid?" ranks `refunds#refund-status` above `refunds#timelines`, because both are about refund timing. The tests therefore check that the right section is among the top 3, which is what an agent sees.
 - **Every section of a document shares its title and categories.** This finds the right document well, but on its own can't separate that document's sections.
-- **No relevance threshold yet.** Any section sharing one word is returned, however weak. The threshold, the category-first search with a fallback to all policies, and the `low_retrieval_relevance` warning belong to the investigation step that calls this library. The threshold is a setting (D9), tuned by evaluation.
+- **The relevance threshold is still a placeholder.** The library returns any section sharing one word. Investigation applies the threshold, the category-first search with its fallback to all policies, and the `low_retrieval_relevance` warning ([Investigation §4.7](investigation.md#47-the-unified-investigation-result-implemented)). The threshold (`POLICY_MIN_SCORE`) is `0.0` until evaluation tunes it (D9, D1).
 - **Small corpus.** With 35 sections, `idf` values are coarse. That's fine at this size, but the scores aren't calibrated.
 
 ## How it can evolve

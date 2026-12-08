@@ -5,17 +5,21 @@ from typing import Any
 
 from interpretation.models import Interpretation, TicketText
 from investigation.investigate import InvestigationInput
+from policies.library import load_policy_library
 
 NOW = datetime(2026, 12, 7, 9, 30, 1, tzinfo=UTC)
+POLICIES = load_policy_library()  # the committed ParkFly policies; immutable, safe to share
 
 
-def interpretation(**entities: Any) -> Interpretation:
+def interpretation(
+    category: str = "payment", subcategory: str = "double_charge", **entities: Any
+) -> Interpretation:
     """A valid interpretation with the given (normalised) entities; everything else empty."""
     return Interpretation.model_validate(
         {
             "summary": "Customer asks about a booking.",
-            "category": "payment",
-            "subcategory": "double_charge",
+            "category": category,
+            "subcategory": subcategory,
             "intent": "get_refund",
             "sentiment": "negative",
             "priority_suggestion": {"level": "high", "reason": "Money is wrong."},
@@ -40,6 +44,8 @@ def request(
     subject: str | None = None,
     reference: str | None = None,
     email: str = "lisa.bos@example.com",
+    category: str = "payment",
+    subcategory: str = "double_charge",
     **entities: Any,
 ) -> InvestigationInput:
     return InvestigationInput(
@@ -47,5 +53,5 @@ def request(
         request_reference=reference,
         customer_email=email,
         received_at=NOW,
-        interpretation=interpretation(**entities),
+        interpretation=interpretation(category, subcategory, **entities),
     )
