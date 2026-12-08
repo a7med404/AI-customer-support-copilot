@@ -39,7 +39,7 @@ function count(n: number, one: string, many: string): string {
           Payment
         </h3>
         <template v-if="paymentData">
-          <dl class="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[7rem_1fr]">
+          <dl class="text-sm [&>dd]:mt-0.5 [&>dt:not(:first-child)]:mt-3">
             <dt class="text-muted">
               Status
             </dt>
