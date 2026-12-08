@@ -1,0 +1,104 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+/* Self-hosted (OFL), so the workspace still makes no third-party requests (ADR 0012). */
+@import "@fontsource-variable/atkinson-hyperlegible-next";
+
+/*
+ * Design: "wayfinding for trust". Like airport signs, a colour tells the agent where a piece
+ * of information comes from before they read it. Each information source has one sign
+ * colour, used only for that source:
+ *
+ *   customer's ticket  black plate   ("you are here": where the ticket starts)
+ *   AI interpretation  yellow plate  (a directional sign: it points, it isn't the destination)
+ *   verified business  green plate   (solid ground)
+ *   policy             blue plate    (the information desk)
+ *   rules              white plate with a black border (a regulatory board)
+ *
+ * Everything else stays quiet: concrete page, white sheets, graphite text, one typeface.
+ */
+@theme {
+  --font-sans: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-concrete: #eef0ef;
+
+  --color-plate-customer: #24292e;
+  --color-plate-customer-ink: #ffffff;
+  --color-plate-ai: #ffcd00;
+  --color-plate-ai-ink: #1b1d1f;
+  --color-plate-verified: #00704a;
+  --color-plate-verified-ink: #ffffff;
+  --color-plate-policy: #0057b8;
+  --color-plate-policy-ink: #ffffff;
+  --color-plate-rules: #ffffff;
+  --color-plate-rules-ink: #24292e;
+  --color-plate-none: #dfe3e1;
+  --color-plate-none-ink: #24292e;
+}
+
+/*
+ * Accessibility (WCAG 2.2 AA, D15): Nuxt UI's light theme uses the 500 shade for coloured
+ * text, which is below 4.5:1 on light backgrounds for most hues. Use the 700 shade instead.
+ * Primary actions are graphite, like the sign plates' black.
+ */
+:root {
+  --ui-primary: var(--ui-color-primary-800);
+  --ui-secondary: var(--ui-color-secondary-700);
+  --ui-success: var(--ui-color-success-700);
+  --ui-info: var(--ui-color-info-700);
+  --ui-warning: var(--ui-color-warning-700);
+  --ui-error: var(--ui-color-error-700);
+  --ui-booking: var(--ui-color-booking-700);
+  --ui-money: var(--ui-color-money-700);
+  --ui-onsite: var(--ui-color-onsite-700);
+  --ui-incident: var(--ui-color-incident-700);
+  --ui-text-highlighted: #1b1d1f;
+  --ui-radius: 0.25rem;
+}
+
+/*
+ * Reduced motion (WCAG 2.3.3, D15): when the system asks for less motion, animations and
+ * transitions finish at once, including Nuxt UI's spinners and the navigation drawer. Loading
+ * states still say what is happening in text ("Analysing…"), so nothing depends on motion.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * Liquid glass: for chrome that floats over scrolling content (the page toolbar, inbox group
+ * headers, the mobile drawer), never for content itself. Reading panels and sign plates stay
+ * solid, because trust labels and ticket text need full contrast.
+ *
+ * Layers: a translucent surface, a backdrop blur that also lifts saturation, a bright top edge
+ * and a faint inner rim (the "lens" edges), and a soft shadow. No refraction: bending the
+ * ticket text that scrolls underneath would look like a rendering fault to someone reading
+ * it, which costs more trust than the effect is worth.
+ */
+@layer components {
+  .glass {
+    background-color: color-mix(in oklab, var(--ui-bg) 72%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(1.7);
+    backdrop-filter: blur(14px) saturate(1.7);
+    box-shadow:
+      inset 0 1px 0 0 color-mix(in oklab, white 85%, transparent),
+      inset 0 0 0 1px color-mix(in oklab, white 40%, transparent),
+      0 1px 0 0 color-mix(in oklab, var(--ui-border) 80%, transparent),
+      0 10px 30px -18px color-mix(in oklab, var(--color-plate-customer) 45%, transparent);
+  }
+
+  /* Text stays readable without the glass: the surface becomes opaque. */
+  @media (prefers-reduced-transparency: reduce) {
+    .glass {
+      background-color: var(--ui-bg);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+}

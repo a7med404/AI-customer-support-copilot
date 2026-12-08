@@ -1,0 +1,30 @@
+{
+  "ticket": {
+    "subject": null,
+    "body": "The airline cancelled our flight for tomorrow morning. Please cancel my parking booking PF-58210."
+  },
+  "model": "gpt-6-luna",
+  "prompt_version": "analyze-v2",
+  "taxonomy_version": "1",
+  "output": {
+    "summary": "The customer says their airline cancelled tomorrow morning’s flight and asks to cancel parking booking PF-58210.",
+    "category": "cancellation",
+    "subcategory": "cancel_request",
+    "intent": "cancel",
+    "sentiment": "neutral",
+    "priority_suggestion": {
+      "level": "high",
+      "reason": "The customer says their flight is tomorrow, which is within 48 hours."
+    },
+    "entities": {
+      "booking_reference": "PF-58210",
+      "airport": null,
+      "car_park": null,
+      "flight_time": null,
+      "flight_number": null,
+      "licence_plate": null,
+      "dates": [],
+      "amounts": []
+    }
+  }
+}

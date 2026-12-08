@@ -1,0 +1,167 @@
+{
+  "description": "Synthetic tickets loaded into the inbox at startup (ADR 0013). Never real customer data. Most match a replay recording in apps/api/providers/recordings, so they can be analysed without an OpenAI key; the roof-box and teddy-bear tickets have none, so replay mode shows its no_replay_recording state. Not part of any evaluation dataset.",
+  "tickets": [
+    {
+      "external_id": "T-10293",
+      "channel": "email",
+      "subject": "Shuttle not here!!",
+      "body": "Hi, I'm at the P3 car park at Amsterdam airport and the shuttle hasn't come for 40 minutes. My flight leaves at 10:15. Booking PF-48213. Please help!",
+      "customer_email": "sam.devries@example.com",
+      "received_at": "2026-12-07T07:42:00+01:00",
+      "booking_reference": null
+    },
+    {
+      "external_id": "T-10294",
+      "channel": "chat",
+      "subject": null,
+      "body": "The gate won't open and nobody answers. Booking PF-48213.",
+      "customer_email": "noor.jansen@example.com",
+      "received_at": "2026-12-07T08:05:00+01:00",
+      "booking_reference": "PF-48213"
+    },
+    {
+      "external_id": "T-10288",
+      "channel": "email",
+      "subject": "Charged twice",
+      "body": "I was charged twice for booking PF-4821 on 2026-12-01, 64.50 EUR each time. Please refund one of them.",
+      "customer_email": "alex.bakker@example.com",
+      "received_at": "2026-12-06T19:30:00+01:00",
+      "booking_reference": null
+    },
+    {
+      "external_id": "T-10281",
+      "channel": "web_form",
+      "subject": null,
+      "body": "Where is my refund?? I cancelled two weeks ago and still nothing.",
+      "customer_email": "maria.visser@example.com",
+      "received_at": "2026-12-06T14:12:00+01:00",
+      "booking_reference": null
+    },
+    {
+      "external_id": "T-10295",
+      "channel": "email",
+      "subject": "Roof box",
+      "body": "Hello, we're driving to the airport with a roof box on the car next week. Is there a height limit at your covered car park? Booking PF-51230.",
+      "customer_email": "jordan.smit@example.com",
+      "received_at": "2026-12-07T09:10:00+01:00",
+      "booking_reference": "PF-51230"
+    },
+    {
+      "external_id": null,
+      "channel": "chat",
+      "subject": null,
+      "body": "My daughter left her teddy bear on the shuttle this morning, a brown one with a red scarf. Can someone check?",
+      "customer_email": "kim.mulder@example.com",
+      "received_at": "2026-12-07T10:02:00+01:00",
+      "booking_reference": null
+    },
+    {
+      "external_id": "T-10301",
+      "channel": "chat",
+      "subject": null,
+      "body": "Landed 45 minutes ago and I'm standing at the pickup point at Eindhoven P1. Still no sign of my car and nobody picks up the phone. Booking PF-60417.",
+      "customer_email": "lucas.vandam@example.com",
+      "received_at": "2026-12-07T11:20:00+01:00",
+      "booking_reference": "PF-60417"
+    },
+    {
+      "external_id": "T-10302",
+      "channel": "email",
+      "subject": "Can't find the entrance",
+      "body": "My satnav sends me to a closed gate on the service road. Where is the entrance to the long-stay car park? My flight leaves in two hours.",
+      "customer_email": "eva.dekker@example.com",
+      "received_at": "2026-12-07T11:05:00+01:00",
+      "booking_reference": null
+    },
+    {
+      "external_id": "T-10303",
+      "channel": "web_form",
+      "subject": "Scratch on my car",
+      "body": "Picked up my car yesterday and found a long scratch along the driver's door that wasn't there before. I have photos. Booking PF-33092.",
+      "customer_email": "tom.hendriks@example.com",
+      "received_at": "2026-12-07T08:40:00+01:00",
+      "booking_reference": "PF-33092"
+    },
+    {
+      "external_id": "T-10304",
+      "channel": "email",
+      "subject": "Paid twice",
+      "body": "My bank statement shows two payments of 89.00 EUR to ParkFly on 3 December for the same booking, PF-27741. Please return one.",
+      "customer_email": "lisa.bos@example.com",
+      "received_at": "2026-12-06T21:15:00+01:00",
+      "booking_reference": "PF-27741"
+    },
+    {
+      "external_id": "T-10305",
+      "channel": "chat",
+      "subject": null,
+      "body": "The airline cancelled our flight for tomorrow morning. Please cancel my parking booking PF-58210.",
+      "customer_email": "daan.meijer@example.com",
+      "received_at": "2026-12-07T09:55:00+01:00",
+      "booking_reference": "PF-58210"
+    },
+    {
+      "external_id": "T-10306",
+      "channel": "email",
+      "subject": "Extend my booking",
+      "body": "Could I extend my parking by two days? I'm now flying back on 16 December instead of 14 December. Booking PF-44120.",
+      "customer_email": "sophie.vos@example.com",
+      "received_at": "2026-12-06T16:30:00+01:00",
+      "booking_reference": "PF-44120"
+    },
+    {
+      "external_id": "T-10307",
+      "channel": "web_form",
+      "subject": "VAT invoice",
+      "body": "Please send a VAT invoice for booking PF-30987, addressed to Bakker Logistics BV.",
+      "customer_email": "finance@bakkerlogistics.example.com",
+      "received_at": "2026-12-06T10:00:00+01:00",
+      "booking_reference": "PF-30987"
+    },
+    {
+      "external_id": "T-10308",
+      "channel": "email",
+      "subject": "Thank you",
+      "body": "Just wanted to say the shuttle driver this morning was brilliant and helped us with all our bags. Thank you!",
+      "customer_email": "anna.peters@example.com",
+      "received_at": "2026-12-07T07:10:00+01:00",
+      "booking_reference": null
+    },
+    {
+      "external_id": "T-10309",
+      "channel": "web_form",
+      "subject": "Grow your bookings",
+      "body": "Increase your bookings by 300%! Our marketing agency guarantees results. Reply YES for a free demo.",
+      "customer_email": "sales@growfast.example.com",
+      "received_at": "2026-12-06T03:12:00+01:00",
+      "booking_reference": null
+    },
+    {
+      "external_id": "T-10310",
+      "channel": "email",
+      "subject": "Refund too low",
+      "body": "You refunded 25 EUR, but I cancelled five days before my trip and your terms say that's a full refund. I paid 72.50 EUR. Booking PF-19374.",
+      "customer_email": "ruben.kok@example.com",
+      "received_at": "2026-12-06T13:45:00+01:00",
+      "booking_reference": "PF-19374"
+    },
+    {
+      "external_id": "T-10311",
+      "channel": "chat",
+      "subject": null,
+      "body": "The login link in your email says it has expired and I need to check my booking times for Friday.",
+      "customer_email": "julia.willems@example.com",
+      "received_at": "2026-12-07T10:30:00+01:00",
+      "booking_reference": null
+    },
+    {
+      "external_id": "T-10312",
+      "channel": "email",
+      "subject": "Extra charge at pickup",
+      "body": "At pickup they asked 35 EUR for a late return, but my flight was delayed by the airline. Is that right?",
+      "customer_email": "mark.dijkstra@example.com",
+      "received_at": "2026-12-06T18:20:00+01:00",
+      "booking_reference": null
+    }
+  ]
+}

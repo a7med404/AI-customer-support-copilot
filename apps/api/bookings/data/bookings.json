@@ -1,0 +1,203 @@
+{
+  "description": "Synthetic, fictional data for SupportPilot's mock business services (ADR 0014, D21). Never real customer data. Booking references PF-99999 and PF-11111 deliberately don't exist (not found).",
+  "bookings": [
+    {
+      "booking_id": "bk_48213",
+      "reference": "PF-48213",
+      "status": "confirmed",
+      "car_park_id": "AMS-P3",
+      "starts_at": "2026-12-06T07:00:00Z",
+      "ends_at": "2026-12-13T21:00:00Z",
+      "vehicle_registration": "GH482K",
+      "customer_email": "sam.devries@example.com",
+      "note": "Seed T-10293/T-10294: active stay; shuttle and gate tickets. T-10294's sender differs from this email."
+    },
+    {
+      "booking_id": "bk_60417",
+      "reference": "PF-60417",
+      "status": "confirmed",
+      "car_park_id": "EIN-P1",
+      "starts_at": "2026-11-30T05:30:00Z",
+      "ends_at": "2026-12-07T09:30:00Z",
+      "vehicle_registration": "KP604L",
+      "customer_email": "lucas.vandam@example.com",
+      "note": "Seed T-10301: collection due this morning; car not returned."
+    },
+    {
+      "booking_id": "bk_33092",
+      "reference": "PF-33092",
+      "status": "completed",
+      "car_park_id": "AMS-P3",
+      "starts_at": "2026-11-28T06:00:00Z",
+      "ends_at": "2026-12-06T18:00:00Z",
+      "vehicle_registration": "TR330N",
+      "customer_email": "tom.hendriks@example.com",
+      "note": "Seed T-10303: stay over; damage reported after collection."
+    },
+    {
+      "booking_id": "bk_27741",
+      "reference": "PF-27741",
+      "status": "confirmed",
+      "car_park_id": "AMS-P3",
+      "starts_at": "2026-12-12T06:00:00Z",
+      "ends_at": "2026-12-19T20:00:00Z",
+      "vehicle_registration": "XK123B",
+      "customer_email": "lisa.bos@example.com",
+      "note": "Seed T-10304: charged twice (two succeeded charges)."
+    },
+    {
+      "booking_id": "bk_58210",
+      "reference": "PF-58210",
+      "status": "confirmed",
+      "car_park_id": "RTM-P2",
+      "starts_at": "2026-12-08T05:30:00Z",
+      "ends_at": "2026-12-12T22:00:00Z",
+      "vehicle_registration": "DM582R",
+      "customer_email": "daan.meijer@example.com",
+      "note": "Seed T-10305: starts tomorrow; flight cancelled, wants to cancel."
+    },
+    {
+      "booking_id": "bk_44120",
+      "reference": "PF-44120",
+      "status": "confirmed",
+      "car_park_id": "AMS-COV",
+      "starts_at": "2026-12-07T08:00:00Z",
+      "ends_at": "2026-12-14T19:00:00Z",
+      "vehicle_registration": "SV441C",
+      "customer_email": "sophie.vos@example.com",
+      "note": "Seed T-10306: wants to extend by two days."
+    },
+    {
+      "booking_id": "bk_30987",
+      "reference": "PF-30987",
+      "status": "completed",
+      "car_park_id": "EIN-P1",
+      "starts_at": "2026-11-20T06:00:00Z",
+      "ends_at": "2026-11-27T17:00:00Z",
+      "vehicle_registration": "BL309F",
+      "customer_email": "finance@bakkerlogistics.example.com",
+      "note": "Seed T-10307: past stay; VAT invoice request."
+    },
+    {
+      "booking_id": "bk_19374",
+      "reference": "PF-19374",
+      "status": "cancelled",
+      "car_park_id": "RTM-P2",
+      "starts_at": "2026-12-01T06:00:00Z",
+      "ends_at": "2026-12-05T20:00:00Z",
+      "vehicle_registration": "RK193Z",
+      "customer_email": "ruben.kok@example.com",
+      "note": "Seed T-10310: cancelled; refunded 25.00 of 72.50 (partial refund, disputed)."
+    },
+    {
+      "booking_id": "bk_51230",
+      "reference": "PF-51230",
+      "status": "confirmed",
+      "car_park_id": "AMS-COV",
+      "starts_at": "2026-12-14T07:00:00Z",
+      "ends_at": "2026-12-21T21:00:00Z",
+      "vehicle_registration": "JS512S",
+      "customer_email": "j.smit@example.org",
+      "note": "Seed T-10295: the booking's email differs from the ticket's sender."
+    },
+    {
+      "booking_id": "bk_70001",
+      "reference": "PF-70001",
+      "status": "confirmed",
+      "car_park_id": "AMS-P3",
+      "starts_at": "2026-12-10T06:00:00Z",
+      "ends_at": "2026-12-17T20:00:00Z",
+      "vehicle_registration": "PN700A",
+      "customer_email": "noa.pending@example.com",
+      "note": "Confirmed booking whose payment is still pending: confirmed does not mean paid."
+    },
+    {
+      "booking_id": "bk_70002",
+      "reference": "PF-70002",
+      "status": "pending",
+      "car_park_id": "EIN-P1",
+      "starts_at": "2026-12-11T06:00:00Z",
+      "ends_at": "2026-12-15T20:00:00Z",
+      "vehicle_registration": "FL700B",
+      "customer_email": "finn.failed@example.com",
+      "note": "Pending booking; two payment attempts, both failed."
+    },
+    {
+      "booking_id": "bk_70003",
+      "reference": "PF-70003",
+      "status": "confirmed",
+      "car_park_id": "RTM-P2",
+      "starts_at": "2026-12-09T06:00:00Z",
+      "ends_at": "2026-12-12T20:00:00Z",
+      "vehicle_registration": "NP700C",
+      "customer_email": "nina.nopay@example.com",
+      "note": "Confirmed booking with no payment record at all."
+    },
+    {
+      "booking_id": "bk_70004",
+      "reference": "PF-70004",
+      "status": "cancelled",
+      "car_park_id": "AMS-P3",
+      "starts_at": "2026-12-20T06:00:00Z",
+      "ends_at": "2026-12-27T20:00:00Z",
+      "vehicle_registration": "RF700D",
+      "customer_email": "rafael.refund@example.com",
+      "note": "Cancelled booking, refunded in full."
+    },
+    {
+      "booking_id": "bk_70005",
+      "reference": "PF-70005",
+      "status": "confirmed",
+      "car_park_id": "AMS-COV",
+      "starts_at": "2026-12-15T06:00:00Z",
+      "ends_at": "2026-12-22T20:00:00Z",
+      "vehicle_registration": "TO700E",
+      "customer_email": "tara.timeout@example.com",
+      "note": "The booking service times out for this reference (simulations.json)."
+    },
+    {
+      "booking_id": "bk_70006",
+      "reference": "PF-70006",
+      "status": "confirmed",
+      "car_park_id": "EIN-P1",
+      "starts_at": "2026-12-16T06:00:00Z",
+      "ends_at": "2026-12-19T20:00:00Z",
+      "vehicle_registration": "PE700F",
+      "customer_email": "pim.payerror@example.com",
+      "note": "The payment service errors for this booking (simulations.json)."
+    },
+    {
+      "booking_id": "bk_70007",
+      "reference": "PF-70007",
+      "status": "confirmed",
+      "car_park_id": "RTM-P2",
+      "starts_at": "2026-12-13T06:00:00Z",
+      "ends_at": "2026-12-16T20:00:00Z",
+      "vehicle_registration": "RT700G",
+      "customer_email": "rosa.retry@example.com",
+      "note": "First charge failed, the retry succeeded: paid, with two transactions."
+    },
+    {
+      "booking_id": "bk_70008",
+      "reference": "PF-70008",
+      "status": "cancelled",
+      "car_park_id": "AMS-P3",
+      "starts_at": "2026-12-18T06:00:00Z",
+      "ends_at": "2026-12-22T20:00:00Z",
+      "vehicle_registration": "RQ700H",
+      "customer_email": "ruud.request@example.com",
+      "note": "Cancelled; refund requested, not yet paid."
+    },
+    {
+      "booking_id": "bk_70009",
+      "reference": "PF-70009",
+      "status": "confirmed",
+      "car_park_id": "AMS-COV",
+      "starts_at": "2026-12-21T06:00:00Z",
+      "ends_at": "2026-12-24T20:00:00Z",
+      "vehicle_registration": "MM700J",
+      "customer_email": "mila.mismatch@example.com",
+      "note": "The only charge (50.00) doesn't match the booking price (60.00): inconsistent records."
+    }
+  ]
+}

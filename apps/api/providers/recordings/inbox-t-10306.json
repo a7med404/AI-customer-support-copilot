@@ -1,0 +1,30 @@
+{
+  "ticket": {
+    "subject": "Extend my booking",
+    "body": "Could I extend my parking by two days? I'm now flying back on 16 December instead of 14 December. Booking PF-44120."
+  },
+  "model": "gpt-6-luna",
+  "prompt_version": "analyze-v2",
+  "taxonomy_version": "1",
+  "output": {
+    "summary": "The customer asks to extend their parking by two days because they are now flying back on 16 December instead of 14 December. They provide booking reference PF-44120.",
+    "category": "booking",
+    "subcategory": "change_dates",
+    "intent": "change_booking",
+    "sentiment": "neutral",
+    "priority_suggestion": {
+      "level": "normal",
+      "reason": "The customer requests a booking change, with no time-critical travel details stated."
+    },
+    "entities": {
+      "booking_reference": "PF-44120",
+      "airport": null,
+      "car_park": null,
+      "flight_time": null,
+      "flight_number": null,
+      "licence_plate": null,
+      "dates": [],
+      "amounts": []
+    }
+  }
+}

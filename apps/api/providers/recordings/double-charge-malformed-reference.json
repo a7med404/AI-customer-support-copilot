@@ -1,0 +1,40 @@
+{
+  "ticket": {
+    "subject": "Charged twice",
+    "body": "I was charged twice for booking PF-4821 on 2026-12-01, 64.50 EUR each time. Please refund one of them."
+  },
+  "model": "gpt-6-luna",
+  "prompt_version": "analyze-v2",
+  "taxonomy_version": "1",
+  "output": {
+    "summary": "The customer reports being charged twice for booking PF-4821 on 2026-12-01, at 64.50 EUR each time, and asks for one charge to be refunded.",
+    "category": "payment",
+    "subcategory": "double_charge",
+    "intent": "get_refund",
+    "sentiment": "negative",
+    "priority_suggestion": {
+      "level": "high",
+      "reason": "The customer reports being charged twice for the same booking."
+    },
+    "entities": {
+      "booking_reference": "PF-4821",
+      "airport": null,
+      "car_park": null,
+      "flight_time": null,
+      "flight_number": null,
+      "licence_plate": null,
+      "dates": [
+        {
+          "value": "2026-12-01",
+          "role": "other"
+        }
+      ],
+      "amounts": [
+        {
+          "value": "64.50",
+          "currency": "EUR"
+        }
+      ]
+    }
+  }
+}

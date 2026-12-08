@@ -1,0 +1,30 @@
+{
+  "ticket": {
+    "subject": "Shuttle not here!!",
+    "body": "Hi, I'm at the P3 car park at Amsterdam airport and the shuttle hasn't come for 40 minutes. My flight leaves at 10:15. Booking PF-48213. Please help!"
+  },
+  "model": "gpt-6-luna",
+  "prompt_version": "analyze-v2",
+  "taxonomy_version": "1",
+  "output": {
+    "summary": "The customer says they are waiting at the P3 car park at Amsterdam airport and the shuttle has not arrived for 40 minutes. They ask for help and say their flight leaves at 10:15.",
+    "category": "arrival_access",
+    "subcategory": "shuttle_not_arrived",
+    "intent": "report_problem",
+    "sentiment": "negative",
+    "priority_suggestion": {
+      "level": "urgent",
+      "reason": "The customer is currently waiting at the car park for a shuttle that has not arrived."
+    },
+    "entities": {
+      "booking_reference": "PF-48213",
+      "airport": "Amsterdam airport",
+      "car_park": "P3 car park",
+      "flight_time": "10:15",
+      "flight_number": null,
+      "licence_plate": null,
+      "dates": [],
+      "amounts": []
+    }
+  }
+}

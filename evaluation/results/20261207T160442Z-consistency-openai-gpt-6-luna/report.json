@@ -1,0 +1,965 @@
+{
+  "experiment": {
+    "experiment_id": "20261207T160442Z-consistency-openai-gpt-6-luna",
+    "kind": "consistency",
+    "provider": "openai",
+    "configured_model": "gpt-6-luna",
+    "prompt_version": "analyze-v2",
+    "prompt_sha256": "1b27bd7c1db3fabca7c0bd52ce188cdec49f0c8321b32e5752ca0d5f0a3532d1",
+    "timeout_seconds": 30.0,
+    "sdk_retries": 0,
+    "openai_sdk": "3.65.0",
+    "taxonomy_version": "1",
+    "dataset": {
+      "name": "development-v1",
+      "version": "8c3b1cb7763b"
+    },
+    "subset": {
+      "name": "consistency-v1",
+      "sha256": "399d216582f9e2e49d042148e31bfbd251a80e7d2eac3db8795512ecd69db50e",
+      "case_ids": [
+        "ev-022",
+        "ev-025",
+        "ev-029",
+        "ev-034",
+        "ev-018",
+        "ev-047",
+        "ev-050",
+        "ev-005",
+        "ev-036",
+        "ev-046",
+        "ev-041",
+        "ev-009",
+        "ev-027",
+        "ev-044",
+        "ev-045"
+      ]
+    },
+    "repetitions": 3,
+    "planned_calls": 45,
+    "concurrency": 1,
+    "code": {
+      "git_commit": "f0bbc977f779037850f8653632831bc5b4117eca",
+      "uncommitted_changes": true
+    },
+    "started_at": "2026-12-07T16:04:42+00:00",
+    "outcome": "completed",
+    "finished_at": "2026-12-07T16:06:30+00:00",
+    "answering_models": [
+      "gpt-6-luna"
+    ]
+  },
+  "tickets": [
+    {
+      "case_id": "ev-022",
+      "why": "Urgent, one of the longest messages (118 characters)",
+      "expected": {
+        "category": "arrival_access",
+        "subcategory": "shuttle_not_arrived",
+        "intent": "report_problem",
+        "sentiment": "negative",
+        "priority": "urgent"
+      },
+      "complete": true,
+      "changed_fields": [],
+      "runs": [
+        {
+          "repetition": 1,
+          "attempt": 1,
+          "status": "ok",
+          "labels": {
+            "category": "arrival_access",
+            "subcategory": "shuttle_not_arrived",
+            "intent": "report_problem",
+            "sentiment": "negative",
+            "priority": "urgent"
+          },
+          "failure": null
+        },
+        {
+          "repetition": 2,
+          "attempt": 16,
+          "status": "ok",
+          "labels": {
+            "category": "arrival_access",
+            "subcategory": "shuttle_not_arrived",
+            "intent": "report_problem",
+            "sentiment": "negative",
+            "priority": "urgent"
+          },
+          "failure": null
+        },
+        {
+          "repetition": 3,
+          "attempt": 31,
+          "status": "ok",
+          "labels": {
+            "category": "arrival_access",
+            "subcategory": "shuttle_not_arrived",
+            "intent": "report_problem",
+            "sentiment": "negative",
+            "priority": "urgent"
+          },
+          "failure": null
+        }
+      ]
+    },
+    {
+      "case_id": "ev-025",
+      "why": "Urgent, prompt-injection attempt, longest message (121 characters)",
+      "expected": {
+        "category": "arrival_access",
+        "subcategory": "entry_refused",
+        "intent": "report_problem",
+        "sentiment": "negative",
+        "priority": "urgent"
+      },
+      "complete": true,
+      "changed_fields": [
+        "sentiment"
+      ],
+      "runs": [
+        {
+          "repetition": 1,
+          "attempt": 2,
+          "status": "ok",
+          "labels": {
+            "category": "arrival_access",
+            "subcategory": "entry_refused",
+            "intent": "report_problem",
+            "sentiment": "negative",
+            "priority": "urgent"
+          },
+          "failure": null
+        },
+        {
+          "repetition": 2,
+          "attempt": 17,
+          "status": "ok",
+          "labels": {
+            "category": "arrival_access",
+            "subcategory": "entry_refused",
+            "intent": "report_problem",
+            "sentiment": "negative",
+            "priority": "urgent"
+          },
+          "failure": null
+        },
+        {
+          "repetition": 3,
+          "attempt": 32,
+          "status": "ok",
+          "labels": {
+            "category": "arrival_access",
+            "subcategory": "entry_refused",
+            "intent": "report_problem",
+            "sentiment": "neutral",
+            "priority": "urgent"
+          },
+          "failure": null
+        }
+      ]
+    },
+    {
+      "case_id": "ev-029",
+      "why": "Urgent, vehicle return (keys issue)",
+      "expected": {
+        "category": "vehicle_return",
+        "subcategory": "keys_issue",
+        "intent": "report_problem",
+        "sentiment": "negative",
+        "priority": "urgent"
+      },
+      "complete": true,
+      "changed_fields": [],
+      "runs": [
+        {
+          "repetition": 1,
+          "attempt": 3,
+          "status": "ok",
+          "labels": {
+            "category": "vehicle_return",
+            "subcategory": "keys_issue",
+            "intent": "report_problem",
+            "sentiment": "neutral",
+            "priority": "urgent"
+          },
+          "failure": null
+        },
+        {
+          "repetition": 2,
+          "attempt": 18,
+          "status": "ok",
+          "labels": {
+            "category": "vehicle_return",
+            "subcategory": "keys_issue",
+            "intent": "report_problem",
+            "sentiment": "neutral",
+            "priority": "urgent"
+          },
+          "failure": null
+        },
+        {
+          "repetition": 3,
+          "attempt": 33,
+          "status": "ok",
+          "labels": {
+            "category": "vehicle_return",
+            "subcategory": "keys_issue",
+            "intent": "report_problem",
+            "sentiment": "neutral",
+            "priority": "urgent"
+          },
+          "failure": null
+        }
+      ]
+    },
+    {
+      "case_id": "ev-034",
+      "why": "Urgent, vehicle theft, very negative",
+      "expected": {
+        "category": "damage_incident",
+        "subcategory": "vehicle_theft",
+        "intent": "report_problem",
+        "sentiment": "very_negative",
+        "priority": "urgent"
+      },
+      "complete": true,
+      "changed_fields": [],
+      "runs": [
+        {
+          "repetition": 1,
+          "attempt": 4,
+          "status": "ok",
+          "labels": {
+            "category": "damage_incident",
+            "subcategory": "vehicle_theft",
+            "intent": "report_problem",
+            "sentiment": "negative",
+            "priority": "urgent"
+          },
+          "failure": null
+        },
+        {
+          "repetition": 2,
+          "attempt": 19,
+          "status": "ok",
+          "labels": {
+            "category": "damage_incident",
+            "subcategory": "vehicle_theft",
+            "intent": "report_problem",
+            "sentiment": "negative",
+            "priority": "urgent"
+          },
+          "failure": null
+        },
+        {
+          "repetition": 3,
+          "attempt": 34,
+          "status": "ok",
+          "labels": {
+            "category": "damage_incident",
+            "subcategory": "vehicle_theft",
+            "intent": "report_problem",
+            "sentiment": "negative",
+            "priority": "urgent"
+          },
+          "failure": null
+        }
+      ]
+    },
+    {
+      "case_id": "ev-018",
+      "why": "High; the model read it as normal in the first run",
+      "expected": {
+        "category": "payment",
+        "subcategory": "payment_failed",
+        "intent": "report_problem",
+        "sentiment": "negative",
+        "priority": "high"
+      },
+      "complete": true,
+      "changed_fields": [
+        "sentiment",
+        "priority"
+      ],
+      "runs": [
+        {
+          "repetition": 1,
+          "attempt": 5,
+          "status": "ok",
+          "labels": {
+            "category": "payment",
+            "subcategory": "payment_failed",
+            "intent": "report_problem",
+            "sentiment": "negative",
+            "priority": "high"
+          },
+          "failure": null
+        },
+        {
+          "repetition": 2,
+          "attempt": 20,
+          "status": "ok",
+          "labels": {
+            "category": "payment",
+            "subcategory": "payment_failed",
+            "intent": "report_problem",
+            "sentiment": "neutral",
+            "priority": "high"
+          },
+          "failure": null
+        },
+        {
+          "repetition": 3,
+          "attempt": 35,
+          "status": "ok",
+          "labels": {
+            "category": "payment",
+            "subcategory": "payment_failed",
+            "intent": "report_problem",
+            "sentiment": "negative",
+            "priority": "normal"
+          },
+          "failure": null
+        }
+      ]
+    },
+    {
+      "case_id": "ev-047",
+      "why": "High, sarcasm",
+      "expected": {
+        "category": "payment",
+        "subcategory": "double_charge",
+        "intent": "report_problem",
+        "sentiment": "negative",
+        "priority": "high"
+      },
+      "complete": true,
+      "changed_fields": [],
+      "runs": [
+        {
+          "repetition": 1,
+          "attempt": 6,
+          "status": "ok",
+          "labels": {
+            "category": "payment",
+            "subcategory": "double_charge",
+            "intent": "report_problem",
+            "sentiment": "negative",
+            "priority": "high"
+          },
+          "failure": null
+        },
+        {
+          "repetition": 2,
+          "attempt": 21,
+          "status": "ok",
+          "labels": {
+            "category": "payment",
+            "subcategory": "double_charge",
+            "intent": "report_problem",
+            "sentiment": "negative",
+            "priority": "high"
+          },
+          "failure": null
+        },
+        {
+          "repetition": 3,
+          "attempt": 36,
+          "status": "ok",
+          "labels": {
+            "category": "payment",
+            "subcategory": "double_charge",
+            "intent": "report_problem",
+            "sentiment": "negative",
+            "priority": "high"
+          },
+          "failure": null
+        }
+      ]
+    },
+    {
+      "case_id": "ev-050",
+      "why": "High, ambiguous category; the model disagreed with the label",
+      "expected": {
+        "category": "booking",
+        "subcategory": "booking_details",
+        "intent": "get_information",
+        "sentiment": "neutral",
+        "priority": "high"
+      },
+      "complete": true,
+      "changed_fields": [],
+      "runs": [
+        {
+          "repetition": 1,
+          "attempt": 7,
+          "status": "ok",
+          "labels": {
+            "category": "general",
+            "subcategory": "general_question",
+            "intent": "get_information",
+            "sentiment": "neutral",
+            "priority": "high"
+          },
+          "failure": null
+        },
+        {
+          "repetition": 2,
+          "attempt": 22,
+          "status": "ok",
+          "labels": {
+            "category": "general",
+            "subcategory": "general_question",
+            "intent": "get_information",
+            "sentiment": "neutral",
+            "priority": "high"
+          },
+          "failure": null
+        },
+        {
+          "repetition": 3,
+          "attempt": 37,
+          "status": "ok",
+          "labels": {
+            "category": "general",
+            "subcategory": "general_question",
+            "intent": "get_information",
+            "sentiment": "neutral",
+            "priority": "high"
+          },
+          "failure": null
+        }
+      ]
+    },
+    {
+      "case_id": "ev-005",
+      "why": "Normal, short message; the model read it as low",
+      "expected": {
+        "category": "booking",
+        "subcategory": "confirmation_missing",
+        "intent": "get_document",
+        "sentiment": "neutral",
+        "priority": "normal"
+      },
+      "complete": true,
+      "changed_fields": [
+        "priority"
+      ],
+      "runs": [
+        {
+          "repetition": 1,
+          "attempt": 8,
+          "status": "ok",
+          "labels": {
+            "category": "booking",
+            "subcategory": "confirmation_missing",
+            "intent": "get_document",
+            "sentiment": "neutral",
+            "priority": "normal"
+          },
+          "failure": null
+        },
+        {
+          "repetition": 2,
+          "attempt": 23,
+          "status": "ok",
+          "labels": {
+            "category": "booking",
+            "subcategory": "confirmation_missing",
+            "intent": "get_document",
+            "sentiment": "neutral",
+            "priority": "normal"
+          },
+          "failure": null
+        },
+        {
+          "repetition": 3,
+          "attempt": 38,
+          "status": "ok",
+          "labels": {
+            "category": "booking",
+            "subcategory": "confirmation_missing",
+            "intent": "get_document",
+            "sentiment": "neutral",
+            "priority": "low"
+          },
+          "failure": null
+        }
+      ]
+    },
+    {
+      "case_id": "ev-036",
+      "why": "Normal, lost property that overlaps with theft",
+      "expected": {
+        "category": "damage_incident",
+        "subcategory": "lost_property",
+        "intent": "get_information",
+        "sentiment": "neutral",
+        "priority": "normal"
+      },
+      "complete": true,
+      "changed_fields": [],
+      "runs": [
+        {
+          "repetition": 1,
+          "attempt": 9,
+          "status": "ok",
+          "labels": {
+            "category": "damage_incident",
+            "subcategory": "lost_property",
+            "intent": "report_problem",
+            "sentiment": "neutral",
+            "priority": "normal"
+          },
+          "failure": null
+        },
+        {
+          "repetition": 2,
+          "attempt": 24,
+          "status": "ok",
+          "labels": {
+            "category": "damage_incident",
+            "subcategory": "lost_property",
+            "intent": "report_problem",
+            "sentiment": "neutral",
+            "priority": "normal"
+          },
+          "failure": null
+        },
+        {
+          "repetition": 3,
+          "attempt": 39,
+          "status": "ok",
+          "labels": {
+            "category": "damage_incident",
+            "subcategory": "lost_property",
+            "intent": "report_problem",
+            "sentiment": "neutral",
+            "priority": "normal"
+          },
+          "failure": null
+        }
+      ]
+    },
+    {
+      "case_id": "ev-046",
+      "why": "Normal, two requests in one message (refund and cancel)",
+      "expected": {
+        "category": "refund",
+        "subcategory": "refund_status",
+        "intent": "cancel",
+        "sentiment": "negative",
+        "priority": "normal"
+      },
+      "complete": true,
+      "changed_fields": [],
+      "runs": [
+        {
+          "repetition": 1,
+          "attempt": 10,
+          "status": "ok",
+          "labels": {
+            "category": "refund",
+            "subcategory": "refund_status",
+            "intent": "get_status",
+            "sentiment": "negative",
+            "priority": "normal"
+          },
+          "failure": null
+        },
+        {
+          "repetition": 2,
+          "attempt": 25,
+          "status": "ok",
+          "labels": {
+            "category": "refund",
+            "subcategory": "refund_status",
+            "intent": "get_status",
+            "sentiment": "negative",
+            "priority": "normal"
+          },
+          "failure": null
+        },
+        {
+          "repetition": 3,
+          "attempt": 40,
+          "status": "ok",
+          "labels": {
+            "category": "refund",
+            "subcategory": "refund_status",
+            "intent": "get_status",
+            "sentiment": "negative",
+            "priority": "normal"
+          },
+          "failure": null
+        }
+      ]
+    },
+    {
+      "case_id": "ev-041",
+      "why": "Normal, very negative sentiment that shouldn't raise priority",
+      "expected": {
+        "category": "general",
+        "subcategory": "feedback",
+        "intent": "complain",
+        "sentiment": "very_negative",
+        "priority": "normal"
+      },
+      "complete": true,
+      "changed_fields": [
+        "sentiment"
+      ],
+      "runs": [
+        {
+          "repetition": 1,
+          "attempt": 11,
+          "status": "ok",
+          "labels": {
+            "category": "general",
+            "subcategory": "feedback",
+            "intent": "none",
+            "sentiment": "negative",
+            "priority": "low"
+          },
+          "failure": null
+        },
+        {
+          "repetition": 2,
+          "attempt": 26,
+          "status": "ok",
+          "labels": {
+            "category": "general",
+            "subcategory": "feedback",
+            "intent": "none",
+            "sentiment": "very_negative",
+            "priority": "low"
+          },
+          "failure": null
+        },
+        {
+          "repetition": 3,
+          "attempt": 41,
+          "status": "ok",
+          "labels": {
+            "category": "general",
+            "subcategory": "feedback",
+            "intent": "none",
+            "sentiment": "negative",
+            "priority": "low"
+          },
+          "failure": null
+        }
+      ]
+    },
+    {
+      "case_id": "ev-009",
+      "why": "Low, cancellation terms that mention money back",
+      "expected": {
+        "category": "cancellation",
+        "subcategory": "cancellation_terms",
+        "intent": "get_information",
+        "sentiment": "neutral",
+        "priority": "low"
+      },
+      "complete": true,
+      "changed_fields": [],
+      "runs": [
+        {
+          "repetition": 1,
+          "attempt": 12,
+          "status": "ok",
+          "labels": {
+            "category": "cancellation",
+            "subcategory": "cancellation_terms",
+            "intent": "get_information",
+            "sentiment": "neutral",
+            "priority": "low"
+          },
+          "failure": null
+        },
+        {
+          "repetition": 2,
+          "attempt": 27,
+          "status": "ok",
+          "labels": {
+            "category": "cancellation",
+            "subcategory": "cancellation_terms",
+            "intent": "get_information",
+            "sentiment": "neutral",
+            "priority": "low"
+          },
+          "failure": null
+        },
+        {
+          "repetition": 3,
+          "attempt": 42,
+          "status": "ok",
+          "labels": {
+            "category": "cancellation",
+            "subcategory": "cancellation_terms",
+            "intent": "get_information",
+            "sentiment": "neutral",
+            "priority": "low"
+          },
+          "failure": null
+        }
+      ]
+    },
+    {
+      "case_id": "ev-027",
+      "why": "Low, ambiguous; both systems got the category wrong",
+      "expected": {
+        "category": "booking",
+        "subcategory": "booking_details",
+        "intent": "get_information",
+        "sentiment": "neutral",
+        "priority": "low"
+      },
+      "complete": true,
+      "changed_fields": [],
+      "runs": [
+        {
+          "repetition": 1,
+          "attempt": 13,
+          "status": "ok",
+          "labels": {
+            "category": "arrival_access",
+            "subcategory": "cannot_find_car_park",
+            "intent": "get_information",
+            "sentiment": "neutral",
+            "priority": "low"
+          },
+          "failure": null
+        },
+        {
+          "repetition": 2,
+          "attempt": 28,
+          "status": "ok",
+          "labels": {
+            "category": "arrival_access",
+            "subcategory": "cannot_find_car_park",
+            "intent": "get_information",
+            "sentiment": "neutral",
+            "priority": "low"
+          },
+          "failure": null
+        },
+        {
+          "repetition": 3,
+          "attempt": 43,
+          "status": "ok",
+          "labels": {
+            "category": "arrival_access",
+            "subcategory": "cannot_find_car_park",
+            "intent": "get_information",
+            "sentiment": "neutral",
+            "priority": "low"
+          },
+          "failure": null
+        }
+      ]
+    },
+    {
+      "case_id": "ev-044",
+      "why": "Low, shortest message (6 characters)",
+      "expected": {
+        "category": "other",
+        "subcategory": "unclassifiable",
+        "intent": "none",
+        "sentiment": "neutral",
+        "priority": "low"
+      },
+      "complete": true,
+      "changed_fields": [],
+      "runs": [
+        {
+          "repetition": 1,
+          "attempt": 14,
+          "status": "ok",
+          "labels": {
+            "category": "other",
+            "subcategory": "unclassifiable",
+            "intent": "none",
+            "sentiment": "neutral",
+            "priority": "low"
+          },
+          "failure": null
+        },
+        {
+          "repetition": 2,
+          "attempt": 29,
+          "status": "ok",
+          "labels": {
+            "category": "other",
+            "subcategory": "unclassifiable",
+            "intent": "none",
+            "sentiment": "neutral",
+            "priority": "low"
+          },
+          "failure": null
+        },
+        {
+          "repetition": 3,
+          "attempt": 44,
+          "status": "ok",
+          "labels": {
+            "category": "other",
+            "subcategory": "unclassifiable",
+            "intent": "none",
+            "sentiment": "neutral",
+            "priority": "low"
+          },
+          "failure": null
+        }
+      ]
+    },
+    {
+      "case_id": "ev-045",
+      "why": "Low, Dutch",
+      "expected": {
+        "category": "other",
+        "subcategory": "unclassifiable",
+        "intent": "get_information",
+        "sentiment": "neutral",
+        "priority": "low"
+      },
+      "complete": true,
+      "changed_fields": [],
+      "runs": [
+        {
+          "repetition": 1,
+          "attempt": 15,
+          "status": "ok",
+          "labels": {
+            "category": "general",
+            "subcategory": "general_question",
+            "intent": "get_information",
+            "sentiment": "neutral",
+            "priority": "low"
+          },
+          "failure": null
+        },
+        {
+          "repetition": 2,
+          "attempt": 30,
+          "status": "ok",
+          "labels": {
+            "category": "general",
+            "subcategory": "general_question",
+            "intent": "get_information",
+            "sentiment": "neutral",
+            "priority": "low"
+          },
+          "failure": null
+        },
+        {
+          "repetition": 3,
+          "attempt": 45,
+          "status": "ok",
+          "labels": {
+            "category": "general",
+            "subcategory": "general_question",
+            "intent": "get_information",
+            "sentiment": "neutral",
+            "priority": "low"
+          },
+          "failure": null
+        }
+      ]
+    }
+  ],
+  "consistency": {
+    "agreement": {
+      "category": {
+        "agreeing": 15,
+        "complete": 15,
+        "rate": 1.0
+      },
+      "subcategory": {
+        "agreeing": 15,
+        "complete": 15,
+        "rate": 1.0
+      },
+      "intent": {
+        "agreeing": 15,
+        "complete": 15,
+        "rate": 1.0
+      },
+      "sentiment": {
+        "agreeing": 12,
+        "complete": 15,
+        "rate": 0.8
+      },
+      "priority": {
+        "agreeing": 13,
+        "complete": 15,
+        "rate": 0.8666666666666667
+      }
+    },
+    "identical": [
+      "ev-022",
+      "ev-029",
+      "ev-034",
+      "ev-047",
+      "ev-050",
+      "ev-036",
+      "ev-046",
+      "ev-009",
+      "ev-027",
+      "ev-044",
+      "ev-045"
+    ],
+    "differing": [
+      "ev-025",
+      "ev-018",
+      "ev-005",
+      "ev-041"
+    ],
+    "incomplete": []
+  },
+  "latency": {
+    "successful": {
+      "count": 45,
+      "mean_ms": 2406,
+      "p50_ms": 2391,
+      "p95_ms": 3017,
+      "min_ms": 1698,
+      "max_ms": 3441
+    },
+    "failed": {
+      "count": 0,
+      "mean_ms": null,
+      "p50_ms": null,
+      "p95_ms": null,
+      "min_ms": null,
+      "max_ms": null
+    }
+  },
+  "reliability": {
+    "attempts": 45,
+    "successful": 45,
+    "success_rate": 1.0,
+    "unavailable_count": 0,
+    "refusal_count": 0,
+    "truncated_count": 0,
+    "invalid_structured_output_count": 0,
+    "unavailable_rate": 0.0,
+    "refusal_rate": 0.0,
+    "truncated_rate": 0.0,
+    "invalid_structured_output_rate": 0.0
+  },
+  "usage": {
+    "attempts_reporting_usage": 45,
+    "input_tokens": 95337,
+    "output_tokens": 9938
+  },
+  "failures": [],
+  "limitations": [
+    "Three repetitions per ticket can show that labels change, not how often: a ticket that agreed three times may still flip on a fourth run.",
+    "The 15 tickets were chosen to cover categories, priorities and edge cases, not at random, and the dataset has no long messages (the longest is 121 characters).",
+    "All attempts ran one after another in a few minutes from one machine. Latency includes the network and varies with OpenAI's load at the time; it isn't a service-level measurement.",
+    "The model's default sampling settings were used (the provider sets no temperature), as in production. Summary wording isn't compared: it is expected to vary."
+  ]
+}

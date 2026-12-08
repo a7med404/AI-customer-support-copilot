@@ -1,0 +1,39 @@
+{
+  "ticket": {
+    "subject": "Refund too low",
+    "body": "You refunded 25 EUR, but I cancelled five days before my trip and your terms say that's a full refund. I paid 72.50 EUR. Booking PF-19374."
+  },
+  "model": "gpt-6-luna",
+  "prompt_version": "analyze-v2",
+  "taxonomy_version": "1",
+  "output": {
+    "summary": "The customer says they received a refund of 25 EUR after cancelling five days before their trip, although they believe the terms entitle them to a full refund of the 72.50 EUR paid. They want the refund amount addressed.",
+    "category": "refund",
+    "subcategory": "refund_amount_dispute",
+    "intent": "get_refund",
+    "sentiment": "negative",
+    "priority_suggestion": {
+      "level": "high",
+      "reason": "The customer disputes the amount of a refund."
+    },
+    "entities": {
+      "booking_reference": "PF-19374",
+      "airport": null,
+      "car_park": null,
+      "flight_time": null,
+      "flight_number": null,
+      "licence_plate": null,
+      "dates": [],
+      "amounts": [
+        {
+          "value": "25",
+          "currency": "EUR"
+        },
+        {
+          "value": "72.50",
+          "currency": "EUR"
+        }
+      ]
+    }
+  }
+}

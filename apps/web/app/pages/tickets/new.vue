@@ -1,0 +1,30 @@
+<script setup lang="ts">
+import type { AnalyzeTicketRequest } from '~~/types/aliases'
+
+useHead({ title: 'New ticket · SupportPilot' })
+usePageTrail(() => [{ label: 'Inbox', to: '/' }, { label: 'New ticket' }])
+
+const { run: createTicket, pending, error } = useApiAction(ticketsApi.create)
+
+async function onSubmit(request: AnalyzeTicketRequest) {
+  const ticket = await createTicket(request)
+  if (!ticket) return // the form shows the error and keeps its values
+  // Only the ticket ID goes in the URL, never ticket content or customer details. The ticket
+  // view runs the analysis, so its progress, errors and retry live in one place.
+  await navigateTo({ path: `/tickets/${ticket.ticket_id}`, query: { analyze: '1' } })
+}
+</script>
+
+<template>
+  <div class="space-y-6">
+    <PageHeader
+      title="New ticket"
+      description="Enter a customer's ticket to have SupportPilot read it. Fields marked * are required."
+    />
+    <TicketSubmissionForm
+      :pending="pending"
+      :error="error"
+      @submit="onSubmit"
+    />
+  </div>
+</template>

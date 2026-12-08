@@ -1,0 +1,38 @@
+[project]
+name = "supportpilot"
+version = "0.1.0"
+description = "SupportPilot backend: FastAPI service for the AI customer support copilot."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "email-validator>=2.4.0",
+    "fastapi>=0.165.2",
+    "openai>=3.65.0",
+    "python-dotenv>=1.2.4",
+    "uvicorn>=0.55.0",
+]
+
+[tool.uv]
+# An application, not a library: its packages (core, tickets, …) are imported from this folder,
+# which `uv run` commands are started in. Nothing is built or installed.
+package = false
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, isort, pyupgrade, bugbear, simplify
+select = ["E", "W", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = ["--strict-markers"]

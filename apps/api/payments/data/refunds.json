@@ -1,0 +1,38 @@
+{
+  "description": "Synthetic, fictional data for SupportPilot's mock business services (ADR 0014, D21). Never real customer data.",
+  "refunds": [
+    {
+      "booking_id": "bk_19374",
+      "refund_reference": "rf_19374a",
+      "amount": {
+        "value": "25.00",
+        "currency": "EUR"
+      },
+      "status": "paid",
+      "requested_at": "2026-11-28T09:00:00Z",
+      "paid_at": "2026-12-02T10:00:00Z"
+    },
+    {
+      "booking_id": "bk_70004",
+      "refund_reference": "rf_70004a",
+      "amount": {
+        "value": "64.00",
+        "currency": "EUR"
+      },
+      "status": "paid",
+      "requested_at": "2026-12-01T09:00:00Z",
+      "paid_at": "2026-12-04T10:00:00Z"
+    },
+    {
+      "booking_id": "bk_70008",
+      "refund_reference": "rf_70008a",
+      "amount": {
+        "value": "62.00",
+        "currency": "EUR"
+      },
+      "status": "requested",
+      "requested_at": "2026-12-06T15:00:00Z",
+      "paid_at": null
+    }
+  ]
+}

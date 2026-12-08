@@ -1,0 +1,30 @@
+{
+  "ticket": {
+    "subject": null,
+    "body": "The gate won't open and nobody answers. Booking PF-48213."
+  },
+  "model": "gpt-6-luna",
+  "prompt_version": "analyze-v2",
+  "taxonomy_version": "1",
+  "output": {
+    "summary": "The customer says the gate will not open and nobody is answering. They provide booking reference PF-48213.",
+    "category": "arrival_access",
+    "subcategory": "entry_refused",
+    "intent": "report_problem",
+    "sentiment": "negative",
+    "priority_suggestion": {
+      "level": "urgent",
+      "reason": "The customer says they are currently unable to get through the gate."
+    },
+    "entities": {
+      "booking_reference": "PF-48213",
+      "airport": null,
+      "car_park": null,
+      "flight_time": null,
+      "flight_number": null,
+      "licence_plate": null,
+      "dates": [],
+      "amounts": []
+    }
+  }
+}

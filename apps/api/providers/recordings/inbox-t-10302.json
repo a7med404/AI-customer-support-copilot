@@ -1,0 +1,30 @@
+{
+  "ticket": {
+    "subject": "Can't find the entrance",
+    "body": "My satnav sends me to a closed gate on the service road. Where is the entrance to the long-stay car park? My flight leaves in two hours."
+  },
+  "model": "gpt-6-luna",
+  "prompt_version": "analyze-v2",
+  "taxonomy_version": "1",
+  "output": {
+    "summary": "The customer says their satnav is directing them to a closed gate on a service road and asks where the long-stay car park entrance is. They say their flight leaves in two hours.",
+    "category": "arrival_access",
+    "subcategory": "cannot_find_car_park",
+    "intent": "get_information",
+    "sentiment": "neutral",
+    "priority_suggestion": {
+      "level": "urgent",
+      "reason": "The customer reports difficulty finding the car park entrance and says their flight leaves in two hours."
+    },
+    "entities": {
+      "booking_reference": null,
+      "airport": null,
+      "car_park": "long-stay car park",
+      "flight_time": null,
+      "flight_number": null,
+      "licence_plate": null,
+      "dates": [],
+      "amounts": []
+    }
+  }
+}

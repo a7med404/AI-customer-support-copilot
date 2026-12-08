@@ -1,0 +1,30 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Old default folder for evaluation run output (now evaluation/results/). Kept so local copies
+# of earlier runs stay out of commits.
+eval-results/
+
+# OS and editors
+.obsidian/
+.DS_Store
+.idea/
+.vscode/
+*.swp

@@ -1,0 +1,30 @@
+{
+  "ticket": {
+    "subject": null,
+    "body": "Where is my refund?? I cancelled two weeks ago and still nothing."
+  },
+  "model": "gpt-6-luna",
+  "prompt_version": "analyze-v2",
+  "taxonomy_version": "1",
+  "output": {
+    "summary": "The customer says they cancelled two weeks ago and have not received their refund, and asks where it is.",
+    "category": "refund",
+    "subcategory": "refund_status",
+    "intent": "get_status",
+    "sentiment": "negative",
+    "priority_suggestion": {
+      "level": "normal",
+      "reason": "The customer reports that a refund has not arrived, but gives no indication of an immediate time constraint or disputed amount."
+    },
+    "entities": {
+      "booking_reference": null,
+      "airport": null,
+      "car_park": null,
+      "flight_time": null,
+      "flight_number": null,
+      "licence_plate": null,
+      "dates": [],
+      "amounts": []
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "ticket": {
+    "subject": "VAT invoice",
+    "body": "Please send a VAT invoice for booking PF-30987, addressed to Bakker Logistics BV."
+  },
+  "model": "gpt-6-luna",
+  "prompt_version": "analyze-v2",
+  "taxonomy_version": "1",
+  "output": {
+    "summary": "The customer requests a VAT invoice for booking PF-30987, addressed to Bakker Logistics BV.",
+    "category": "payment",
+    "subcategory": "invoice_request",
+    "intent": "get_document",
+    "sentiment": "neutral",
+    "priority_suggestion": {
+      "level": "low",
+      "reason": "This is an invoice request with no stated time-sensitive issue."
+    },
+    "entities": {
+      "booking_reference": "PF-30987",
+      "airport": null,
+      "car_park": null,
+      "flight_time": null,
+      "flight_number": null,
+      "licence_plate": null,
+      "dates": [],
+      "amounts": []
+    }
+  }
+}
