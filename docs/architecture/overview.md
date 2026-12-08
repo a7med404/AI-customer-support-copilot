@@ -66,7 +66,7 @@ The top level (`apps/api/`, `apps/web/`, `evaluation/`, `docs/`, `scripts/`) is 
 │       ├── app/                 # the application (Nuxt 4 layout)
 │       │   ├── app.vue
 │       │   ├── pages/           # index (inbox), tickets/new (submission), tickets/[id]
-│       │   ├── components/      # app shell, inbox, ticket view, shared workspace pieces
+│       │   ├── components/      # app/ (shell), inbox/, ticket/, shared/ (used by several pages)
 │       │   ├── composables/     # API actions, backend health, page trail
 │       │   ├── layouts/         # the workspace layout
 │       │   ├── utils/           # display labels, API errors, request building
