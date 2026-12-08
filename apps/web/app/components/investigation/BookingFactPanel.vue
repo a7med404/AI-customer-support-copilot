@@ -33,12 +33,12 @@ const reference = computed(() => props.facts?.booking_reference_used ?? null)
         class="text-sm text-muted"
       >
         Looked up with
-        <span class="font-medium tracking-wide text-highlighted tabular-nums">{{ reference.value }}</span>,
+        <span class="font-medium text-highlighted tabular-nums">{{ reference.value }}</span>,
         {{ REFERENCE_ORIGIN_LABELS[reference.origin] }}.
       </p>
 
       <template v-if="data">
-        <dl class="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[7rem_1fr]">
+        <dl class="text-sm [&>dd]:mt-0.5 [&>dt:not(:first-child)]:mt-3">
           <dt class="text-muted">
             Status
           </dt>
@@ -70,7 +70,7 @@ const reference = computed(() => props.facts?.booking_reference_used ?? null)
             <time :datetime="data.starts_at">{{ formatRecordTime(data.starts_at) }}</time>
           </dd>
           <dt class="text-muted">
-            Collects
+            Departure
           </dt>
           <dd class="text-highlighted tabular-nums">
             <time :datetime="data.ends_at">{{ formatRecordTime(data.ends_at) }}</time>
@@ -84,7 +84,7 @@ const reference = computed(() => props.facts?.booking_reference_used ?? null)
           <dt class="text-muted">
             Vehicle
           </dt>
-          <dd class="tracking-wide text-highlighted tabular-nums">
+          <dd class="text-highlighted tabular-nums">
             {{ data.vehicle_registration }}
           </dd>
           <dt class="text-muted">

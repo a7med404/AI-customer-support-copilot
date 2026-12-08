@@ -216,6 +216,18 @@ describe('PoliciesPanel', () => {
     expect(wrapper.text()).not.toContain(String(policies!.passages[0]!.score))
   })
 
+  it('shows the best passage in full and the others behind their title', async () => {
+    const { policies } = scenarios.verified
+    const wrapper = await mountSuspended(PoliciesPanel, { props: { policies } })
+    const details = wrapper.findAll('details')
+
+    expect(details).toHaveLength(policies!.passages.length - 1)
+    expect(wrapper.findAll('article')[0]!.find('details').exists()).toBe(false)
+    expect(details.every(d => d.attributes('open') === undefined)).toBe(true)
+    expect(details[0]!.find('summary').text()).toContain(policies!.passages[1]!.title)
+    expect(details[0]!.find('summary cite').text()).toBe(policies!.passages[1]!.passage_id)
+  })
+
   it('tells "nothing relevant" from "library unavailable"', async () => {
     const none = await mountSuspended(PoliciesPanel, { props: { policies: scenarios.noRelevantPolicy.policies } })
     const down = await mountSuspended(PoliciesPanel, { props: { policies: scenarios.policiesUnavailable.policies } })
