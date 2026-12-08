@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from interpretation.models import Interpretation
+from tests.support.investigation import an_investigation
 from tickets.models import (
     AnalysisRecord,
     Ticket,
@@ -14,6 +15,7 @@ from tickets.models import (
     preview,
 )
 
+INVESTIGATION = an_investigation()
 T0 = datetime(2026, 12, 7, 8, 0, tzinfo=UTC)
 
 
@@ -27,6 +29,7 @@ def ticket(ticket_id: str, minutes: int, priority: str | None, valid_output: dic
         analysis = AnalysisRecord(
             analysis_id="a",
             interpretation=Interpretation.model_validate(output),
+            investigation=INVESTIGATION,
             warnings=(),
             model="m",
             prompt_version="p",

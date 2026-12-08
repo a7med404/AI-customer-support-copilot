@@ -23,6 +23,7 @@ from pydantic import BaseModel, ConfigDict, computed_field, model_validator
 
 from bookings.models import BookingData
 from core.value_types import BookingReference
+from interpretation.models import AnalysisWarning
 from payments.models import PaymentData, RefundData
 from policies.models import PolicyPassage
 
@@ -132,25 +133,8 @@ class ClaimCheck(_Model):
     reason: str
 
 
-# Warnings. Connecting investigation to the API folds these into its `WarningCode`; until then
-# the analysis endpoint's schema is unchanged. Every value is in the analyze contract's warnings
-# table (tested).
-
-
-class InvestigationWarningCode(StrEnum):
-    BOOKING_REFERENCE_CONFLICT = "booking_reference_conflict"
-    MULTIPLE_BOOKING_REFERENCES = "multiple_booking_references"
-    BOOKING_CUSTOMER_MISMATCH = "booking_customer_mismatch"
-    BUSINESS_SERVICE_UNAVAILABLE = "business_service_unavailable"
-    CLAIM_DIFFERS_FROM_RECORDS = "claim_differs_from_records"
-    BUSINESS_DATA_INCONSISTENT = "business_data_inconsistent"
-    LOW_RETRIEVAL_RELEVANCE = "low_retrieval_relevance"
-    POLICY_RETRIEVAL_UNAVAILABLE = "policy_retrieval_unavailable"
-
-
-class InvestigationWarning(_Model):
-    code: InvestigationWarningCode
-    message: str
+# Warnings use the analysis's `AnalysisWarning` and `WarningCode`, one list of codes for the
+# whole analysis (docs/api/tickets-analyze.md#warnings).
 
 
 # Policies (docs/api/tickets-analyze.md#policies)
@@ -208,4 +192,4 @@ class Investigation(_Model):
     verified_facts: VerifiedFacts
     claim_checks: tuple[ClaimCheck, ...]
     policies: PolicyEvidence
-    warnings: tuple[InvestigationWarning, ...]
+    warnings: tuple[AnalysisWarning, ...]

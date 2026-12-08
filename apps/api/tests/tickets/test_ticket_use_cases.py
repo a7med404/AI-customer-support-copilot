@@ -8,9 +8,12 @@ import pytest
 from core.errors import ProviderUnavailableError, TicketNotFoundError
 from interpretation.models import RawInterpretation, TicketText
 from interpretation.provider_interface import ProviderResult
+from tests.support.investigation import POLICIES, business_services
 from tickets.models import TicketStatus, TicketSubmission
 from tickets.store import InMemoryTicketStore
 from tickets.use_cases import analyze_stored_ticket, create_ticket, get_ticket, list_inbox
+
+SERVICES = business_services()
 
 SUBMISSION = TicketSubmission(
     channel="email",
@@ -53,7 +56,7 @@ def test_analysing_stores_the_latest_analysis(valid_output: dict) -> None:
     ticket = create_ticket(SUBMISSION, store)
     provider = Provider([valid_output])
 
-    analysed = analyze_stored_ticket(store, ticket.ticket_id, provider)
+    analysed = analyze_stored_ticket(store, ticket.ticket_id, provider, SERVICES, POLICIES)
 
     assert analysed.status == TicketStatus.ANALYSED
     assert get_ticket(store, ticket.ticket_id).latest_analysis == analysed.latest_analysis
@@ -63,8 +66,12 @@ def test_analysing_stores_the_latest_analysis(valid_output: dict) -> None:
 def test_reanalysing_replaces_the_latest_analysis(valid_output: dict) -> None:
     store = InMemoryTicketStore()
     ticket = create_ticket(SUBMISSION, store)
-    first = analyze_stored_ticket(store, ticket.ticket_id, Provider([valid_output]))
-    second = analyze_stored_ticket(store, ticket.ticket_id, Provider([valid_output]))
+    first = analyze_stored_ticket(
+        store, ticket.ticket_id, Provider([valid_output]), SERVICES, POLICIES
+    )
+    second = analyze_stored_ticket(
+        store, ticket.ticket_id, Provider([valid_output]), SERVICES, POLICIES
+    )
 
     assert first.latest_analysis and second.latest_analysis
     assert second.latest_analysis.analysis_id != first.latest_analysis.analysis_id
@@ -74,10 +81,14 @@ def test_reanalysing_replaces_the_latest_analysis(valid_output: dict) -> None:
 def test_a_failed_analysis_stores_nothing(valid_output: dict) -> None:
     store = InMemoryTicketStore()
     ticket = create_ticket(SUBMISSION, store)
-    earlier = analyze_stored_ticket(store, ticket.ticket_id, Provider([valid_output]))
+    earlier = analyze_stored_ticket(
+        store, ticket.ticket_id, Provider([valid_output]), SERVICES, POLICIES
+    )
 
     with pytest.raises(ProviderUnavailableError):
-        analyze_stored_ticket(store, ticket.ticket_id, Provider([ProviderUnavailableError("x")]))
+        analyze_stored_ticket(
+            store, ticket.ticket_id, Provider([ProviderUnavailableError("x")]), SERVICES, POLICIES
+        )
 
     assert get_ticket(store, ticket.ticket_id) == earlier  # earlier analysis kept
 
@@ -87,7 +98,7 @@ def test_unknown_tickets_are_not_found() -> None:
     with pytest.raises(TicketNotFoundError):
         get_ticket(store, "nope")
     with pytest.raises(TicketNotFoundError):
-        analyze_stored_ticket(store, "nope", Provider([]))
+        analyze_stored_ticket(store, "nope", Provider([]), SERVICES, POLICIES)
 
 
 def test_inbox_lists_every_stored_ticket() -> None:

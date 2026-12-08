@@ -32,7 +32,8 @@ export interface paths {
         put?: never;
         /**
          * Analyze Ticket Text
-         * @description Analyses a ticket without storing it.
+         * @description Analyses a ticket without storing it: the AI's interpretation, then the investigation
+         *     (verified facts, claim checks, policies).
          */
         post: operations["analyze_ticket_text_api_v1_tickets_analyze_post"];
         delete?: never;
@@ -87,7 +88,8 @@ export interface paths {
         put?: never;
         /**
          * Analyze Stored Ticket
-         * @description Analyses a stored ticket and keeps the result as its latest analysis.
+         * @description Analyses a stored ticket and keeps the result, investigation included, as its latest
+         *     analysis.
          */
         post: operations["analyze_stored_ticket_api_v1_tickets__ticket_id__analysis_post"];
         delete?: never;
@@ -126,6 +128,11 @@ export interface components {
              * @description Decimal string, from the configured price of the model; null in replay mode and when no price is configured.
              */
             estimated_cost_usd: string | null;
+            /**
+             * Policy Version
+             * @description Content hash of the policy documents searched; null when the policy library was unavailable.
+             */
+            policy_version?: string | null;
         };
         /** AnalysisWarning */
         AnalysisWarning: {
@@ -174,7 +181,11 @@ export interface components {
         };
         /**
          * AnalyzeTicketResponse
-         * @description Body of a successful `POST /api/v1/tickets/analyze` (Milestone 2 sections).
+         * @description Body of a successful analysis: the AI's interpretation and the investigation of it.
+         *
+         *     Each section states its source and trust level (docs/api/tickets-analyze.md#response-200-ok).
+         *     The investigation sections are optional in the schema because the contract delivers them by
+         *     milestone; every analysis now returns them.
          */
         AnalyzeTicketResponse: {
             /** Analysis Id */
@@ -188,9 +199,62 @@ export interface components {
              */
             advisory: true;
             interpretation: components["schemas"]["InterpretationSection"];
+            verified_facts?: components["schemas"]["VerifiedFacts"] | null;
+            claim_checks?: components["schemas"]["ClaimChecksSection"] | null;
+            policies?: components["schemas"]["PoliciesSection"] | null;
             /** Warnings */
             warnings: components["schemas"]["AnalysisWarning"][];
             meta: components["schemas"]["AnalysisMeta"];
+        };
+        /** BookingData */
+        BookingData: {
+            /** Reference */
+            reference: string;
+            /** Booking Id */
+            booking_id: string;
+            booking_status: components["schemas"]["BookingStatus"];
+            /** Airport */
+            airport: string;
+            car_park: components["schemas"]["CarParkData"];
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Shuttle Included */
+            shuttle_included: boolean;
+            /** Vehicle Registration */
+            vehicle_registration: string;
+            /** Customer Email Matches */
+            customer_email_matches: boolean;
+        };
+        /**
+         * BookingReferenceUsed
+         * @description The lookup key, and where it came from. A key, not a fact.
+         */
+        BookingReferenceUsed: {
+            /** Value */
+            value: string;
+            origin: components["schemas"]["ReferenceOrigin"];
+        };
+        /**
+         * BookingStatus
+         * @enum {string}
+         */
+        BookingStatus: "pending" | "confirmed" | "cancelled" | "completed";
+        /** CarParkData */
+        CarParkData: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Operator */
+            operator: string;
         };
         /**
          * Category
@@ -203,6 +267,61 @@ export interface components {
          * @enum {string}
          */
         Channel: "email" | "web_form" | "chat";
+        /** Charge */
+        Charge: {
+            /** Transaction Reference */
+            transaction_reference: string;
+            amount: components["schemas"]["Money"];
+            status: components["schemas"]["ChargeStatus"];
+            method: components["schemas"]["PaymentMethod"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * ChargeStatus
+         * @enum {string}
+         */
+        ChargeStatus: "succeeded" | "failed" | "pending";
+        /** ClaimCheck */
+        ClaimCheck: {
+            field: components["schemas"]["ClaimField"];
+            /** Claimed */
+            claimed: string;
+            claimed_from: components["schemas"]["ReferenceOrigin"];
+            /** Verified */
+            verified: string | null;
+            outcome: components["schemas"]["ClaimOutcome"];
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * ClaimChecksSection
+         * @description What the ticket claims, compared with the verified records. Deterministic rules, not AI;
+         *     context for the agent. Claims never become facts.
+         */
+        ClaimChecksSection: {
+            /**
+             * Source
+             * @default rules
+             * @constant
+             */
+            source: "rules";
+            /** Checks */
+            checks: components["schemas"]["ClaimCheck"][];
+        };
+        /**
+         * ClaimField
+         * @enum {string}
+         */
+        ClaimField: "booking_reference" | "amount" | "date" | "car_park" | "licence_plate";
+        /**
+         * ClaimOutcome
+         * @enum {string}
+         */
+        ClaimOutcome: "matches" | "differs" | "not_checkable";
         /** DateEntity */
         DateEntity: {
             /**
@@ -266,6 +385,48 @@ export interface components {
         /** ErrorResponse */
         ErrorResponse: {
             error: components["schemas"]["ErrorDetail"];
+        };
+        /**
+         * FactReason
+         * @enum {string}
+         */
+        FactReason: "no_booking_reference" | "invalid_booking_reference" | "booking_not_found" | "booking_not_verified" | "service_timeout" | "service_error";
+        /**
+         * FactSource
+         * @enum {string}
+         */
+        FactSource: "booking_service" | "payment_service" | "refund_service";
+        /**
+         * FactStatus
+         * @enum {string}
+         */
+        FactStatus: "verified" | "not_found" | "not_looked_up" | "unavailable";
+        /** Fact[BookingData] */
+        Fact_BookingData_: {
+            source: components["schemas"]["FactSource"];
+            status: components["schemas"]["FactStatus"];
+            reason?: components["schemas"]["FactReason"] | null;
+            /** Retrieved At */
+            retrieved_at?: string | null;
+            data?: components["schemas"]["BookingData"] | null;
+        };
+        /** Fact[PaymentData] */
+        Fact_PaymentData_: {
+            source: components["schemas"]["FactSource"];
+            status: components["schemas"]["FactStatus"];
+            reason?: components["schemas"]["FactReason"] | null;
+            /** Retrieved At */
+            retrieved_at?: string | null;
+            data?: components["schemas"]["PaymentData"] | null;
+        };
+        /** Fact[RefundData] */
+        Fact_RefundData_: {
+            source: components["schemas"]["FactSource"];
+            status: components["schemas"]["FactStatus"];
+            reason?: components["schemas"]["FactReason"] | null;
+            /** Retrieved At */
+            retrieved_at?: string | null;
+            data?: components["schemas"]["RefundData"] | null;
         };
         /** FieldError */
         FieldError: {
@@ -373,6 +534,87 @@ export interface components {
             /** Llm */
             llm: number;
         };
+        /** Money */
+        Money: {
+            /** Value */
+            value: string;
+            /** Currency */
+            currency: string;
+        };
+        /** PaymentData */
+        PaymentData: {
+            payment_status: components["schemas"]["PaymentStatus"];
+            booking_price: components["schemas"]["Money"];
+            /** Successful Charges */
+            successful_charges: number;
+            /** Charges */
+            charges: components["schemas"]["Charge"][];
+        };
+        /**
+         * PaymentMethod
+         * @enum {string}
+         */
+        PaymentMethod: "card" | "ideal" | "paypal";
+        /**
+         * PaymentStatus
+         * @enum {string}
+         */
+        PaymentStatus: "paid" | "pending" | "failed";
+        /**
+         * PoliciesSection
+         * @description Policy passages relevant to the ticket, best first.
+         */
+        PoliciesSection: {
+            /**
+             * Source
+             * @default policy_retrieval
+             * @constant
+             */
+            source: "policy_retrieval";
+            /** @description retrieved (passages below), none_relevant (no passage above the relevance threshold) or unavailable (the policy library failed): only retrieved has passages. */
+            status: components["schemas"]["PolicyStatus"];
+            /**
+             * Passages
+             * @description Up to 3, best first.
+             */
+            passages: components["schemas"]["PolicyPassageSection"][];
+        };
+        /**
+         * PolicyPassageSection
+         * @description One cited policy passage: ParkFly's wording, verbatim. Evidence, not a fact.
+         */
+        PolicyPassageSection: {
+            /**
+             * Document Id
+             * @description The policy, e.g. "refunds".
+             */
+            document_id: string;
+            /**
+             * Title
+             * @description The policy's title.
+             */
+            title: string;
+            /**
+             * Passage Id
+             * @description The citation, e.g. "refunds#timelines".
+             */
+            passage_id: string;
+            /**
+             * Text
+             * @description The passage, verbatim.
+             */
+            text: string;
+            /**
+             * Score
+             * @description Lexical relevance; only comparable within one response.
+             */
+            score: number;
+        };
+        /**
+         * PolicyStatus
+         * @enum {string}
+         */
+        PolicyStatus: "retrieved" | "none_relevant" | "unavailable";
         /**
          * Priority
          * @enum {string}
@@ -384,6 +626,37 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /**
+         * ReferenceOrigin
+         * @enum {string}
+         */
+        ReferenceOrigin: "request_field" | "extracted";
+        /** RefundData */
+        RefundData: {
+            /** Refunds */
+            refunds: components["schemas"]["RefundRecord"][];
+        };
+        /** RefundRecord */
+        RefundRecord: {
+            /** Booking Id */
+            booking_id: string;
+            /** Refund Reference */
+            refund_reference: string;
+            amount: components["schemas"]["Money"];
+            status: components["schemas"]["RefundStatus"];
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /** Paid At */
+            paid_at?: string | null;
+        };
+        /**
+         * RefundStatus
+         * @enum {string}
+         */
+        RefundStatus: "requested" | "approved" | "paid" | "rejected";
         /**
          * Sentiment
          * @enum {string}
@@ -451,12 +724,27 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** VerifiedFacts */
+        VerifiedFacts: {
+            /**
+             * Source
+             * @default business_api
+             * @constant
+             */
+            source: "business_api";
+            booking_reference_used: components["schemas"]["BookingReferenceUsed"] | null;
+            booking: components["schemas"]["Fact_BookingData_"];
+            payment: components["schemas"]["Fact_PaymentData_"];
+            refund: components["schemas"]["Fact_RefundData_"];
+            /** Unknowns */
+            readonly unknowns: ("booking" | "payment" | "refund")[];
+        };
         /**
          * WarningCode
          * @description Warning codes from the analyze contract (docs/api/tickets-analyze.md#warnings).
          * @enum {string}
          */
-        WarningCode: "booking_customer_mismatch" | "booking_reference_conflict" | "invalid_entity_dropped" | "possible_prompt_injection" | "business_service_unavailable" | "low_retrieval_relevance";
+        WarningCode: "booking_customer_mismatch" | "booking_reference_conflict" | "invalid_entity_dropped" | "possible_prompt_injection" | "business_service_unavailable" | "low_retrieval_relevance" | "multiple_booking_references" | "claim_differs_from_records" | "business_data_inconsistent" | "policy_retrieval_unavailable";
     };
     responses: never;
     parameters: never;

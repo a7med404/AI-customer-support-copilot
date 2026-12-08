@@ -16,6 +16,9 @@ Browser (Nuxt page)                apps/web/app/pages/tickets/[id].vue
   → AI analysis                    apps/api/interpretation/analyze.py analyze_ticket
   → provider (replay or OpenAI)    apps/api/providers/…               interpret
   → output validation              apps/api/interpretation/output_validation.py
+  → investigation (no LLM)         apps/api/investigation/investigate.py investigate
+      → booking, payment, refund   apps/api/bookings/…, apps/api/payments/…   (mock services)
+      → policy search              apps/api/policies/…
   → stored on the ticket           apps/api/tickets/models.py, tickets/store.py
   → response body                  apps/api/tickets/router.py         analysis_response → tickets/schemas.py
   → shown to the agent             apps/web/app/components/ticket/AnalysisPanel.vue
@@ -27,6 +30,7 @@ Browser (Nuxt page)                apps/web/app/pages/tickets/[id].vue
 
 - **Settings:** [`core/config.py`](../../apps/api/core/config.py) reads the environment and `apps/api/.env`. It decides whether the provider is `replay` or `openai`.
 - **Provider:** `build_interpretation_provider` creates the [replay provider](../../apps/api/providers/replay_provider.py) or the [OpenAI provider](../../apps/api/providers/openai_provider.py).
+- **Business services and policies:** `build_business_services` loads the synthetic booking, payment and refund data, and `load_policy_library` the policy documents. Both are checked once, here: a broken file stops the app instead of failing a request.
 - **Ticket store:** `build_ticket_store` creates the [in-memory store](../../apps/api/tickets/store.py) and fills it from [`tickets/data/seed-tickets.json`](../../apps/api/tickets/data/seed-tickets.json).
 - **Errors and routes:** it registers the error handlers ([`core/http_errors.py`](../../apps/api/core/http_errors.py)) and the routes ([`tickets/router.py`](../../apps/api/tickets/router.py) and [`core/health.py`](../../apps/api/core/health.py)).
 
@@ -57,10 +61,10 @@ Browser (Nuxt page)                apps/web/app/pages/tickets/[id].vue
 [`tickets/use_cases.py`](../../apps/api/tickets/use_cases.py), `analyze_stored_ticket`:
 
 1. `get_ticket` loads the ticket, or raises `TicketNotFoundError` (which becomes a 404).
-2. `record_analysis` runs the analysis on **the ticket text only** (`ticket.submission.text`: subject and body). The customer's email and booking reference are never sent to the model.
-3. `ticket.with_analysis(...)` makes an updated copy of the ticket, and `store.replace` stores it.
+2. `record_analysis` runs the AI analysis on **the ticket text only** (`ticket.submission.text`: subject and body); the customer's email and booking reference are never sent to the model. It then runs the investigation (step 6) with the interpretation the backend just produced, plus the submission's booking reference, email and arrival time.
+3. `ticket.with_analysis(...)` makes an updated copy of the ticket, investigation included, and `store.replace` stores it.
 
-If the analysis fails, nothing is stored: the ticket keeps its status and any earlier analysis.
+If the AI analysis fails, nothing is stored: the ticket keeps its status and any earlier analysis. A failing business service or policy library never fails the analysis (step 6).
 
 `record_analysis` adds the bookkeeping the API contract needs: an analysis ID, the taxonomy version and the total latency.
 
@@ -89,12 +93,28 @@ The interface is in [`interpretation/provider_interface.py`](../../apps/api/inte
 
 *Why an interface:* the demo, the tests and the evaluation all run without paying for OpenAI, and the LLM vendor stays replaceable.
 
-## 6. Back out: response and screen
+## 6. The investigation
 
-`analysis_response` in the router builds `AnalyzeTicketResponse` from [`tickets/schemas.py`](../../apps/api/tickets/schemas.py). The response has three parts:
-- the interpretation;
-- warnings;
-- `meta`: model, prompt and taxonomy versions, latency, tokens and cost.
+[`investigation/investigate.py`](../../apps/api/investigation/investigate.py), `investigate`, runs right after the AI analysis, in the same request (decision D19). It makes no LLM call:
+
+1. **Chooses the booking reference:** the agent's form field first, then the one the AI extracted (`rules.select_reference`). A reference is only a lookup key, never a fact.
+2. **Looks up** the booking, then the payment and refunds for a verified booking, through the lookup interfaces (`BookingLookup`, `PaymentLookup`, `RefundLookup`). Each answer becomes a fact with its `source`, `status` and `retrieved_at`, or an explained unknown.
+3. **Checks the claims:** what the ticket says (amounts, dates, car park, plate) is compared with the verified records.
+4. **Searches the policies** with the ticket text: the AI category's policies first, then all policies ([policy retrieval](policy-retrieval.md)).
+
+The result is one `Investigation` ([investigation design §4.7](investigation.md#47-the-unified-investigation-result-implemented)). A service or library that fails marks only its own part `unavailable` and adds a warning; everything else is kept.
+
+*Why no client input:* the interpretation comes from the backend's own validated AI call, never from the request. A client can't send facts, claims or labels: the request model rejects unknown fields.
+
+## 7. Back out: response and screen
+
+`analysis_response` in the router builds `AnalyzeTicketResponse` from [`tickets/schemas.py`](../../apps/api/tickets/schemas.py). The response has these parts, each stating its source:
+- `interpretation` (`llm`);
+- `verified_facts` (`business_api`), with `unknowns`;
+- `claim_checks` (`rules`);
+- `policies` (`policy_retrieval`);
+- warnings, the interpretation's first, then the investigation's;
+- `meta`: model, prompt, taxonomy and policy versions, latency, tokens and cost.
 
 These schemas are the public contract ([docs/api/tickets-analyze.md](../api/tickets-analyze.md)). The frontend's TypeScript types are generated from them (`pnpm api:types`).
 
@@ -109,18 +129,14 @@ On screen, [`AnalysisPanel.vue`](../../apps/web/app/components/ticket/AnalysisPa
 | The model's output breaks the contract | providers or `interpretation/output_validation.py` | 502 `llm_invalid_output` | same |
 | OpenAI down, timeout or bad key | `providers/openai_provider.py` | 503 `llm_unavailable` | same |
 | The backend can't be reached | the Nuxt proxy | 502 `backend_unreachable` | `apps/web/server/api/v1/[...path].ts` |
+| A booking, payment or refund service is down | `bookings/…`, `payments/…` | **200**: that fact `unavailable`, `business_service_unavailable` warning | `investigation/investigate.py` |
+| The policy library fails | `policies/…` | **200**: `policies.status: unavailable`, `policy_retrieval_unavailable` warning | same |
 
 The error classes live in [`core/errors.py`](../../apps/api/core/errors.py). The page turns error codes into messages for the agent in [`apps/web/app/utils/api-errors.ts`](../../apps/web/app/utils/api-errors.ts).
 
-## Built, but not on this path yet
+## Returned, but not on screen yet
 
-These modules work and are tested, but the analysis doesn't call them yet (Milestone 3):
-
-- **[`investigation/`](../../apps/api/investigation/)**: `investigate()` picks the booking reference and looks up the booking, payment and refunds. It turns each answer into a verified fact with its source, or an explained unknown, and compares the customer's claims with the records. It also searches the policies, and returns everything as one `Investigation` ([§4.7](investigation.md#47-the-unified-investigation-result-implemented)).
-- **[`bookings/`](../../apps/api/bookings/) and [`payments/`](../../apps/api/payments/)**: the lookup interfaces (`BookingLookup`, `PaymentLookup`, `RefundLookup`) and their mocks over synthetic data.
-- **[`policies/`](../../apps/api/policies/)**: the policy documents and the lexical search that finds the relevant sections ([policy retrieval](policy-retrieval.md)).
-
-When they're connected, step 3 gains an investigation after the AI analysis, and the response gains the `verified_facts`, `claim_checks` and `policies` sections.
+The API returns the investigation (`verified_facts`, `claim_checks`, `policies`), but the workspace doesn't show it yet: [`CustomerPanel.vue`](../../apps/web/app/components/ticket/CustomerPanel.vue) still says "Not connected yet". Showing it is the frontend part of Milestone 3.
 
 ## Where to look for…
 

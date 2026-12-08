@@ -22,6 +22,7 @@ from pydantic_core import PydanticCustomError
 
 from core.taxonomy import Category, Priority, Subcategory
 from interpretation.models import AnalysisWarning, Interpretation
+from investigation.models import ClaimCheck, PolicyStatus, VerifiedFacts
 from tickets.models import TicketStatus
 
 # [0-9] rather than \d: \d also matches non-ASCII digits such as "３".
@@ -134,15 +135,59 @@ class AnalysisMeta(BaseModel):
         description="Decimal string, from the configured price of the model; null in replay "
         "mode and when no price is configured."
     )
+    policy_version: str | None = Field(
+        default=None,
+        description="Content hash of the policy documents searched; null when the policy "
+        "library was unavailable.",
+    )
+
+
+# Investigation sections (docs/api/tickets-analyze.md, docs/architecture/investigation.md)
+
+
+class ClaimChecksSection(BaseModel):
+    """What the ticket claims, compared with the verified records. Deterministic rules, not AI;
+    context for the agent. Claims never become facts."""
+
+    source: Literal["rules"] = "rules"
+    checks: list[ClaimCheck]
+
+
+class PolicyPassageSection(BaseModel):
+    """One cited policy passage: ParkFly's wording, verbatim. Evidence, not a fact."""
+
+    document_id: str = Field(description='The policy, e.g. "refunds".')
+    title: str = Field(description="The policy's title.")
+    passage_id: str = Field(description='The citation, e.g. "refunds#timelines".')
+    text: str = Field(description="The passage, verbatim.")
+    score: float = Field(description="Lexical relevance; only comparable within one response.")
+
+
+class PoliciesSection(BaseModel):
+    """Policy passages relevant to the ticket, best first."""
+
+    source: Literal["policy_retrieval"] = "policy_retrieval"
+    status: PolicyStatus = Field(
+        description="retrieved (passages below), none_relevant (no passage above the relevance "
+        "threshold) or unavailable (the policy library failed): only retrieved has passages."
+    )
+    passages: list[PolicyPassageSection] = Field(description="Up to 3, best first.")
 
 
 class AnalyzeTicketResponse(BaseModel):
-    """Body of a successful `POST /api/v1/tickets/analyze` (Milestone 2 sections)."""
+    """Body of a successful analysis: the AI's interpretation and the investigation of it.
+
+    Each section states its source and trust level (docs/api/tickets-analyze.md#response-200-ok).
+    The investigation sections are optional in the schema because the contract delivers them by
+    milestone; every analysis now returns them."""
 
     analysis_id: str
     external_id: str | None
     advisory: Literal[True] = True
     interpretation: InterpretationSection
+    verified_facts: VerifiedFacts | None = None
+    claim_checks: ClaimChecksSection | None = None
+    policies: PoliciesSection | None = None
     warnings: list[AnalysisWarning]
     meta: AnalysisMeta
 

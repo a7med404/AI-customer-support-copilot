@@ -3,8 +3,9 @@
 import pytest
 
 from bookings.fixtures import FixtureBookingLookup, load_business_fixtures
+from interpretation.models import WarningCode
 from investigation.investigate import BusinessServices, investigate
-from investigation.models import ClaimOutcome, FactStatus, InvestigationWarningCode
+from investigation.models import ClaimOutcome, FactStatus
 from payments.fixtures import FixturePaymentLookup, FixtureRefundLookup
 from tests.support.investigation import NOW, POLICIES, request
 
@@ -76,7 +77,7 @@ def test_payment_service_outage_gives_a_partial_result(services) -> None:
     result = run(services, "PF-70006")
 
     assert statuses(result) == ("verified", "unavailable", "verified")
-    assert InvestigationWarningCode.BUSINESS_SERVICE_UNAVAILABLE in codes(result)
+    assert WarningCode.BUSINESS_SERVICE_UNAVAILABLE in codes(result)
 
 
 def test_booking_service_outage(services) -> None:
@@ -112,7 +113,7 @@ def test_partial_refund_and_its_claims(services) -> None:
 def test_inconsistent_records_are_reported_not_reconciled(services) -> None:
     result = run(services, "PF-70009")
 
-    assert InvestigationWarningCode.BUSINESS_DATA_INCONSISTENT in codes(result)
+    assert WarningCode.BUSINESS_DATA_INCONSISTENT in codes(result)
     payment = result.verified_facts.payment.data
     assert (payment.booking_price.value, payment.charges[0].amount.value) == ("60.00", "50.00")
 
@@ -121,7 +122,7 @@ def test_a_booking_for_another_email(services) -> None:
     result = run(services, "PF-51230", "jordan.smit@example.com")
 
     assert result.verified_facts.booking.status == FactStatus.VERIFIED
-    assert InvestigationWarningCode.BOOKING_CUSTOMER_MISMATCH in codes(result)
+    assert WarningCode.BOOKING_CUSTOMER_MISMATCH in codes(result)
     assert "j.smit@example.org" not in result.model_dump_json()  # the booking's email stays inside
 
 

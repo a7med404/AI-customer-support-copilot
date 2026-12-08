@@ -380,11 +380,11 @@ Warnings follow the same order (booking and claim warnings, then the policy warn
 
 **Relevance threshold.** A passage counts as relevant when its score is above `POLICY_MIN_SCORE`. D9 makes this a setting tuned by evaluation, but its value isn't approved yet (D1). Until then it's `0.0`, so any passage sharing a word with the ticket counts. The limits of word matching are described in [Policy retrieval](policy-retrieval.md#limitations).
 
-**Not yet the API response.** The analyze endpoint doesn't return this yet. Connecting it is the next step, which will also make some mapping choices:
-- the contract's passage has `document_id` and `title`, so it gets those from `policy_id` and `policy_title`;
-- `meta.policy_version` gets its value from `policies.policy_version`;
-- the warning codes merge into the API's `WarningCode`;
-- whether `searched` and a passage's `policy_version` and `matched_terms` are exposed is an open question.
+**In the API.** Both analysis endpoints return the investigation in the same response as the interpretation (D19). `tickets/use_cases.record_analysis` runs it after the AI call, with the backend's own validated interpretation; the request can't carry an interpretation or facts, because unknown fields are rejected. A stored ticket keeps the investigation in its `AnalysisRecord` and returns it unchanged until it's analysed again. The mapping to the [contract](../api/tickets-analyze.md):
+- `verified_facts` and `claim_checks.checks` are these models as they are;
+- `policies.passages[]` carry `document_id` (`policy_id`), `title` (`policy_title`), `passage_id`, `text` and `score`. The passage's own `policy_version`, `section_title` and `matched_terms`, and the evidence's `searched` scope, aren't exposed yet;
+- `meta.policy_version` comes from `policies.policy_version`;
+- warnings use the analysis's single `WarningCode` list, the interpretation's first, then the investigation's.
 
 ## 5. Failures and edge cases
 
@@ -556,10 +556,11 @@ Built so far:
 - synthetic business data and mock services;
 - investigation orchestration;
 - the policy library ([Policy retrieval](policy-retrieval.md));
-- the unified investigation result: facts, claim checks, policy evidence and warnings in one result ([§4.7](#47-the-unified-investigation-result-implemented)). It isn't called by the API yet.
+- the unified investigation result ([§4.7](#47-the-unified-investigation-result-implemented));
+- investigation in both analysis endpoints, with stored tickets keeping it (D19).
 
 Next:
-1. **Investigation in the API.** The investigation and policies on both analysis endpoints, with `record_analysis` taking the submission. Also: the new response sections, the warning-code merge, the category-first policy search with its threshold and fallback, `meta.policy_version`, regenerated types, and the contract examples as golden tests.
+1. ~~**Investigation in the API.**~~ Done. The investigation and policies on both analysis endpoints, with `record_analysis` taking the submission. Also: the new response sections, the warning-code merge, the category-first policy search with its threshold and fallback, `meta.policy_version`, regenerated types, and the contract examples as golden tests.
 2. **Workspace.** Verified booking and payment panels, unknowns, claim markers, the policies panel, warnings, display mappings and component tests.
 3. **Decision layer, after D1 is approved.** Rules R1 to R7, the next-action table, the `decision` section and `meta.rules_version`.
 4. **Evaluation extension.** Business scenarios in the development set; fact-status, claim-check, rules-fired and next-action accuracy; policy recall at 3.
