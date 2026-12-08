@@ -15,17 +15,17 @@ import httpx
 import pytest
 from openai import OpenAI
 
-from supportpilot.ai.openai_provider import (
+from core.errors import InvalidProviderOutputError, ProviderUnavailableError
+from interpretation.models import TicketText
+from interpretation.prompts import Prompt
+from interpretation.provider import TokenUsage
+from providers.openai_provider import (
     OUTPUT_FORMAT,
     ModelPrice,
     OpenAIInterpretationProvider,
     RetryPolicy,
     build_openai_client,
 )
-from supportpilot.ai.prompts import Prompt
-from supportpilot.domain.errors import InvalidProviderOutputError, ProviderUnavailableError
-from supportpilot.domain.models import TicketText
-from supportpilot.domain.ports import TokenUsage
 
 API_KEY = "sk-test-secret-key"
 PROMPT = Prompt(version="test-prompt", instructions="Test instructions.")

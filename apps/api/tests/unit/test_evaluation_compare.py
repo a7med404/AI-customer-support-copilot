@@ -6,16 +6,10 @@ from typing import Any
 
 import pytest
 
-from supportpilot.evaluation.compare import (
-    ComparisonError,
-    compare,
-    load_run,
-    macro_average,
-    main,
-)
-from supportpilot.evaluation.compare_report import render_comparison
-from supportpilot.evaluation.dataset import Dataset, load_dataset
-from supportpilot.evaluation.metrics import classification_report
+from evaluation.compare import ComparisonError, compare, load_run, macro_average, main
+from evaluation.compare_report import render_comparison
+from evaluation.dataset import Dataset, load_dataset
+from evaluation.metrics import classification_report
 
 REPO = Path(__file__).resolve().parents[4]
 REAL_RUNS = REPO / "docs" / "evaluation-reports" / "runs"

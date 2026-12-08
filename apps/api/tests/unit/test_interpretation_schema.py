@@ -12,8 +12,8 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from supportpilot.domain.models import Entities, Interpretation
-from supportpilot.domain.taxonomy import Sentiment
+from core.taxonomy import Sentiment
+from interpretation.models import Entities, Interpretation
 
 VALID: dict[str, Any] = {
     "summary": "Customer reports waiting 40 minutes for the shuttle at P3.",

@@ -5,10 +5,10 @@ from typing import Any
 
 import pytest
 
-from supportpilot.application.analyze_ticket import analyze_ticket
-from supportpilot.domain.errors import InvalidProviderOutputError, ProviderUnavailableError
-from supportpilot.domain.models import RawInterpretation, TicketText, WarningCode
-from supportpilot.domain.ports import ProviderResult
+from core.errors import InvalidProviderOutputError, ProviderUnavailableError
+from interpretation.analyze import analyze_ticket
+from interpretation.models import RawInterpretation, TicketText, WarningCode
+from interpretation.provider import ProviderResult
 
 TICKET = TicketText(subject="Shuttle", body="The shuttle hasn't come.")
 

@@ -7,12 +7,11 @@ from typing import Any
 import httpx
 from openai import OpenAI
 
-from supportpilot.ai import ANALYZE_PROMPT_VERSION
-from supportpilot.ai.openai_provider import OpenAIInterpretationProvider
-from supportpilot.ai.prompts import ANALYZE_PROMPT
-from supportpilot.ai.record import record
-from supportpilot.ai.replay_provider import ReplayInterpretationProvider
-from supportpilot.domain.models import TicketText
+from interpretation.models import TicketText
+from interpretation.prompts import ANALYZE_PROMPT, ANALYZE_PROMPT_VERSION
+from providers.openai_provider import OpenAIInterpretationProvider
+from providers.record import record
+from providers.replay_provider import ReplayInterpretationProvider
 
 
 def test_a_recording_is_served_by_the_replay_provider(

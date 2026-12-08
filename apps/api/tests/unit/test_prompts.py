@@ -4,16 +4,13 @@ import json
 
 import pytest
 
-from supportpilot.ai import ANALYZE_PROMPT_VERSION
-from supportpilot.ai.prompts import ANALYZE_PROMPT, load_prompt, render_ticket
-from supportpilot.domain.models import TicketText
-from supportpilot.domain.taxonomy import (
-    Category,
-    DateRole,
-    Intent,
-    Priority,
-    Sentiment,
-    Subcategory,
+from core.taxonomy import Category, DateRole, Intent, Priority, Sentiment, Subcategory
+from interpretation.models import TicketText
+from interpretation.prompts import (
+    ANALYZE_PROMPT,
+    ANALYZE_PROMPT_VERSION,
+    load_prompt,
+    render_ticket,
 )
 
 

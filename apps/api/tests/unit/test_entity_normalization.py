@@ -9,8 +9,8 @@ from typing import Any
 
 import pytest
 
-from supportpilot.domain.interpretation import normalize_interpretation, parse_provider_output
-from supportpilot.domain.models import Interpretation, WarningCode
+from interpretation.models import Interpretation, WarningCode
+from interpretation.normalize import normalize_interpretation, parse_provider_output
 
 
 def normalize(output: dict[str, Any], **entities: Any):

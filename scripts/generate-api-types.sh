@@ -13,7 +13,7 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 (cd "$root/apps/api" && uv run --quiet python -c \
-  'import json; from supportpilot.main import app; print(json.dumps(app.openapi(), indent=2))') \
+  'import json; from main import app; print(json.dumps(app.openapi(), indent=2))') \
   > "$work/openapi.json"
 
 (cd "$root/apps/web" && pnpm exec openapi-typescript "$work/openapi.json" --output "$work/api.d.ts" >/dev/null)

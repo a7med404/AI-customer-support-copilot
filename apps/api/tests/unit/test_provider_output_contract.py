@@ -5,9 +5,9 @@ from typing import Any
 
 import pytest
 
-from supportpilot.domain.errors import InvalidProviderOutputError
-from supportpilot.domain.interpretation import parse_provider_output
-from supportpilot.domain.taxonomy import Category, Subcategory
+from core.errors import InvalidProviderOutputError
+from core.taxonomy import Category, Subcategory
+from interpretation.normalize import parse_provider_output
 
 
 def test_valid_output_is_accepted(valid_output: dict[str, Any]) -> None:

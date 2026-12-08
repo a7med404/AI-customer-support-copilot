@@ -3,9 +3,9 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from supportpilot import __version__
-from supportpilot.config import Settings
-from supportpilot.main import create_app
+from core.config import Settings
+from core.version import VERSION
+from main import create_app
 
 
 def test_health_returns_the_contract_body() -> None:
@@ -14,7 +14,7 @@ def test_health_returns_the_contract_body() -> None:
     response = client.get("/api/v1/health")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "version": __version__, "llm_provider": "replay"}
+    assert response.json() == {"status": "ok", "version": VERSION, "llm_provider": "replay"}
 
 
 @pytest.mark.parametrize("provider", ["replay", "openai"])

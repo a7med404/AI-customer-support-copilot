@@ -9,12 +9,12 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from supportpilot.ai import ANALYZE_PROMPT_VERSION
-from supportpilot.config import Settings
-from supportpilot.domain.errors import InvalidProviderOutputError, ProviderUnavailableError
-from supportpilot.domain.models import RawInterpretation, TicketText
-from supportpilot.domain.ports import ProviderResult, TokenUsage
-from supportpilot.main import create_app
+from core.config import Settings
+from core.errors import InvalidProviderOutputError, ProviderUnavailableError
+from interpretation.models import RawInterpretation, TicketText
+from interpretation.prompts import ANALYZE_PROMPT_VERSION
+from interpretation.provider import ProviderResult, TokenUsage
+from main import create_app
 
 RECORDINGS = Path(__file__).resolve().parents[4] / "data" / "recordings"
 

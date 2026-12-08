@@ -6,26 +6,22 @@ from typing import Any
 
 import pytest
 
-from supportpilot.ai.replay_provider import ReplayInterpretationProvider
-from supportpilot.config import Settings
-from supportpilot.domain.errors import (
-    InvalidProviderOutputError,
-    NoReplayRecordingError,
-    ProviderUnavailableError,
-)
-from supportpilot.domain.models import RawInterpretation, TicketText
-from supportpilot.domain.ports import ProviderResult, TokenUsage
-from supportpilot.evaluation.dataset import load_dataset
-from supportpilot.evaluation.report import render_markdown
-from supportpilot.evaluation.run import main
-from supportpilot.evaluation.runner import (
+from core.config import Settings
+from core.errors import InvalidProviderOutputError, NoReplayRecordingError, ProviderUnavailableError
+from evaluation.dataset import load_dataset
+from evaluation.report import render_markdown
+from evaluation.run import main
+from evaluation.runner import (
     MAX_CONSECUTIVE_UNAVAILABLE,
     CaseStatus,
     EvaluationAborted,
     EvaluationError,
     evaluate,
 )
-from supportpilot.evaluation.storage import RunWriter, prediction_record, read_predictions
+from evaluation.storage import RunWriter, prediction_record, read_predictions
+from interpretation.models import RawInterpretation, TicketText
+from interpretation.provider import ProviderResult, TokenUsage
+from providers.replay_provider import ReplayInterpretationProvider
 
 
 def case(case_id: str, body: str, category: str, subcategory: str, priority: str) -> dict:

@@ -6,9 +6,9 @@ from datetime import UTC, datetime
 
 import pytest
 
-from supportpilot.domain.errors import TicketNotFoundError, TicketStoreFullError
-from supportpilot.domain.tickets import Ticket, TicketSubmission
-from supportpilot.integrations.memory_ticket_store import MAX_TICKETS, InMemoryTicketStore
+from core.errors import TicketNotFoundError, TicketStoreFullError
+from tickets.models import Ticket, TicketSubmission
+from tickets.store import MAX_TICKETS, InMemoryTicketStore
 
 SUBMISSION = TicketSubmission(
     channel="chat", body="b", customer_email="a@example.com", received_at=datetime.now(UTC)

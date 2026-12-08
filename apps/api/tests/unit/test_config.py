@@ -5,16 +5,16 @@ from pathlib import Path
 
 import pytest
 
-from supportpilot.ai.openai_provider import OpenAIInterpretationProvider
-from supportpilot.ai.replay_provider import ReplayInterpretationProvider
-from supportpilot.config import (
+from core.config import (
     DEFAULT_ENV_FILE,
     ConfigurationError,
     Settings,
     load_settings,
     read_environment,
 )
-from supportpilot.main import build_interpretation_provider
+from main import build_interpretation_provider
+from providers.openai_provider import OpenAIInterpretationProvider
+from providers.replay_provider import ReplayInterpretationProvider
 
 
 def test_defaults_to_replay_with_the_repository_recordings() -> None:
@@ -164,7 +164,7 @@ def test_a_missing_named_env_file_is_a_configuration_error(tmp_path: Path) -> No
 
 
 def test_the_default_env_file_is_optional(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.setattr("supportpilot.config.DEFAULT_ENV_FILE", tmp_path / "absent.env")
+    monkeypatch.setattr("core.config.DEFAULT_ENV_FILE", tmp_path / "absent.env")
 
     assert read_environment({}) == {}
 

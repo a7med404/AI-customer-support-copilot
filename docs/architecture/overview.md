@@ -44,15 +44,16 @@ The top level (`apps/api/`, `apps/web/`, `data/`, `docs/`, `scripts/`) is the ow
 ├── apps/
 │   ├── api/                     # FastAPI backend (uv project)
 │   │   ├── pyproject.toml
-│   │   ├── src/supportpilot/
-│   │   │   ├── main.py          # app factory, wires dependencies
-│   │   │   ├── config.py        # settings from environment, incl. rule thresholds (D9)
-│   │   │   ├── api/v1/          # routes and HTTP schemas
-│   │   │   ├── application/     # use cases: analyze_ticket, drafts, approvals
-│   │   │   ├── domain/          # taxonomy, models, escalation rules, next-action table, ports
-│   │   │   ├── ai/              # openai_provider, replay_provider, prompts/, schemas, telemetry
-│   │   │   ├── integrations/    # mock business services, policy search, in-memory stores
-│   │   │   └── evaluation/      # keyword baseline, evaluation runner
+│   │   ├── main.py              # app factory, wires dependencies
+│   │   ├── core/                # settings (incl. rule thresholds, D9), taxonomy, shared types, errors, health
+│   │   ├── tickets/             # ticket endpoints and schemas, inbox use cases, ticket store
+│   │   ├── interpretation/      # interpretation models, output validation, prompts, provider interface
+│   │   ├── providers/           # OpenAI and replay providers
+│   │   ├── investigation/       # facts, claim checks, investigation rules and orchestration
+│   │   ├── bookings/            # booking records, service interface, fixtures
+│   │   ├── payments/            # payment and refund records, service interfaces, fixtures
+│   │   ├── policies/            # policy models, ranking, policy library
+│   │   ├── evaluation/          # keyword baseline, evaluation runner
 │   │   └── tests/
 │   │       ├── unit/            # domain rules, validation, decision table
 │   │       ├── integration/     # API endpoints with fake or replay provider
@@ -81,19 +82,25 @@ This is a target, not a scaffold to create up front: each folder is created by t
 
 ### Backend dependency rules
 
+The backend is organised by feature, one folder each, directly in `apps/api/` ([ADR 0015](../adr/0015-flat-feature-folders.md)).
+
 ```mermaid
 flowchart LR
-    api --> application
-    application --> domain
-    ai --> domain
-    integrations --> domain
-    evaluation --> application
-    main --> api & application & ai & integrations
+    interpretation --> core
+    providers --> interpretation
+    tickets --> interpretation
+    investigation --> interpretation & bookings & payments
+    bookings <--> payments
+    policies --> core
+    evaluation --> tickets & providers
+    main --> tickets & providers & core
 ```
 
-- `domain` imports nothing from the project: no FastAPI, no OpenAI SDK. Rules and the decision table are pure functions, tested without mocks.
-- `application` depends on the **interfaces** in `domain/ports.py` (LLM provider, business services, policy retriever, ticket store, draft store), never on `ai` or `integrations` directly. `main.py` plugs in real implementations; tests plug in fakes.
-- `api` only translates HTTP to the use case and back. No business logic.
+- `core` imports no feature. Every feature may use it.
+- Pure logic (models, `rules.py`, `ranking.py`, interpretation validation) has no I/O, no FastAPI and no OpenAI SDK, and is tested without mocks.
+- Use cases (`service.py`, `interpretation/analyze.py`) depend on **interfaces** that sit next to their feature: the provider interface in `interpretation/provider.py`, the business services in `bookings/directory.py` and `payments/ledgers.py`, the policy library and ticket store in their own modules. Never on an implementation. `main.py` plugs in real implementations; tests plug in fakes.
+- `bookings` and `payments` depend on each other only through the fixture loader (`bookings/fixtures.py`), which checks every payment and refund against its booking. Their models don't.
+- Routers (`tickets/router.py`, `core/health.py`) only translate HTTP to the use case and back. No business logic.
 - The OpenAI SDK is imported only in the OpenAI provider.
 
 ### Frontend rules

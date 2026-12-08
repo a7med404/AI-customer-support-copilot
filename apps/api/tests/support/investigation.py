@@ -3,8 +3,8 @@
 from datetime import UTC, datetime
 from typing import Any
 
-from supportpilot.application.investigate import InvestigationInput
-from supportpilot.domain.models import Interpretation, TicketText
+from interpretation.models import Interpretation, TicketText
+from investigation.service import InvestigationInput
 
 NOW = datetime(2026, 12, 7, 9, 30, 1, tzinfo=UTC)
 

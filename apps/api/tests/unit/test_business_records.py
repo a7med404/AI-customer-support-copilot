@@ -6,16 +6,8 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from supportpilot.domain.business import (
-    BookingRecord,
-    BookingStatus,
-    CarPark,
-    Charge,
-    PaymentRecord,
-    PaymentStatus,
-    booking_data,
-    payment_data,
-)
+from bookings.models import BookingRecord, BookingStatus, CarPark, booking_data
+from payments.models import Charge, PaymentRecord, PaymentStatus, payment_data
 
 NOW = datetime(2026, 12, 7, 8, 0, tzinfo=UTC)
 PARK = CarPark(id="AMS-P3", name="P3", airport="Schiphol", operator="Polder", shuttle=True)
