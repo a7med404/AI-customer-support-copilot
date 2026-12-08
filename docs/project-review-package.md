@@ -250,7 +250,7 @@ The browser calls the Nuxt app at `/api/v1/...`; a Nuxt server route forwards to
 ```text
 apps/api/    pyproject.toml, main.py, {core, tickets, interpretation, providers, investigation, bookings,
              payments, policies, evaluation}/,
-             tests/{unit, integration}; tests/evaluation (opt-in live runs) is planned
+             tests/ (one folder per feature, plus api/ for endpoint tests)
 apps/web/    nuxt.config.ts, app/{app.vue, pages, components, composables, layouts, utils, assets}, server/,
              types/, tests/
 evaluation/  datasets/, results/, reports/ (runtime data lives in its apps/api module)

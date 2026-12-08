@@ -122,7 +122,7 @@ test. Don't tune the rules to these cases: that would make the overfitting worse
 
 ## Known limitations of keyword classification
 
-Each limitation below is demonstrated by a test in `tests/unit/test_keyword_baseline.py`.
+Each limitation below is demonstrated by a test in `tests/evaluation/test_keyword_baseline.py`.
 
 - **Paraphrase:** a rule only fires on the words it lists. "Nobody came to pick us up at the
   airport car park" means the shuttle didn't arrive, but matches no shuttle rule.

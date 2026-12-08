@@ -13,7 +13,7 @@ Run from `apps/api/`:
 | Install dependencies | `uv sync` |
 | Run the API (with reload) | `uv run uvicorn main:app --reload` |
 | Run all tests | `uv run pytest` |
-| Run one test file | `uv run pytest tests/unit/test_analyze_ticket_request.py` |
+| Run one test file | `uv run pytest tests/tickets/test_analyze_ticket_request.py` |
 | Run tests matching a name | `uv run pytest -k booking_reference` |
 | Lint | `uv run ruff check .` |
 | Check formatting | `uv run ruff format --check .` |
@@ -57,9 +57,9 @@ apps/api/
 ├── policies/          # policy models, lexical ranking, the Markdown policy library
 │   └── data/          #   policy documents
 ├── evaluation/        # evaluation code; its datasets, results and reports are in <repo>/evaluation/
-└── tests/
-    ├── unit/
-    └── integration/   # HTTP endpoints via TestClient
+└── tests/             # one folder per feature, like the code: core/, tickets/, interpretation/,
+                       # providers/, investigation/, bookings_and_payments/, policies/, evaluation/;
+                       # api/ holds the HTTP endpoint tests (TestClient), support/ shared helpers
 ```
 
 Inside a feature, file names say what a file holds: `models.py` (data shapes), `use_cases.py` or a verb-named file such as `analyze.py` and `investigate.py` (use cases), `rules.py` or `ranking.py` (pure logic), `lookup.py`, `store.py` or `library.py` (an interface for getting data, sometimes with its in-memory implementation), `fixtures.py` (mocks over synthetic data), and `router.py` and `schemas.py` (HTTP). Interfaces sit next to their feature; only `main.py` chooses implementations.

@@ -59,10 +59,8 @@ The top level (`apps/api/`, `apps/web/`, `evaluation/`, `docs/`, `scripts/`) is 
 │   │   ├── policies/            # policy models, ranking, policy library
 │   │   │   └── data/            # ParkFly policy documents with category tags
 │   │   ├── evaluation/          # keyword baseline, evaluation runner
-│   │   └── tests/
-│   │       ├── unit/            # domain rules, validation, decision table
-│   │       ├── integration/     # API endpoints with fake or replay provider
-│   │       └── evaluation/      # opt-in runs against the real LLM (planned)
+│   │   └── tests/               # one folder per feature, mirroring the code; api/ for HTTP endpoint
+│   │                            # tests with a fake or replay provider
 │   └── web/                     # Nuxt.js + TypeScript agent workspace
 │       ├── nuxt.config.ts
 │       ├── app/                 # the application (Nuxt 4 layout)
