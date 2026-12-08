@@ -10,23 +10,23 @@
       "body": "Hi, I'm at the P3 car park at Amsterdam airport and the shuttle hasn't come for 40 minutes. My flight leaves at 10:15. Booking PF-48213. Please help!"
     },
     "response": {
-      "analysis_id": "0c66b255-1994-4cfc-863e-ea2cb79cb67e",
+      "analysis_id": "00000000-0000-4000-8000-000000000000",
       "external_id": "T-10293",
       "advisory": true,
       "interpretation": {
-        "summary": "Customer reports waiting 40 minutes for the shuttle at the P3 car park, with a flight at 10:15, and asks for help.",
+        "summary": "The customer says they are waiting at the P3 car park at Amsterdam airport and the shuttle has not arrived for 40 minutes. They ask for help and say their flight leaves at 10:15.",
         "category": "arrival_access",
         "subcategory": "shuttle_not_arrived",
         "intent": "report_problem",
         "sentiment": "negative",
         "priority_suggestion": {
           "level": "urgent",
-          "reason": "Customer is at the car park waiting for the shuttle with a flight soon."
+          "reason": "The customer is currently waiting at the car park for a shuttle that has not arrived."
         },
         "entities": {
           "booking_reference": "PF-48213",
-          "airport": "Amsterdam",
-          "car_park": "P3",
+          "airport": "Amsterdam airport",
+          "car_park": "P3 car park",
           "flight_time": "10:15",
           "flight_number": null,
           "licence_plate": null,
@@ -35,17 +35,131 @@
         },
         "source": "llm"
       },
+      "verified_facts": {
+        "source": "business_api",
+        "booking_reference_used": {
+          "value": "PF-48213",
+          "origin": "extracted"
+        },
+        "booking": {
+          "source": "booking_service",
+          "status": "verified",
+          "reason": null,
+          "retrieved_at": "2026-12-07T08:30:01Z",
+          "data": {
+            "reference": "PF-48213",
+            "booking_id": "bk_48213",
+            "booking_status": "confirmed",
+            "airport": "Amsterdam Schiphol",
+            "car_park": {
+              "id": "AMS-P3",
+              "name": "ParkFly P3 Schiphol",
+              "operator": "Polder Parking BV"
+            },
+            "starts_at": "2026-12-06T07:00:00Z",
+            "ends_at": "2026-12-13T21:00:00Z",
+            "shuttle_included": true,
+            "vehicle_registration": "GH482K",
+            "customer_email_matches": true
+          }
+        },
+        "payment": {
+          "source": "payment_service",
+          "status": "verified",
+          "reason": null,
+          "retrieved_at": "2026-12-07T08:30:01Z",
+          "data": {
+            "payment_status": "paid",
+            "booking_price": {
+              "value": "64.50",
+              "currency": "EUR"
+            },
+            "successful_charges": 1,
+            "charges": [
+              {
+                "transaction_reference": "tx_48213a",
+                "amount": {
+                  "value": "64.50",
+                  "currency": "EUR"
+                },
+                "status": "succeeded",
+                "method": "card",
+                "created_at": "2026-11-20T18:04:12Z"
+              }
+            ]
+          }
+        },
+        "refund": {
+          "source": "refund_service",
+          "status": "verified",
+          "reason": null,
+          "retrieved_at": "2026-12-07T08:30:01Z",
+          "data": {
+            "refunds": []
+          }
+        },
+        "unknowns": []
+      },
+      "claim_checks": {
+        "source": "rules",
+        "checks": [
+          {
+            "field": "booking_reference",
+            "claimed": "PF-48213",
+            "claimed_from": "extracted",
+            "verified": "PF-48213",
+            "outcome": "matches",
+            "reason": "Booking found."
+          },
+          {
+            "field": "car_park",
+            "claimed": "P3 car park",
+            "claimed_from": "extracted",
+            "verified": "ParkFly P3 Schiphol",
+            "outcome": "matches",
+            "reason": "The booking is for this car park."
+          }
+        ]
+      },
+      "policies": {
+        "source": "policy_retrieval",
+        "status": "retrieved",
+        "passages": [
+          {
+            "document_id": "shuttle-service",
+            "title": "Shuttle service",
+            "passage_id": "shuttle-service#schedule",
+            "text": "Car parks with a shuttle run it every 20 minutes between 04:00 and 00:30. The shuttle stops at the car park entrance and at the departures level of the terminal.",
+            "score": 4.1421
+          },
+          {
+            "document_id": "shuttle-service",
+            "title": "Shuttle service",
+            "passage_id": "shuttle-service#delays",
+            "text": "If the shuttle has not arrived within 20 minutes of the scheduled pick-up, agents contact the car park operator and offer to reimburse a taxi up to €30 on receipt.",
+            "score": 3.8385
+          },
+          {
+            "document_id": "shuttle-service",
+            "title": "Shuttle service",
+            "passage_id": "shuttle-service#car-parks-without-a-shuttle",
+            "text": "Some car parks have no shuttle and are within walking distance of the terminal. The booking confirmation says whether a car park has a shuttle.",
+            "score": 3.4759
+          }
+        ]
+      },
       "warnings": [],
       "meta": {
-        "model": "replay:synthetic-fixture",
-        "prompt_version": "analyze-v1",
+        "model": "replay:gpt-6-luna",
+        "prompt_version": "analyze-v2",
         "taxonomy_version": "1",
         "latency_ms": {
-          "total": 0,
-          "llm": 0
+          "total": 1200,
+          "llm": 1100
         },
         "usage": null,
-        "estimated_cost_usd": null
+        "estimated_cost_usd": null,
+        "policy_version": "1a37df7466c1"
       }
     }
   },
@@ -58,18 +172,18 @@
       "body": "I was charged twice for booking PF-4821 on 2026-12-01, 64.50 EUR each time. Please refund one of them."
     },
     "response": {
-      "analysis_id": "dca5299e-c6eb-4f88-8885-8b05360b8b49",
+      "analysis_id": "00000000-0000-4000-8000-000000000000",
       "external_id": null,
       "advisory": true,
       "interpretation": {
-        "summary": "Customer says they were charged twice (64.50 EUR each) for booking PF-4821 on 2026-12-01 and asks for one charge to be refunded.",
+        "summary": "The customer reports being charged twice for booking PF-4821 on 2026-12-01, at 64.50 EUR each time, and asks for one charge to be refunded.",
         "category": "payment",
         "subcategory": "double_charge",
         "intent": "get_refund",
         "sentiment": "negative",
         "priority_suggestion": {
           "level": "high",
-          "reason": "Customer reports being charged twice."
+          "reason": "The customer reports being charged twice for the same booking."
         },
         "entities": {
           "booking_reference": null,
@@ -93,6 +207,84 @@
         },
         "source": "llm"
       },
+      "verified_facts": {
+        "source": "business_api",
+        "booking_reference_used": null,
+        "booking": {
+          "source": "booking_service",
+          "status": "not_looked_up",
+          "reason": "invalid_booking_reference",
+          "retrieved_at": null,
+          "data": null
+        },
+        "payment": {
+          "source": "payment_service",
+          "status": "not_looked_up",
+          "reason": "booking_not_verified",
+          "retrieved_at": null,
+          "data": null
+        },
+        "refund": {
+          "source": "refund_service",
+          "status": "not_looked_up",
+          "reason": "booking_not_verified",
+          "retrieved_at": null,
+          "data": null
+        },
+        "unknowns": [
+          "booking",
+          "payment",
+          "refund"
+        ]
+      },
+      "claim_checks": {
+        "source": "rules",
+        "checks": [
+          {
+            "field": "amount",
+            "claimed": "64.50 EUR",
+            "claimed_from": "extracted",
+            "verified": null,
+            "outcome": "not_checkable",
+            "reason": "No verified payment or refund to compare with."
+          },
+          {
+            "field": "date",
+            "claimed": "2026-12-01",
+            "claimed_from": "extracted",
+            "verified": null,
+            "outcome": "not_checkable",
+            "reason": "No verified booking to compare with."
+          }
+        ]
+      },
+      "policies": {
+        "source": "policy_retrieval",
+        "status": "retrieved",
+        "passages": [
+          {
+            "document_id": "payments",
+            "title": "Payments",
+            "passage_id": "payments#double-charges",
+            "text": "When a customer reports being charged twice, the agent checks the payment record for two settled charges on the same booking. A second settled charge is refunded in full. A pending authorisation that was never settled is not a double charge, and the agent explains that it will disappear.",
+            "score": 3.23
+          },
+          {
+            "document_id": "refunds",
+            "title": "Refunds",
+            "passage_id": "refunds#eligibility",
+            "text": "A refund is due when a booking is cancelled within the cancellation terms, when the customer was charged more than once for the same booking, or when ParkFly could not provide the parking that was booked. Unused parking time is not refunded.",
+            "score": 3.1254
+          },
+          {
+            "document_id": "payments",
+            "title": "Payments",
+            "passage_id": "payments#failed-payments",
+            "text": "If a payment fails, no booking is created and the customer is not charged. A pending authorisation from the bank can remain visible for up to 7 days and then disappears without being collected. Agents ask the customer to book again rather than retrying a payment for them.",
+            "score": 1.1625
+          }
+        ]
+      },
       "warnings": [
         {
           "code": "invalid_entity_dropped",
@@ -100,15 +292,16 @@
         }
       ],
       "meta": {
-        "model": "replay:synthetic-fixture",
-        "prompt_version": "analyze-v1",
+        "model": "replay:gpt-6-luna",
+        "prompt_version": "analyze-v2",
         "taxonomy_version": "1",
         "latency_ms": {
-          "total": 0,
-          "llm": 0
+          "total": 1200,
+          "llm": 1100
         },
         "usage": null,
-        "estimated_cost_usd": null
+        "estimated_cost_usd": null,
+        "policy_version": "1a37df7466c1"
       }
     }
   }

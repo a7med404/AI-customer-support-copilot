@@ -54,6 +54,7 @@ app/
 │   ├── app/                      # shell: sidebar, page header and toolbar, backend status, replay pill
 │   ├── inbox/                    # inbox list
 │   ├── ticket/                   # submission form, ticket workspace, message, analysis, customer panel
+│   ├── investigation/            # warnings, booking and payment facts, unknowns, claims vs records, policies
 │   └── shared/                   # used by several pages: section plates, priority sign, category
 │                                 # badge, unavailable state
 ├── composables/                  # useApiAction, useBackendHealth, usePageTrail

@@ -455,6 +455,8 @@ The category-first search with its fallback to all documents, the relevance thre
 
 ## 7. Frontend implications (not built in M3.1)
 
+Built in the workspace (FE-4): `apps/web/app/components/investigation/`, laid out by `ticket/TicketWorkspace.vue`. One change from the table below: warnings are listed once, above the workspace, not inside the AI analysis, because they cover the investigation too.
+
 The workspace's sign plates already assign a colour to each information source ([workspace design](../../apps/web/README.md#design)). Investigation fills the sections that are placeholders today:
 
 | Section | Plate | Shows |
@@ -561,7 +563,7 @@ Built so far:
 
 Next:
 1. ~~**Investigation in the API.**~~ Done. The investigation and policies on both analysis endpoints, with `record_analysis` taking the submission. Also: the new response sections, the warning-code merge, the category-first policy search with its threshold and fallback, `meta.policy_version`, regenerated types, and the contract examples as golden tests.
-2. **Workspace.** Verified booking and payment panels, unknowns, claim markers, the policies panel, warnings, display mappings and component tests.
+2. ~~**Workspace.**~~ Done (FE-4): verified booking and payment panels, unknowns, claim checks, the policies panel, warnings, display mappings and component tests.
 3. **Decision layer, after D1 is approved.** Rules R1 to R7, the next-action table, the `decision` section and `meta.rules_version`.
 4. **Evaluation extension.** Business scenarios in the development set; fact-status, claim-check, rules-fired and next-action accuracy; policy recall at 3.
 

@@ -21,7 +21,8 @@ Browser (Nuxt page)                apps/web/app/pages/tickets/[id].vue
       → policy search              apps/api/policies/…
   → stored on the ticket           apps/api/tickets/models.py, tickets/store.py
   → response body                  apps/api/tickets/router.py         analysis_response → tickets/schemas.py
-  → shown to the agent             apps/web/app/components/ticket/AnalysisPanel.vue
+  → shown to the agent             apps/web/app/components/ticket/TicketWorkspace.vue
+                                   (ticket/AnalysisPanel.vue, investigation/*.vue)
 ```
 
 ## 0. Before any request: startup
@@ -118,7 +119,16 @@ The result is one `Investigation` ([investigation design §4.7](investigation.md
 
 These schemas are the public contract ([docs/api/tickets-analyze.md](../api/tickets-analyze.md)). The frontend's TypeScript types are generated from them (`pnpm api:types`).
 
-On screen, [`AnalysisPanel.vue`](../../apps/web/app/components/ticket/AnalysisPanel.vue) shows the result under the yellow "AI-generated" plate. Extracted details are marked "Not verified", because they're the customer's claims as the AI read them, not facts.
+On screen, [`TicketWorkspace.vue`](../../apps/web/app/components/ticket/TicketWorkspace.vue) lays the response out under sign plates that say where each part comes from:
+- **Warnings** come first, in one "Check before replying" list (`investigation/AnalysisWarnings.vue`), because they cover the AI's reading and the investigation alike.
+- **Left, what is read:**
+  - the message;
+  - the AI analysis (yellow, `ticket/AnalysisPanel.vue`), where extracted details stay marked "Not verified";
+  - claims against records (`investigation/ClaimChecksPanel.vue`);
+  - policies (blue, `investigation/PoliciesPanel.vue`).
+- **Right, what is known:**
+  - what the customer gave (`ticket/CustomerPanel.vue`);
+  - the booking, and payment and refunds (green only when verified: `investigation/BookingFactPanel.vue`, `investigation/PaymentFactPanel.vue`). Unknowns say why, through `investigation/FactUnknown.vue`.
 
 ## When something goes wrong
 
@@ -133,10 +143,6 @@ On screen, [`AnalysisPanel.vue`](../../apps/web/app/components/ticket/AnalysisPa
 | The policy library fails | `policies/…` | **200**: `policies.status: unavailable`, `policy_retrieval_unavailable` warning | same |
 
 The error classes live in [`core/errors.py`](../../apps/api/core/errors.py). The page turns error codes into messages for the agent in [`apps/web/app/utils/api-errors.ts`](../../apps/web/app/utils/api-errors.ts).
-
-## Returned, but not on screen yet
-
-The API returns the investigation (`verified_facts`, `claim_checks`, `policies`), but the workspace doesn't show it yet: [`CustomerPanel.vue`](../../apps/web/app/components/ticket/CustomerPanel.vue) still says "Not connected yet". Showing it is the frontend part of Milestone 3.
 
 ## Where to look for…
 

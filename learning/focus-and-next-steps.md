@@ -1,6 +1,6 @@
 # Focus and next steps
 
-What to understand deeply first, what's undecided, and what the next milestones will change. Status as of Milestone 3 (investigation in the API).
+What to understand deeply first, what's undecided, and what the next milestones will change. Status as of Milestone 3: investigation in the API and in the workspace (FE-4).
 
 ## Master these first
 
@@ -43,7 +43,6 @@ See the [decision trail](decision-trail.md) for how each one connects.
 
 | Next | What changes | Read first |
 |---|---|---|
-| Milestone 3, frontend | The workspace shows verified facts, unknowns, claim markers, policies and warnings. The customer panel loses "Not connected yet" | [Investigation §7 (frontend implications)](../docs/architecture/investigation.md#7-frontend-implications-not-built-in-m31) |
 | Milestone 3, decision layer (after D1) | Rules R1–R7 and the next-action table give a final priority and a next action | [Ticket taxonomy](../docs/product/ticket-taxonomy.md), [ADR 0006](../docs/adr/0006-classification-and-escalation.md) |
 | Milestone 3, evaluation extension | Fact-status, claim-check, rules and next-action accuracy; policy recall at 3 | [Evaluation](../docs/evaluation.md) |
 | Milestone 4 | Response drafts, editing, approval and rejection; nothing is ever sent | [Draft lifecycle](../docs/architecture/draft-lifecycle.md), [ADR 0011](../docs/adr/0011-draft-lifecycle.md) |

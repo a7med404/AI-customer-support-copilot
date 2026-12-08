@@ -182,3 +182,63 @@ describe('Ticket view', () => {
     expect(wrapper.find('a[href="/"]').text()).toContain('Back to inbox')
   })
 })
+
+describe('Ticket view: investigation', () => {
+  const headings = (wrapper: Awaited<ReturnType<typeof mountSuspended>>) =>
+    wrapper.findAll('h2').map(heading => heading.text())
+
+  it('shows the stored analysis\'s investigation next to the AI reading', async () => {
+    endpoint(`/api/v1/tickets/${ID}`, 'GET', () => [200, stored(true)])
+    const wrapper = await mountSuspended(TicketPage, { route: `/tickets/${ID}` })
+    const facts = replay.shuttle.response.verified_facts!
+
+    expect(headings(wrapper)).toEqual([
+      'Customer message', 'AI analysis', 'Claims vs records', 'Policies', 'Customer', 'Booking', 'Payment and refunds',
+    ])
+    expect(wrapper.text()).toContain(facts.booking.data!.car_park.name)
+    expect(wrapper.text()).toContain(replay.shuttle.response.policies!.passages[0]!.passage_id)
+  })
+
+  it('shows placeholders, not empty verified panels, while the analysis runs', async () => {
+    let release: () => void = () => {}
+    const gate = new Promise<void>((resolve) => { release = resolve })
+    endpoint(`/api/v1/tickets/${ID}`, 'GET', () => [200, stored(false)])
+    registerEndpoint(`/api/v1/tickets/${ID}/analysis`, {
+      method: 'POST',
+      handler: async () => {
+        await gate
+        return replay.shuttle.response
+      },
+    })
+    const wrapper = await mountSuspended(TicketPage, { route: `/tickets/${ID}` })
+    expect(wrapper.text()).toContain('Booking, payment, claims and policies appear after analysis.')
+
+    await wrapper.findAll('button').find(b => b.text() === 'Analyse ticket')!.trigger('click')
+    await vi.waitFor(() => expect(headings(wrapper)).toContain('Booking'))
+    expect(wrapper.findAll('.animate-pulse').length).toBeGreaterThan(0)
+    expect(wrapper.text()).not.toContain('Verified')
+    release()
+  })
+
+  it('a failed analysis shows no investigation', async () => {
+    endpoint(`/api/v1/tickets/${ID}`, 'GET', () => [200, stored(false)])
+    endpoint(`/api/v1/tickets/${ID}/analysis`, 'POST', () => [503, errorBody('llm_unavailable')])
+    const wrapper = await mountSuspended(TicketPage, { route: `/tickets/${ID}` })
+
+    await wrapper.findAll('button').find(b => b.text() === 'Analyse ticket')!.trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true))
+    await flushPromises() // the request has settled: no longer analysing
+    expect(headings(wrapper)).not.toContain('Booking')
+    expect(wrapper.text()).toContain('Booking, payment, claims and policies appear after analysis.')
+  })
+
+  it('an analysis without investigation sections says so in each panel', async () => {
+    const { verified_facts, claim_checks, policies, ...older } = replay.shuttle.response
+    void verified_facts; void claim_checks; void policies
+    endpoint(`/api/v1/tickets/${ID}`, 'GET', () => [200, { ...stored(true), latest_analysis: older }])
+    const wrapper = await mountSuspended(TicketPage, { route: `/tickets/${ID}` })
+
+    expect(wrapper.text().split('Not part of this analysis.')).toHaveLength(5) // four panels
+    expect(wrapper.text()).toContain(replay.shuttle.response.interpretation.summary)
+  })
+})

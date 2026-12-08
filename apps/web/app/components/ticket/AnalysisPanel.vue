@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import type {
   AnalysisMeta,
-  AnalysisWarning,
   Entities,
   InterpretationSection,
 } from '~~/types/aliases'
 
+/**
+ * The AI's reading of the ticket: labels, summary and the details it extracted, which stay
+ * marked as unverified. Warnings aren't shown here: they cover the investigation too, so the
+ * workspace lists them once, above everything (AnalysisWarnings).
+ */
 const props = defineProps<{
   interpretation?: InterpretationSection | null
-  warnings?: AnalysisWarning[]
   meta?: AnalysisMeta | null
 }>()
 
@@ -188,26 +191,6 @@ const extracted = computed(() => {
         </p>
       </div>
 
-      <UAlert
-        v-if="props.warnings?.length"
-        role="note"
-        aria-label="Warnings"
-        color="warning"
-        variant="subtle"
-        icon="i-lucide-triangle-alert"
-        title="Check before replying"
-      >
-        <template #description>
-          <ul class="list-disc space-y-1 pl-5">
-            <li
-              v-for="warning in props.warnings"
-              :key="warning.code + warning.message"
-            >
-              {{ warning.message }}
-            </li>
-          </ul>
-        </template>
-      </UAlert>
 
       <details
         v-if="props.meta"
@@ -250,6 +233,12 @@ const extracted = computed(() => {
             </dt>
             <dd class="text-toned">
               {{ props.meta.taxonomy_version }}
+            </dd>
+            <dt class="text-muted">
+              Policy version
+            </dt>
+            <dd :class="props.meta.policy_version ? 'text-toned' : 'text-muted'">
+              {{ props.meta.policy_version ?? 'Not available: the policy library didn\'t answer' }}
             </dd>
             <dt class="text-muted">
               Time
