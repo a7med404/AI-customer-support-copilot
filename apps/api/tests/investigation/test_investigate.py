@@ -6,6 +6,7 @@ import pytest
 
 from bookings.models import BookingRecord, CarPark
 from core.errors import BusinessServiceUnavailable
+from investigation.investigate import BusinessServices, investigate
 from investigation.models import (
     ClaimOutcome,
     FactReason,
@@ -13,7 +14,6 @@ from investigation.models import (
     FactStatus,
     InvestigationWarningCode,
 )
-from investigation.service import BusinessServices, investigate
 from payments.models import PaymentRecord, RefundRecord
 from tests.support.investigation import NOW, request
 

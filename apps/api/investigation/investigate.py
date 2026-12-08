@@ -17,7 +17,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from bookings.directory import BookingDirectory
+from bookings.lookup import BookingLookup
 from bookings.models import BookingData, BookingRecord, booking_data
 from core.errors import BusinessServiceUnavailable
 from interpretation.models import Interpretation, TicketText
@@ -32,7 +32,7 @@ from investigation.models import (
     VerifiedFacts,
 )
 from investigation.rules import check_claims, find_inconsistencies, select_reference
-from payments.ledgers import PaymentLedger, RefundLedger
+from payments.lookups import PaymentLookup, RefundLookup
 from payments.models import PaymentData, RefundData, payment_data, refund_data
 
 logger = logging.getLogger("supportpilot.investigation")
@@ -52,9 +52,9 @@ class InvestigationInput:
 
 @dataclass(frozen=True)
 class BusinessServices:
-    bookings: BookingDirectory
-    payments: PaymentLedger
-    refunds: RefundLedger
+    bookings: BookingLookup
+    payments: PaymentLookup
+    refunds: RefundLookup
 
 
 def investigate(

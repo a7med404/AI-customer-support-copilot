@@ -48,6 +48,7 @@ Data that a module uses lives next to the code that reads it, so the module is s
 | [API contracts](docs/api/README.md) | Index of endpoints and their contract status |
 | [Analyze API contract](docs/api/tickets-analyze.md) | `POST /api/v1/tickets/analyze` with examples |
 | [Architecture overview](docs/architecture/overview.md) | Context, repository layout, backend and frontend rules, request flow |
+| [Code walkthrough](docs/architecture/code-walkthrough.md) | One ticket followed through the code, file by file: the place to start reading the code |
 | [Grounding](docs/architecture/grounding.md) | How verified facts, policies and the LLM interact |
 | [Security](docs/security.md) | Threats, prompt injection, validation, human approval |
 | [Architecture decisions](docs/adr/) | Why the system looks the way it does |

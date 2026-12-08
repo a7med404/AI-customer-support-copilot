@@ -6,7 +6,7 @@ Two shapes, matching the documented validation split (docs/architecture/groundin
   label, a subcategory outside its category, a missing or extra field fails the whole output.
 - `Interpretation` is the normalised result. Entities are cleaned to the canonical formats in
   docs/product/ticket-taxonomy.md; an entity that can't be normalised is dropped with a warning
-  instead of failing the whole interpretation (see `interpretation.normalize`).
+  instead of failing the whole interpretation (see `interpretation.output_validation`).
 
 How the schema handles extracted information:
 
@@ -46,7 +46,7 @@ from core.taxonomy import (
     Sentiment,
     Subcategory,
 )
-from core.types import BookingReference, CurrencyCode, DecimalString
+from core.value_types import BookingReference, CurrencyCode, DecimalString
 
 NonEmptyText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 

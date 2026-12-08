@@ -7,7 +7,7 @@ import pytest
 
 from core.errors import InvalidProviderOutputError
 from core.taxonomy import Category, Subcategory
-from interpretation.normalize import parse_provider_output
+from interpretation.output_validation import parse_provider_output
 
 
 def test_valid_output_is_accepted(valid_output: dict[str, Any]) -> None:

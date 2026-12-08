@@ -11,7 +11,7 @@ async function onSubmit(request: AnalyzeTicketRequest) {
   if (!ticket) return // the form shows the error and keeps its values
   // Only the ticket ID goes in the URL, never ticket content or customer details. The ticket
   // view runs the analysis, so its progress, errors and retry live in one place.
-  await navigateTo({ path: `/tickets/${ticket.ticket_id}`, query: { analyse: '1' } })
+  await navigateTo({ path: `/tickets/${ticket.ticket_id}`, query: { analyze: '1' } })
 }
 </script>
 

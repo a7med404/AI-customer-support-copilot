@@ -6,8 +6,8 @@ from bookings.fixtures import BusinessFixtures, fail_if_simulated
 from payments.models import PaymentRecord, RefundRecord
 
 
-class FixturePaymentLedger:
-    """A `PaymentLedger` over the fixtures."""
+class FixturePaymentLookup:
+    """A `PaymentLookup` over the fixtures."""
 
     def __init__(self, fixtures: BusinessFixtures) -> None:
         self._fixtures = fixtures
@@ -19,8 +19,8 @@ class FixturePaymentLedger:
         return self._fixtures.payments.get(booking_id)
 
 
-class FixtureRefundLedger:
-    """A `RefundLedger` over the fixtures."""
+class FixtureRefundLookup:
+    """A `RefundLookup` over the fixtures."""
 
     def __init__(self, fixtures: BusinessFixtures) -> None:
         self._fixtures = fixtures

@@ -228,7 +228,7 @@ def test_an_invalid_seed_file_stops_startup(tmp_path: Path) -> None:
 
 def test_a_stored_analysis_keeps_usage_and_cost() -> None:
     from interpretation.models import RawInterpretation, TicketText
-    from interpretation.provider import ProviderResult, TokenUsage
+    from interpretation.provider_interface import ProviderResult, TokenUsage
 
     output = json.loads((RECORDINGS / "shuttle-not-arrived.json").read_text())["output"]
 

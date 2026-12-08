@@ -28,9 +28,9 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from core.errors import InvalidProviderOutputError, NoReplayRecordingError
 from core.taxonomy import TAXONOMY_VERSION
 from interpretation.models import TicketText
-from interpretation.normalize import parse_provider_output
+from interpretation.output_validation import parse_provider_output
 from interpretation.prompts import ANALYZE_PROMPT_VERSION
-from interpretation.provider import ProviderResult
+from interpretation.provider_interface import ProviderResult
 
 
 class ReplayRecordingError(Exception):

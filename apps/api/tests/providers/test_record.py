@@ -11,7 +11,7 @@ from core.config import Settings
 from interpretation.models import TicketText
 from interpretation.prompts import ANALYZE_PROMPT, ANALYZE_PROMPT_VERSION
 from providers.openai_provider import OpenAIInterpretationProvider
-from providers.record import record
+from providers.record_replays import record
 from providers.replay_provider import ReplayInterpretationProvider
 
 

@@ -1,5 +1,5 @@
 """Investigation results (docs/architecture/investigation.md, ADR 0014). No I/O: the rules that
-produce them are in `investigation/rules.py`, and `investigation/service.py` calls the services.
+produce them are in `investigation/rules.py`, and `investigation/investigate.py` calls the services.
 
 Four kinds of information stay apart by type:
 
@@ -22,7 +22,7 @@ from typing import Literal, Self
 from pydantic import BaseModel, ConfigDict, model_validator
 
 from bookings.models import BookingData
-from core.types import BookingReference
+from core.value_types import BookingReference
 from payments.models import PaymentData, RefundData
 
 

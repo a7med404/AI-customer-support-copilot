@@ -59,16 +59,14 @@ The top level (`apps/api/`, `apps/web/`, `evaluation/`, `docs/`, `scripts/`) is 
 │   │   ├── policies/            # policy models, ranking, policy library
 │   │   │   └── data/            # ParkFly policy documents with category tags
 │   │   ├── evaluation/          # keyword baseline, evaluation runner
-│   │   └── tests/
-│   │       ├── unit/            # domain rules, validation, decision table
-│   │       ├── integration/     # API endpoints with fake or replay provider
-│   │       └── evaluation/      # opt-in runs against the real LLM (planned)
+│   │   └── tests/               # one folder per feature, mirroring the code; api/ for HTTP endpoint
+│   │                            # tests with a fake or replay provider
 │   └── web/                     # Nuxt.js + TypeScript agent workspace
 │       ├── nuxt.config.ts
 │       ├── app/                 # the application (Nuxt 4 layout)
 │       │   ├── app.vue
 │       │   ├── pages/           # index (inbox), tickets/new (submission), tickets/[id]
-│       │   ├── components/      # app shell, inbox, ticket view, shared workspace pieces
+│       │   ├── components/      # app/ (shell), inbox/, ticket/, shared/ (used by several pages)
 │       │   ├── composables/     # API actions, backend health, page trail
 │       │   ├── layouts/         # the workspace layout
 │       │   ├── utils/           # display labels, API errors, request building
@@ -90,6 +88,8 @@ This is a target, not a scaffold to create up front: each folder is created by t
 
 **Who owns which data** ([ADR 0016](../adr/0016-data-lives-with-its-owner.md)): data a backend module reads at runtime lives in that module, and its path is resolved from the module's own file, never from the working directory. Evaluation assets are project-wide and live in `evaluation/`, because they measure the system as a whole rather than belong to one module.
 
+To see how these folders work together on a real request, read the [code walkthrough](code-walkthrough.md).
+
 ### Backend dependency rules
 
 The backend is organised by feature, one folder each, directly in `apps/api/` ([ADR 0015](../adr/0015-flat-feature-folders.md)).
@@ -108,7 +108,7 @@ flowchart LR
 
 - `core` imports no feature. Every feature may use it.
 - Pure logic (models, `rules.py`, `ranking.py`, interpretation validation) has no I/O, no FastAPI and no OpenAI SDK, and is tested without mocks.
-- Use cases (`service.py`, `interpretation/analyze.py`) depend on **interfaces** that sit next to their feature: the provider interface in `interpretation/provider.py`, the business services in `bookings/directory.py` and `payments/ledgers.py`, the policy library and ticket store in their own modules. Never on an implementation. `main.py` plugs in real implementations; tests plug in fakes.
+- Use cases (`tickets/use_cases.py`, `interpretation/analyze.py`, `investigation/investigate.py`) depend on **interfaces** that sit next to their feature: the provider interface in `interpretation/provider_interface.py`, the booking, payment and refund lookups in `bookings/lookup.py` and `payments/lookups.py`, the policy library and ticket store in their own modules. Never on an implementation. `main.py` plugs in real implementations; tests plug in fakes.
 - `bookings` and `payments` depend on each other only through the fixture loader (`bookings/fixtures.py`), which checks every payment and refund against its booking. Their models don't.
 - Routers (`tickets/router.py`, `core/health.py`) only translate HTTP to the use case and back. No business logic.
 - The OpenAI SDK is imported only in the OpenAI provider.

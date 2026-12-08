@@ -154,7 +154,7 @@ eval-results/2026-12-07T150033Z-openai-gpt-6-luna/
 | `apps/api/evaluation/report.py` | Reliability, latency and entity sections; "not measured" lines for cost and other entities |
 | `apps/api/evaluation/run.py` | Run folders, `--repeat`, scoring from stored predictions; keep the prototype's `--provider openai` |
 | `apps/api/evaluation/compare.py` (new) | Compare two runs on the same dataset version |
-| `apps/api/tests/unit/test_evaluation_*.py` | Tests for each change, with fake providers only |
+| `apps/api/tests/evaluation/test_evaluation_*.py` | Tests for each change, with fake providers only |
 | `docs/evaluation.md` | Correct the entity-metrics and opt-in wording; describe storage |
 
 Not changed: the dataset, the prompt, `analyze_ticket` and the API. Tokens and cost need `ProviderResult.usage` in production code: that is AI-1.3, not this work.

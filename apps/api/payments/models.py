@@ -10,7 +10,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from core.types import CurrencyCode, DecimalString
+from core.value_types import CurrencyCode, DecimalString
 
 
 class _Record(BaseModel):

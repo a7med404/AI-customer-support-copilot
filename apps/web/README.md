@@ -52,9 +52,10 @@ app/
 │   └── tickets/new.vue, [id].vue # ticket submission; ticket view with analysis
 ├── components/
 │   ├── app/                      # shell: sidebar, page header and toolbar, backend status, replay pill
-│   ├── inbox/                    # inbox list, priority sign
+│   ├── inbox/                    # inbox list
 │   ├── ticket/                   # submission form, ticket workspace, message, analysis, customer panel
-│   └── workspace/                # shared pieces: section plates, source and category badges, unavailable state
+│   └── shared/                   # used by several pages: section plates, priority sign, source and
+│                                 # category badges, unavailable state
 ├── composables/                  # useApiAction, useBackendHealth, usePageTrail
 ├── utils/                        # labels and label styles, API errors, request building, inbox summary
 └── assets/css/main.css           # tokens, plates, glass, reduced motion and transparency

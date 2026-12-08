@@ -10,7 +10,7 @@ from enum import StrEnum
 
 from core.taxonomy import Priority
 from interpretation.models import AnalysisWarning, Interpretation, TicketText
-from interpretation.provider import TokenUsage
+from interpretation.provider_interface import TokenUsage
 
 PREVIEW_LENGTH = 160
 

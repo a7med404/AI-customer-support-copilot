@@ -156,7 +156,7 @@ Keep responsibilities separated:
 
 - HTTP: endpoints and request handling (`tickets/router.py`, `core/health.py`).
 - Business concepts and rules: models and pure rules in each feature (`models.py`, `rules.py`, `ranking.py`).
-- Use cases and orchestration: each feature's `service.py`, and `interpretation/analyze.py`.
+- Use cases and orchestration: `tickets/use_cases.py`, `interpretation/analyze.py` and `investigation/investigate.py`.
 - AI: LLM providers in `providers/`; prompts, structured outputs and their validation in `interpretation/`.
 - Business data: mock booking, payment and refund services in `bookings/` and `payments/`; policy retrieval in `policies/`.
 - Evaluation: dataset and AI quality measurement in `evaluation/`.
@@ -319,6 +319,7 @@ Project documentation (read the relevant parts before planning a task):
 - `docs/product/data-and-privacy.md`: synthetic-data rules; never use real customer data.
 - `docs/api/README.md`: index of API contracts and their status; `docs/api/tickets-analyze.md`: the analyze endpoint contract.
 - `docs/architecture/overview.md`: system context, repository layout, backend and frontend rules, request flow.
+- `docs/architecture/code-walkthrough.md`: one ticket followed through the code, file by file; start here to learn the codebase.
 - `docs/architecture/grounding.md`: how verified facts, policies and LLM output interact; conflict handling.
 - `docs/architecture/draft-lifecycle.md`: draft states, versions and approval decisions.
 - `docs/architecture/policy-retrieval.md`: policy documents, lexical search, scoring and its limits.

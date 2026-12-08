@@ -12,7 +12,7 @@ Policy retrieval finds the sections of ParkFly's support policies that are relev
 | Models | `apps/api/policies/models.py` | `PolicyDocument`, `PolicySection`, `PolicyPassage`. Pure, no I/O |
 | Ranking | `apps/api/policies/ranking.py` | Text normalisation and BM25. Pure, no I/O |
 | Interface and storage | `apps/api/policies/library.py` | The `PolicyLibrary` interface (`search`, `get`, `version`); parses and validates the Markdown; `InMemoryPolicyLibrary` |
-| Tests | `tests/unit/test_policy_ranking.py`, `tests/unit/test_policy_library.py` | Ranking mechanics over hand-written documents; loading and the real policies |
+| Tests | `apps/api/tests/policies/test_policy_ranking.py`, `apps/api/tests/policies/test_policy_library.py` | Ranking mechanics over hand-written documents; loading and the real policies |
 
 ## How policies are stored
 

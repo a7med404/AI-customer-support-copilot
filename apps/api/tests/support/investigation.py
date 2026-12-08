@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from interpretation.models import Interpretation, TicketText
-from investigation.service import InvestigationInput
+from investigation.investigate import InvestigationInput
 
 NOW = datetime(2026, 12, 7, 9, 30, 1, tzinfo=UTC)
 

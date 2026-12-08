@@ -68,7 +68,7 @@ describe('New ticket page', () => {
 
     await fillAndSubmit(wrapper)
 
-    expect(navigateToMock).toHaveBeenCalledWith({ path: `/tickets/${ID}`, query: { analyse: '1' } })
+    expect(navigateToMock).toHaveBeenCalledWith({ path: `/tickets/${ID}`, query: { analyze: '1' } })
     const url = JSON.stringify(navigateToMock.mock.calls[0]![0])
     expect(url).not.toContain('@') // no email, no ticket text in the URL
     expect(url).not.toContain('shuttle')
@@ -139,14 +139,14 @@ describe('Ticket view', () => {
   })
 
   it('analyses straight away when opened from the new-ticket page', async () => {
-    const analyse = vi.fn(() => [200, replay.shuttle.response] as [number, unknown])
-    endpoint(`/api/v1/tickets/${ID}`, 'GET', () => [200, stored(analyse.mock.calls.length > 0)])
-    endpoint(`/api/v1/tickets/${ID}/analysis`, 'POST', analyse)
+    const analyze = vi.fn(() => [200, replay.shuttle.response] as [number, unknown])
+    endpoint(`/api/v1/tickets/${ID}`, 'GET', () => [200, stored(analyze.mock.calls.length > 0)])
+    endpoint(`/api/v1/tickets/${ID}/analysis`, 'POST', analyze)
 
-    await mountSuspended(TicketPage, { route: `/tickets/${ID}?analyse=1` })
+    await mountSuspended(TicketPage, { route: `/tickets/${ID}?analyze=1` })
     await flushPromises()
 
-    await vi.waitFor(() => expect(analyse).toHaveBeenCalledTimes(1))
+    await vi.waitFor(() => expect(analyze).toHaveBeenCalledTimes(1))
   })
 
   it.each([

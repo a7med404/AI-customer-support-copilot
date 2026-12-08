@@ -8,7 +8,7 @@ import pytest
 from core.errors import InvalidProviderOutputError, ProviderUnavailableError
 from interpretation.analyze import analyze_ticket
 from interpretation.models import RawInterpretation, TicketText, WarningCode
-from interpretation.provider import ProviderResult
+from interpretation.provider_interface import ProviderResult
 
 TICKET = TicketText(subject="Shuttle", body="The shuttle hasn't come.")
 

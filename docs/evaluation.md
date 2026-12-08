@@ -200,7 +200,7 @@ One JSON object per line (`evaluation/datasets/*.jsonl` at the repository root):
 ## How evaluations run
 
 - Automated tests never call OpenAI. They use a fake provider returning fixed or deliberately malformed output, or the replay provider.
-- The evaluation runner calls the real model only when explicitly enabled (`--live`). Opt-in tests against the real model are planned in `apps/api/tests/evaluation/`; none exist yet.
+- The evaluation runner calls the real model only when explicitly enabled (`--live`). Opt-in tests against the real model are planned, skipped unless explicitly enabled; none exist yet.
 - Run folders are written to `evaluation/results/`. A run is committed only when a report in `evaluation/reports/` relies on it, so every committed number can be traced to its predictions.
 - Later: development-set metrics run in CI for prompt, model, taxonomy or rule changes.
 
