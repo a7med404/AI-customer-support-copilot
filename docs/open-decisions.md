@@ -6,7 +6,7 @@ Status of every decision raised during Milestone 0. A decision is **DECIDED** on
 
 | # | Decision | Status | Needed by | Recorded in |
 |---|---|---|---|---|
-| D1 | Refined taxonomy, escalation rules, next-action table, entity list, threshold values | **OPEN**: awaiting approval | Milestone 0 | [Taxonomy](product/ticket-taxonomy.md), [ADR 0006](adr/0006-classification-and-escalation.md) |
+| D1 | Refined taxonomy, escalation rules, next-action table, entity list, threshold values | **DECIDED** (2026-12-08) | — | [Taxonomy](product/ticket-taxonomy.md), [ADR 0006](adr/0006-classification-and-escalation.md) |
 | D2 | Next action by deterministic decision table | **DECIDED** | — | [ADR 0007](adr/0007-single-llm-call-deterministic-decisions.md) |
 | D3 | Mock business services in-process | **DECIDED** | — | [ADR 0005](adr/0005-tech-stack.md) |
 | D4 | Replay provider for keyless runs and deterministic tests | **DECIDED** | — | [ADR 0008](adr/0008-replay-llm-provider.md) |
@@ -14,7 +14,7 @@ Status of every decision raised during Milestone 0. A decision is **DECIDED** on
 | D6 | In-memory draft approval state until Milestone 6 | **DECIDED** | — | [ADR 0009](adr/0009-approval-state-before-persistence.md) |
 | D7 | No auth locally; auth, rate limiting and spend limit before public deployment | **DECIDED** | — | [Security](security.md#deployment-access-control) |
 | D8 | Agent UI | **DECIDED, superseded**: Nuxt.js + TypeScript workspace is a core MVP requirement; Swagger is a developer tool | — | [ADR 0010](adr/0010-nuxt-agent-workspace.md) |
-| D9 | Thresholds are configurable and tuned by evaluation | Policy **DECIDED**; values approved with D1 | — | [ADR 0005](adr/0005-tech-stack.md), list below |
+| D9 | Thresholds are configurable and tuned by evaluation | **DECIDED**; initial values approved with D1 (2026-12-08). The policy relevance threshold has no value yet: it's tuned by evaluation | — | [ADR 0005](adr/0005-tech-stack.md), list below |
 | D10 | Size of the urgent test sample | **OPEN** | Milestone 5 data work | [Evaluation](evaluation.md#honest-limits) |
 | D11 | Ticket storage for the inbox before persistence | **DECIDED** | — | [ADR 0013](adr/0013-in-memory-ticket-store.md) |
 | D12 | Frontend–backend integration: Nuxt server proxy + types generated from OpenAPI | **DECIDED** | — | [API contracts](api/README.md#frontend-integration), [ADR 0010](adr/0010-nuxt-agent-workspace.md) |
@@ -31,18 +31,6 @@ Status of every decision raised during Milestone 0. A decision is **DECIDED** on
 
 ## Still needing the owner's input
 
-### D1. Approve the refined taxonomy
-
-Includes:
-- 28 subcategories (`theft_or_loss` split into `vehicle_break_in`, `vehicle_theft`, `lost_property`).
-- A canonical entity list with normalisation rules.
-- Escalation rules R1–R7: no sentiment-driven priority, R1 limited to blocking subcategories in a 3-hour window, R2 vehicle theft only, R7 at `high`.
-- The ordered next-action table with nine actions (all listed, with workspace labels, in the API contract's enum) and test cases NA-01 to NA-20. Blocked customers with a missing or non-existent reference get `request_booking_reference` (row 4) before any operator-contact row, as the owner required.
-- **One refinement to confirm:** when the booking service is down, blocked and booking-related tickets get `check_booking_manually` instead of `request_booking_reference`, because the customer may already have given a correct reference. If the owner prefers the literal rule, row 5 is dropped.
-- The R6 threat phrase list still needs its first version.
-
-**Recommendation:** approve, including the outage refinement.
-
 ### D5. Model candidates and cost ceiling
 
 Process decided. Still needed: the two candidates (recommendation: one small, low-cost model and one larger model, chosen at Milestone 2 so they're current) and a cost ceiling per analysis.
@@ -50,10 +38,6 @@ Process decided. Still needed: the two candidates (recommendation: one small, lo
 ### D10. Size of the urgent test sample
 
 With 40 urgent test tickets and 2 misses (observed recall 0.95), the 95% confidence interval is roughly 0.83–0.99. About 80 would narrow it to roughly ±0.05. **Recommendation:** 80.
-
-### D1 follow-up from the investigation design
-
-When records disagree (`business_data_inconsistent`), may a rule treat them as verified? Recommendation: yes for rules that read one record (R1, R3), no for R4 (duplicate charge), which should require consistent payment data.
 
 ### D16. Approver identity without authentication
 
@@ -74,6 +58,7 @@ The owner proposed `generated → edited (optional) → approved | rejected`. Th
 
 | # | Decision | Notes |
 |---|---|---|
+| D1 | Taxonomy, escalation rules R1–R7, the next-action table and initial thresholds | Owner approved on 2026-12-08, with the decisions listed under [D1 decisions](#d1-decisions-2026-12-08) |
 | D2 | Next action by an ordered, deterministic decision table over AI labels, fact statuses and fired rules | The LLM informs, code decides |
 | D3 | Mock services in-process behind interfaces | HTTP implementation possible later |
 | D4 | Replay provider | Extends ADR 0003; never used for evaluation |
@@ -93,7 +78,20 @@ The owner proposed `generated → edited (optional) → approved | rejected`. Th
 | D22 | Provenance per record, the `claim_checks` section, partial results by default, lookups by booking reference only, four new warning codes, `policies.status`, `meta.policy_version` | Owner approved the recommendation. [ADR 0014](adr/0014-investigation-provenance-and-claim-checks.md), [Investigation](architecture/investigation.md) |
 | D17 | Monorepo: `apps/api/` (FastAPI), `apps/web/` (Nuxt), `evaluation/`, `docs/`, `scripts/` (originally a shared `data/` folder, replaced by ADR 0016); backend owns business rules, AI orchestration, verified facts and approval validation; frontend owns presentation, interactions and API communication | Owner's structure; folders inside each app are proposed |
 
-### Initial threshold values (approved with D1)
+### D1 decisions (2026-12-08)
+
+The owner approved the taxonomy, R1–R7 and the next-action table as written in the [taxonomy](product/ticket-taxonomy.md#escalation-rules), with these decisions:
+- **Blocked customer, booking can't be verified** (no reference, or it doesn't exist): ask for the reference first (`request_booking_reference`). The reason tells the agent to contact the operator once the booking is verified. R7 guarantees at least `high`.
+- **Booking service down:** `check_booking_manually` instead of asking the customer again (row 5, and row 10 for other booking-related tickets).
+- **R7 skips information questions:** it doesn't fire when the AI intent is `get_information`.
+- **Verified booking, blocking issue, not active:** `reply_with_information` (new row 7). Operator contact needs an active booking (row 6, R1 fired).
+- **R6 phrase list version 1** as listed in the taxonomy.
+- **Records that disagree:** R1 and R3 still use the booking; R4 needs consistent payment data.
+- **Booking email mismatch:** no rule or action of its own; the existing warning tells the agent to verify identity.
+
+No change to the next-action enum or the API contract was needed: every action used is one of the nine already defined.
+
+### Initial threshold values (approved with D1, 2026-12-08)
 
 | Value | Default | Where |
 |---|---|---|

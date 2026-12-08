@@ -19,7 +19,7 @@ Agents should see ParkFly's real wording, cited, not a model's paraphrase. With 
 ## How it works here
 - Text is lower-cased, punctuation removed, stop words dropped, and one suffix stripped ("damaged" → "damag" = "damage").
 - Each passage carries `matched_terms`, so a score is explainable.
-- The relevance threshold is `0.0` until evaluation tunes it (D9, D1).
+- The relevance threshold is `0.0` until evaluation tunes it (D9).
 
 ## Common mistakes
 - Calling it semantic search. It matches **words, not meaning**: "scratch" doesn't find "damage".

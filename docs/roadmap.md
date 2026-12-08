@@ -87,7 +87,7 @@ Backend exit criteria:
 - [ ] Fact statuses and `unknowns` behave as the contract specifies, each with a test.
 - [ ] Policy documents written in `apps/api/policies/data/` with category tags; retrieval returns up to 3 cited passages with the documented fallback.
 - [ ] Rules R1–R7 implemented as pure functions, one unit test per rule.
-- [ ] The next-action table implemented as a pure function, with tests NA-01 to NA-20 from the [taxonomy](product/ticket-taxonomy.md#decision-table-test-cases).
+- [ ] The next-action table implemented as a pure function, with tests NA-01 to NA-25 from the [taxonomy](product/ticket-taxonomy.md#decision-table-test-cases).
 - [ ] A backend integration test with the booking service timing out returns the response in [Example 3 of the analyze contract](api/tickets-analyze.md#example-3-blocked-customer-while-the-booking-service-is-unavailable).
 - [ ] Every warning in the contract has a test that raises it.
 - [ ] The development set extended with business scenarios; the runner reports fact-status, rules-fired, final-priority urgent recall and precision, and next-action accuracy.

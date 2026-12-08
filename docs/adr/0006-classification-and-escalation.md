@@ -1,6 +1,6 @@
 # 0006. AI classification with deterministic escalation rules
 
-- **Status:** proposed (approved together with the refined [ticket taxonomy](../product/ticket-taxonomy.md), D1)
+- **Status:** accepted (owner decision D1, 2026-12-08), with the refined [ticket taxonomy](../product/ticket-taxonomy.md)
 - **Date:** 2026-12-06
 
 ## Context
@@ -18,6 +18,10 @@ Urgent tickets must not be missed (target: urgent recall ≥ 0.95, see the [brie
   - **Only two rules can reach `urgent`:** an active, verified booking with a blocking problem (R1), and vehicle theft (R2). Everything else reaches at most `high`, which limits false urgent escalations.
   - **An unverifiable booking can't lower urgency, but can't create it either.** R7 sets a `high` floor; the AI suggestion can still make it `urgent`.
 - Rules and taxonomy are versioned (`rules_version`, `taxonomy_version` in the response). Thresholds are configuration ([ADR 0005](0005-tech-stack.md)).
+- Refinements approved with D1 (2026-12-08):
+  - **R7 skips information questions.** It doesn't fire when the AI intent is `get_information`: a question about access isn't a reported disruption.
+  - **R4 needs consistent payment data.** Records that disagree can't confirm a duplicate charge.
+  - **R6 has its first phrase list** (version 1, in the taxonomy).
 
 ## Alternatives
 

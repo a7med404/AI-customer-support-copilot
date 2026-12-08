@@ -33,7 +33,7 @@ Ordered by how much of the project depends on them. If you can explain each in t
 
 ## Open decisions to keep in mind
 
-- **D1 (most important):** the taxonomy's escalation rules (R1–R7), the next-action decision table and the threshold values. Until it's approved, there's no `decision` section: no final priority and no next action. The policy relevance threshold is also a placeholder (`0.0`).
+- **D1 (decided 2026-12-08):** the escalation rules R1–R7, the next-action table and the initial thresholds are final ([taxonomy](../docs/product/ticket-taxonomy.md#escalation-rules)). The decision layer can now be built. The policy relevance threshold is still a placeholder (`0.0`), tuned by evaluation (D9).
 - **D5:** only one model (`gpt-6-luna`, prompt `analyze-v2`) has been measured. A second candidate and a cost ceiling are needed to choose.
 - **D16, D18:** who approves a draft, and how drafts are represented. Both block Milestone 4.
 
@@ -43,7 +43,7 @@ See the [decision trail](decision-trail.md) for how each one connects.
 
 | Next | What changes | Read first |
 |---|---|---|
-| Milestone 3, decision layer (after D1) | Rules R1–R7 and the next-action table give a final priority and a next action | [Ticket taxonomy](../docs/product/ticket-taxonomy.md), [ADR 0006](../docs/adr/0006-classification-and-escalation.md) |
+| Milestone 3, decision layer (D1 decided; next) | Rules R1–R7 and the next-action table give a final priority and a next action | [Ticket taxonomy](../docs/product/ticket-taxonomy.md), [ADR 0006](../docs/adr/0006-classification-and-escalation.md) |
 | Milestone 3, evaluation extension | Fact-status, claim-check, rules and next-action accuracy; policy recall at 3 | [Evaluation](../docs/evaluation.md) |
 | Milestone 4 | Response drafts, editing, approval and rejection; nothing is ever sent | [Draft lifecycle](../docs/architecture/draft-lifecycle.md), [ADR 0011](../docs/adr/0011-draft-lifecycle.md) |
 | Milestones 5–7 | Full evaluation and end-to-end tests; persistence and observability; deployment with authentication and a spend limit | [Roadmap](../docs/roadmap.md) |
