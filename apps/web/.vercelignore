@@ -1,5 +1,0 @@
-# Built on Vercel from source (docs/deployment.md).
-node_modules/
-.nuxt/
-.output/
-.env*
