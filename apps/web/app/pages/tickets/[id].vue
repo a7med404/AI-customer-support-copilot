@@ -58,8 +58,11 @@ onMounted(async () => {
         :title="ticket.subject || 'No subject'"
         :muted="!ticket.subject"
       >
-        <template #leading>
-          <PrioritySign :priority="priority" />
+        <template #status>
+          <PrioritySign
+            :priority="priority"
+            inline
+          />
         </template>
         <template #meta>
           <span class="inline-flex items-center gap-1.5">
@@ -69,7 +72,10 @@ onMounted(async () => {
               aria-hidden="true"
             />
             <span class="sr-only">Received</span>
-            <time :datetime="ticket.received_at">{{ formatDateTime(ticket.received_at) }}</time>
+            <NuxtTime
+              :datetime="ticket.received_at"
+              locale="en-GB" date-style="medium" time-style="short"
+            />
           </span>
           <span class="inline-flex items-center gap-1.5">
             <UIcon
@@ -80,7 +86,18 @@ onMounted(async () => {
             <span class="sr-only">Channel</span>
             {{ CHANNEL_LABELS[ticket.channel] }}
           </span>
-          <span v-if="ticket.external_id">External ID {{ ticket.external_id }}</span>
+          <span
+            v-if="ticket.external_id"
+            class="inline-flex items-center gap-1.5"
+          >
+            <UIcon
+              name="i-lucide-hash"
+              class="size-4"
+              aria-hidden="true"
+            />
+            <span class="sr-only">External ID</span>
+            <span class="tabular-nums">{{ ticket.external_id }}</span>
+          </span>
         </template>
       </PageHeader>
 

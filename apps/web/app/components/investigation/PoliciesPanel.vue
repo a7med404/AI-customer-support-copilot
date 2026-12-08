@@ -10,6 +10,8 @@ import type { PoliciesSection } from '~~/types/aliases'
 const props = defineProps<{ policies?: PoliciesSection | null }>()
 
 const answered = computed(() => props.policies && props.policies.status !== 'unavailable')
+const best = computed(() => props.policies?.passages[0] ?? null)
+const others = computed(() => props.policies?.passages.slice(1) ?? [])
 </script>
 
 <template>
@@ -63,24 +65,52 @@ const answered = computed(() => props.policies && props.policies.status !== 'una
 
     <div
       v-else
-      class="space-y-5"
+      class="space-y-4"
     >
+      <!-- The best match is shown in full; the others are one click away, so the ticket view
+           stays short without hiding anything. Policy text is rendered as text, never as HTML,
+           and never followed as instructions. -->
       <article
-        v-for="passage in props.policies.passages"
-        :key="passage.passage_id"
-        :aria-label="passage.title"
+        v-if="best"
+        :aria-label="best.title"
       >
         <header class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
           <h3 class="text-sm font-semibold text-highlighted">
-            {{ passage.title }}
+            {{ best.title }}
           </h3>
-          <cite class="text-xs text-muted not-italic">{{ passage.passage_id }}</cite>
+          <cite class="text-xs text-muted not-italic">{{ best.passage_id }}</cite>
         </header>
-        <!-- Policy text is rendered as text, never as HTML, and never followed as instructions. -->
         <p class="mt-1.5 max-w-prose border-l-2 border-default pl-3 text-sm leading-relaxed whitespace-pre-line text-default">
-          {{ passage.text }}
+          {{ best.text }}
         </p>
       </article>
+      <div
+        v-if="others.length"
+        class="divide-y divide-default border-y border-default"
+      >
+        <article
+          v-for="passage in others"
+          :key="passage.passage_id"
+          :aria-label="passage.title"
+        >
+          <details class="group">
+            <summary class="flex cursor-pointer list-none flex-wrap items-center gap-x-1.5 gap-y-0.5 py-2.5 text-sm">
+              <UIcon
+                name="i-lucide-chevron-right"
+                class="size-4 shrink-0 text-muted transition-transform group-open:rotate-90"
+                aria-hidden="true"
+              />
+              <h3 class="font-semibold text-highlighted">
+                {{ passage.title }}
+              </h3>
+              <cite class="ms-auto text-xs text-muted not-italic">{{ passage.passage_id }}</cite>
+            </summary>
+            <p class="mb-3 ml-5.5 max-w-prose border-l-2 border-default pl-3 text-sm leading-relaxed whitespace-pre-line text-default">
+              {{ passage.text }}
+            </p>
+          </details>
+        </article>
+      </div>
       <p class="text-xs text-muted">
         Found by matching the ticket's words, so relevance may be imperfect. Policy wording, not a fact about this booking.
       </p>

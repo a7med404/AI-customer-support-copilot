@@ -255,9 +255,3 @@ export function formatRecordTime(iso: string): string {
   return `${text}\u00A0(UTC${offset === 'Z' ? '' : offset})`
 }
 
-/** Formats an ISO 8601 date-time for display, in the agent's locale and time zone. */
-export function formatDateTime(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return iso
-  return new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(date)
-}

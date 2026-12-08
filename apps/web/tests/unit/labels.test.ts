@@ -6,7 +6,6 @@ import {
   SENTIMENT_LABELS,
   SUBCATEGORY_LABELS,
   WARNING_TITLES,
-  formatDateTime,
   formatMoney,
   formatRecordTime,
 } from '~/utils/labels'
@@ -25,16 +24,6 @@ describe('display labels', () => {
     expect(values).toHaveLength(count)
     expect(values.every(label => label.trim().length > 0)).toBe(true)
     expect(new Set(values).size).toBe(values.length)
-  })
-})
-
-describe('formatDateTime', () => {
-  it('formats in the local time zone (Europe/Amsterdam in tests)', () => {
-    expect(formatDateTime('2026-12-06T07:42:00Z')).toBe('6 Dec 2026, 08:42')
-  })
-
-  it('returns unparseable input unchanged', () => {
-    expect(formatDateTime('not a date')).toBe('not a date')
   })
 })
 

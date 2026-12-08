@@ -39,7 +39,7 @@ function count(n: number, one: string, many: string): string {
           Payment
         </h3>
         <template v-if="paymentData">
-          <dl class="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[7rem_1fr]">
+          <dl class="text-sm [&>dd]:mt-0.5 [&>dt:not(:first-child)]:mt-3">
             <dt class="text-muted">
               Status
             </dt>
@@ -93,7 +93,10 @@ function count(n: number, one: string, many: string): string {
           </ul>
           <p class="mt-2 text-xs text-muted">
             {{ FACT_SOURCE_LABELS[payment.source] }}<template v-if="payment.retrieved_at">
-              · answered {{ formatDateTime(payment.retrieved_at) }}
+              · answered <NuxtTime
+            :datetime="payment.retrieved_at"
+            locale="en-GB" date-style="medium" time-style="short"
+          />
             </template>
           </p>
         </template>
@@ -149,7 +152,10 @@ function count(n: number, one: string, many: string): string {
           </ul>
           <p class="mt-2 text-xs text-muted">
             {{ FACT_SOURCE_LABELS[refund.source] }}<template v-if="refund.retrieved_at">
-              · answered {{ formatDateTime(refund.retrieved_at) }}
+              · answered <NuxtTime
+            :datetime="refund.retrieved_at"
+            locale="en-GB" date-style="medium" time-style="short"
+          />
             </template>
           </p>
         </template>

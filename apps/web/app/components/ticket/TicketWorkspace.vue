@@ -2,11 +2,14 @@
 import type { AnalyzeTicketRequest, AnalyzeTicketResponse } from '~~/types/aliases'
 
 /**
- * The ticket workspace. Warnings first, then two sheets:
- * - left, what is read: the customer's message, the AI's reading of it, the customer's
- *   claims against the records, and the policies that apply;
- * - right, what is known: what the customer gave us, and the booking and payment as the
- *   business services returned them.
+ * The ticket workspace. Warnings first, then three blocks in reading order:
+ * 1. the customer's message;
+ * 2. what is known: what the customer gave us, and the booking and payment as the business
+ *    services returned them;
+ * 3. what is read: the AI's reading, the customer's claims against the records, and the
+ *    policies that apply.
+ * On small screens they stack in that order, so the facts come before the longer reading.
+ * On wide screens (lg) the grid places 1 and 3 together on the left and 2 on the right.
  * Sign plates divide the sections. Presentation only: all data comes from the API.
  */
 const props = defineProps<{
@@ -27,43 +30,18 @@ const pending = computed(() => !props.analysis && props.analyzing)
       v-if="props.analysis"
       :warnings="props.analysis.warnings"
     />
-    <div class="grid items-start gap-6 lg:grid-cols-3">
-      <div :class="[sheet, 'lg:col-span-2']">
+    <div class="grid items-start gap-6 lg:grid-cols-3 lg:grid-rows-[auto_1fr] lg:gap-y-0">
+      <!-- 1. The message: joined to the AI's reading below it on wide screens. -->
+      <div :class="[sheet, 'lg:col-span-2 lg:col-start-1 lg:row-start-1 lg:rounded-b-none']">
         <TicketMessage :ticket="props.ticket" />
-        <AnalysisPanel
-          :interpretation="props.analysis?.interpretation"
-          :meta="props.analysis?.meta"
-        >
-          <template
-            v-if="$slots['analysis-empty']"
-            #empty
-          >
-            <slot name="analysis-empty" />
-          </template>
-        </AnalysisPanel>
-        <template v-if="props.analysis">
-          <ClaimChecksPanel :claims="props.analysis.claim_checks" />
-          <PoliciesPanel :policies="props.analysis.policies" />
-        </template>
-        <template v-else-if="pending">
-          <WorkspaceSection
-            v-for="title in ['Claims vs records', 'Policies']"
-            :key="title"
-            :title="title"
-            icon="i-lucide-loader"
-          >
-            <div
-              class="space-y-2"
-              aria-hidden="true"
-            >
-              <USkeleton class="h-4 w-3/4" />
-              <USkeleton class="h-4 w-1/2" />
-            </div>
-          </WorkspaceSection>
-        </template>
       </div>
-      <div :class="sheet">
-        <CustomerPanel :ticket="props.ticket" />
+
+      <!-- 2. What is known. -->
+      <div :class="[sheet, 'lg:col-start-3 lg:row-span-2 lg:row-start-1']">
+        <CustomerPanel
+          :ticket="props.ticket"
+          :looked-up="props.analysis?.verified_facts?.booking_reference_used"
+        />
         <template v-if="props.analysis">
           <BookingFactPanel :facts="props.analysis.verified_facts" />
           <PaymentFactPanel :facts="props.analysis.verified_facts" />
@@ -97,6 +75,41 @@ const pending = computed(() => !props.analysis && props.analyzing)
           />
           Booking, payment, claims and policies appear after analysis.
         </p>
+      </div>
+
+      <!-- 3. What is read. -->
+      <div :class="[sheet, 'lg:col-span-2 lg:col-start-1 lg:row-start-2 lg:rounded-t-none']">
+        <AnalysisPanel
+          :interpretation="props.analysis?.interpretation"
+          :meta="props.analysis?.meta"
+        >
+          <template
+            v-if="$slots['analysis-empty']"
+            #empty
+          >
+            <slot name="analysis-empty" />
+          </template>
+        </AnalysisPanel>
+        <template v-if="props.analysis">
+          <ClaimChecksPanel :claims="props.analysis.claim_checks" />
+          <PoliciesPanel :policies="props.analysis.policies" />
+        </template>
+        <template v-else-if="pending">
+          <WorkspaceSection
+            v-for="title in ['Claims vs records', 'Policies']"
+            :key="title"
+            :title="title"
+            icon="i-lucide-loader"
+          >
+            <div
+              class="space-y-2"
+              aria-hidden="true"
+            >
+              <USkeleton class="h-4 w-3/4" />
+              <USkeleton class="h-4 w-1/2" />
+            </div>
+          </WorkspaceSection>
+        </template>
       </div>
     </div>
   </div>

@@ -193,7 +193,7 @@ describe('Ticket view: investigation', () => {
     const facts = replay.shuttle.response.verified_facts!
 
     expect(headings(wrapper)).toEqual([
-      'Customer message', 'AI analysis', 'Claims vs records', 'Policies', 'Customer', 'Booking', 'Payment and refunds',
+      'Customer message', 'Customer', 'Booking', 'Payment and refunds', 'AI analysis', 'Claims vs records', 'Policies',
     ])
     expect(wrapper.text()).toContain(facts.booking.data!.car_park.name)
     expect(wrapper.text()).toContain(replay.shuttle.response.policies!.passages[0]!.passage_id)

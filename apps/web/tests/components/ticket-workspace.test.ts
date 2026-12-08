@@ -124,6 +124,21 @@ describe('CustomerPanel', () => {
     expect(wrapper.findAll('span').map(s => s.text())).not.toContain('Verified')
   })
 
+  it('shows the booking reference once: in the Booking panel after it was looked up', async () => {
+    const ticket = { ...exampleTicket, booking_reference: 'PF-48213' }
+    const lookedUp = { value: 'PF-48213', origin: 'request_field' as const }
+    const wrapper = await mountSuspended(CustomerPanel, { props: { ticket, lookedUp } })
+    expect(wrapper.text()).not.toContain('PF-48213')
+    expect(wrapper.text()).toContain(ticket.customer_email)
+  })
+
+  it('keeps the reference when the lookup used another one', async () => {
+    const ticket = { ...exampleTicket, booking_reference: 'PF-48213' }
+    const lookedUp = { value: 'PF-11111', origin: 'extracted' as const }
+    const wrapper = await mountSuspended(CustomerPanel, { props: { ticket, lookedUp } })
+    expect(wrapper.text()).toContain('PF-48213')
+  })
+
   it('says when no booking reference was given', async () => {
     const wrapper = await mountSuspended(CustomerPanel, { props: { ticket: exampleTicket } })
     expect(wrapper.text()).toContain('None given')
@@ -136,19 +151,19 @@ describe('TicketWorkspace', () => {
     expect(wrapper.text().split('sam.devries@example.com')).toHaveLength(2)
   })
 
-  it('lays out what is read on the left and what is known on the right, in reading order', async () => {
+  it('orders the page message, what is known, then what is read (the small-screen order)', async () => {
     const wrapper = await mountSuspended(TicketWorkspace, {
       props: { ticket: exampleTicket, analysis: scenarios.verified },
     })
     const headings = wrapper.findAll('h2').map(heading => heading.text())
     expect(headings).toEqual([
       'Customer message',
-      'AI analysis',
-      'Claims vs records',
-      'Policies',
       'Customer',
       'Booking',
       'Payment and refunds',
+      'AI analysis',
+      'Claims vs records',
+      'Policies',
     ])
     expect(wrapper.findAll('section[aria-labelledby]')).toHaveLength(7)
   })
@@ -157,7 +172,7 @@ describe('TicketWorkspace', () => {
     const wrapper = await mountSuspended(TicketWorkspace, { props: { ticket: exampleTicket } })
     const headings = wrapper.findAll('h2').map(heading => heading.text())
 
-    expect(headings).toEqual(['Customer message', 'AI analysis', 'Customer'])
+    expect(headings).toEqual(['Customer message', 'Customer', 'AI analysis'])
     expect(wrapper.text()).toContain('Booking, payment, claims and policies appear after analysis.')
     expect(wrapper.text()).not.toContain('Verified')
   })

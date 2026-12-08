@@ -33,12 +33,11 @@ const props = defineProps<{ tickets: InboxTicket[] }>()
             >
               {{ ticket.subject || 'No subject' }}
             </span>
-            <time
+            <NuxtTime
               class="shrink-0 text-sm text-muted tabular-nums"
               :datetime="ticket.received_at"
-            >
-              {{ formatDateTime(ticket.received_at) }}
-            </time>
+              locale="en-GB" date-style="medium" time-style="short"
+            />
           </span>
 
           <!-- Customer text is rendered as text, never as HTML (docs/security.md, T10). -->
