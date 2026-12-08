@@ -3,7 +3,7 @@
     uv run python -m providers.record NAME --body "..." [--subject "..."]
     uv run python -m providers.record --refresh
 
-The first form analyses one new synthetic ticket and writes `data/recordings/NAME.json`. The
+The first form analyses one new synthetic ticket and writes `providers/recordings/NAME.json`. The
 second re-runs every existing recording's ticket with the current prompt and overwrites it;
 use it after a prompt or taxonomy change. Both need the openai provider configured (each
 ticket is one paid API call) and only accept synthetic tickets (docs/product/data-and-privacy.md).

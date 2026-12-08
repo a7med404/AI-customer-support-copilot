@@ -1,5 +1,5 @@
 {
-  "description": "Synthetic tickets loaded into the inbox at startup (ADR 0013). Never real customer data. Most match a replay recording in data/recordings, so they can be analysed without an OpenAI key; the roof-box and teddy-bear tickets have none, so replay mode shows its no_replay_recording state. Not part of any evaluation dataset.",
+  "description": "Synthetic tickets loaded into the inbox at startup (ADR 0013). Never real customer data. Most match a replay recording in apps/api/providers/recordings, so they can be analysed without an OpenAI key; the roof-box and teddy-bear tickets have none, so replay mode shows its no_replay_recording state. Not part of any evaluation dataset.",
   "tickets": [
     {
       "external_id": "T-10293",

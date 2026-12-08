@@ -4,8 +4,9 @@
         [--subset PATH] [--results-dir PATH] [--max-calls 60]
     uv run python -m evaluation.consistency --from EXPERIMENT_DIR
 
-The first form runs every ticket of a fixed subset (`data/evaluation/consistency-subset-v1.json`)
-through the configured OpenAI model and prompt, `--repetitions` times, one request at a time.
+The first form runs every ticket of a fixed subset
+(`evaluation/datasets/consistency-subset-v1.json` at the repository root) through the configured
+OpenAI model and prompt, `--repetitions` times, one request at a time.
 Each repetition goes through the evaluation runner (`evaluate`), so the provider sees only the
 ticket text, replay is refused, and 3 provider errors in a row stop the experiment. Without
 `--live` nothing is called. `--max-calls` refuses an experiment that would make more calls.
@@ -39,6 +40,7 @@ from statistics import mean
 from typing import Any
 
 from core.taxonomy import TAXONOMY_VERSION
+from evaluation import DATASETS_DIR
 from evaluation.dataset import Dataset, load_dataset
 from evaluation.metrics import percentile
 from evaluation.runner import (
@@ -51,9 +53,7 @@ from evaluation.runner import (
 from evaluation.storage import new_run_id, prediction_record
 from interpretation.provider import InterpretationProvider
 
-DEFAULT_SUBSET = (
-    Path(__file__).resolve().parents[3] / "data" / "evaluation" / "consistency-subset-v1.json"
-)
+DEFAULT_SUBSET = DATASETS_DIR / "consistency-subset-v1.json"
 FIELDS = ("category", "subcategory", "intent", "sentiment", "priority")
 DEFAULT_REPETITIONS = 3
 DEFAULT_MAX_CALLS = 60

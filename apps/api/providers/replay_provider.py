@@ -4,7 +4,7 @@ Serves recorded interpretations for known tickets, so the demo runs without an O
 tests are deterministic. It never makes up an analysis: an unknown ticket raises
 `NoReplayRecordingError`. It must never be used for evaluation.
 
-Recording files (`*.json` in the recordings folder, normally `data/recordings/`):
+Recording files (`*.json` in the recordings folder, normally `providers/recordings/`):
 
     {
       "ticket": {"subject": "...", "body": "..."},

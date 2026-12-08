@@ -37,7 +37,7 @@ flowchart LR
 
 ## Repository layout
 
-The top level (`apps/api/`, `apps/web/`, `data/`, `docs/`, `scripts/`) is the owner's structure (D17, DECIDED). Folders inside each application are PROPOSED.
+The top level (`apps/api/`, `apps/web/`, `evaluation/`, `docs/`, `scripts/`) is the owner's structure (D17, DECIDED; data placement in [ADR 0016](../adr/0016-data-lives-with-its-owner.md)). Folders inside each application are PROPOSED.
 
 ```
 .
@@ -47,38 +47,48 @@ The top level (`apps/api/`, `apps/web/`, `data/`, `docs/`, `scripts/`) is the ow
 │   │   ├── main.py              # app factory, wires dependencies
 │   │   ├── core/                # settings (incl. rule thresholds, D9), taxonomy, shared types, errors, health
 │   │   ├── tickets/             # ticket endpoints and schemas, inbox use cases, ticket store
+│   │   │   └── data/            # inbox seed tickets
 │   │   ├── interpretation/      # interpretation models, output validation, prompts, provider interface
 │   │   ├── providers/           # OpenAI and replay providers
+│   │   │   └── recordings/      # replay provider recordings
 │   │   ├── investigation/       # facts, claim checks, investigation rules and orchestration
 │   │   ├── bookings/            # booking records, service interface, fixtures
+│   │   │   └── data/            # car parks, bookings, simulated failures
 │   │   ├── payments/            # payment and refund records, service interfaces, fixtures
+│   │   │   └── data/            # payments, refunds
 │   │   ├── policies/            # policy models, ranking, policy library
+│   │   │   └── data/            # ParkFly policy documents with category tags
 │   │   ├── evaluation/          # keyword baseline, evaluation runner
 │   │   └── tests/
 │   │       ├── unit/            # domain rules, validation, decision table
 │   │       ├── integration/     # API endpoints with fake or replay provider
-│   │       └── evaluation/      # opt-in runs against the real LLM
+│   │       └── evaluation/      # opt-in runs against the real LLM (planned)
 │   └── web/                     # Nuxt.js + TypeScript agent workspace
 │       ├── nuxt.config.ts
-│       ├── app.vue
-│       ├── pages/               # index (inbox), tickets/new (submission), tickets/[id]
-│       ├── components/          # ticket list, analysis, facts, policies, next action, draft editor
-│       ├── composables/         # API access (useTickets, useAnalysis, ...)
+│       ├── app/                 # the application (Nuxt 4 layout)
+│       │   ├── app.vue
+│       │   ├── pages/           # index (inbox), tickets/new (submission), tickets/[id]
+│       │   ├── components/      # app shell, inbox, ticket view, shared workspace pieces
+│       │   ├── composables/     # API actions, backend health, page trail
+│       │   ├── layouts/         # the workspace layout
+│       │   ├── utils/           # display labels, API errors, request building
+│       │   └── assets/          # CSS
 │       ├── server/api/          # proxy routes to the backend (D12)
 │       ├── types/               # API types generated from the backend's OpenAPI schema with openapi-typescript (D12)
 │       └── tests/               # Vitest + @nuxt/test-utils component tests; Playwright end-to-end tests (D15)
-├── data/                        # synthetic data, read by the backend
-│   ├── business/                # bookings, payments, refunds
-│   ├── policies/                # ParkFly policy documents with category tags
-│   ├── recordings/              # replay provider recordings
-│   └── evaluation/              # development, held-out and adversarial sets (JSONL)
+├── evaluation/                  # project-wide evaluation assets
+│   ├── datasets/                # development, held-out and adversarial sets (JSONL)
+│   ├── results/                 # machine-written run folders (manifest, predictions, metrics)
+│   └── reports/                 # human-readable reports and comparisons
 ├── scripts/                     # developer scripts: seeded synthetic-data generation, recording refresh
 ├── docs/
 ├── CLAUDE.md, README.md, CONTRIBUTING.md
 └── docker-compose.yml           # Milestone 7
 ```
 
-This is a target, not a scaffold to create up front: each folder is created by the first task that needs it. The existing empty root `data/` folder is already in place; the empty root `tests/` folder would move to `apps/api/tests/`.
+This is a target, not a scaffold to create up front: each folder is created by the first task that needs it.
+
+**Who owns which data** ([ADR 0016](../adr/0016-data-lives-with-its-owner.md)): data a backend module reads at runtime lives in that module, and its path is resolved from the module's own file, never from the working directory. Evaluation assets are project-wide and live in `evaluation/`, because they measure the system as a whole rather than belong to one module.
 
 ### Backend dependency rules
 

@@ -7,12 +7,13 @@ from typing import Any
 
 import pytest
 
+from core.config import Settings
 from core.taxonomy import Category, Priority, Sentiment, Subcategory
+from evaluation import DATASETS_DIR
 from evaluation.dataset import DatasetError, load_dataset
 
-REPO = Path(__file__).resolve().parents[4]
-DATASET = REPO / "data" / "evaluation" / "development-v1.jsonl"
-RECORDINGS = REPO / "data" / "recordings"
+DATASET = DATASETS_DIR / "development-v1.jsonl"
+RECORDINGS = Settings().recordings_dir
 
 
 @pytest.fixture(scope="module")

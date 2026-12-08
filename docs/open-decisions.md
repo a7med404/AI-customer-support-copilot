@@ -22,7 +22,7 @@ Status of every decision raised during Milestone 0. A decision is **DECIDED** on
 | D14 | Conversation model: single message or thread per ticket | **DECIDED** | — | [ADR 0013](adr/0013-in-memory-ticket-store.md), [inbox contract](api/tickets-inbox.md) |
 | D15 | Frontend tooling and accessibility target: pnpm, ESLint, Vitest + `@nuxt/test-utils`, Playwright, WCAG 2.2 AA | **DECIDED** | — | [ADR 0010](adr/0010-nuxt-agent-workspace.md) |
 | D16 | Approver identity without authentication | **OPEN** | Milestone 4 | Below |
-| D17 | Repository layout | **DECIDED**: monorepo with `apps/api/`, `apps/web/`, `data/`, `docs/`, `scripts/` | — | [ADR 0010](adr/0010-nuxt-agent-workspace.md), [overview](architecture/overview.md#repository-layout) |
+| D17 | Repository layout | **DECIDED**: monorepo with `apps/api/`, `apps/web/`, `evaluation/`, `docs/`, `scripts/`; runtime data lives with its module ([ADR 0016](adr/0016-data-lives-with-its-owner.md)) | — | [ADR 0010](adr/0010-nuxt-agent-workspace.md), [overview](architecture/overview.md#repository-layout) |
 | D18 | Draft lifecycle and representation | **OPEN** (lifecycle shape proposed by the owner; representation proposed) | Milestone 4 | [ADR 0011](adr/0011-draft-lifecycle.md), [Draft lifecycle](architecture/draft-lifecycle.md) |
 | D19 | Separate re-investigation endpoint (refresh facts without a new LLM call) | **DECIDED**: not now; investigation runs inside the analysis | — | [ADR 0014](adr/0014-investigation-provenance-and-claim-checks.md) |
 | D20 | Payment and refund lookups depend on a verified booking | **DECIDED** | — | [ADR 0014](adr/0014-investigation-provenance-and-claim-checks.md) |
@@ -89,9 +89,9 @@ The owner proposed `generated → edited (optional) → approved | rejected`. Th
 | D15 | pnpm; ESLint via the official Nuxt module; TypeScript type checking; Vitest with `@nuxt/test-utils` for unit and component tests; Playwright for end-to-end tests (Milestone 5); WCAG 2.2 AA, checked in Milestone 7 | Owner approved the recommendation |
 | D19 | Investigation runs inside the analysis; a re-investigation endpoint (lookups without a new LLM call) is deferred until agents need it | Owner approved the recommendation. [ADR 0014](adr/0014-investigation-provenance-and-claim-checks.md) |
 | D20 | Payment and refund lookups need a verified booking; otherwise `not_looked_up` with `booking_not_found` or `booking_not_verified` | Owner approved the recommendation. Analyze contract Example 3 updated |
-| D21 | Hand-written scenario fixtures in `data/business/` matching the inbox seed tickets first; a generator script when evaluation needs volume | Owner approved the recommendation |
+| D21 | Hand-written scenario fixtures (now in `apps/api/bookings/data/` and `payments/data/`) matching the inbox seed tickets first; a generator script when evaluation needs volume | Owner approved the recommendation |
 | D22 | Provenance per record, the `claim_checks` section, partial results by default, lookups by booking reference only, four new warning codes, `policies.status`, `meta.policy_version` | Owner approved the recommendation. [ADR 0014](adr/0014-investigation-provenance-and-claim-checks.md), [Investigation](architecture/investigation.md) |
-| D17 | Monorepo: `apps/api/` (FastAPI), `apps/web/` (Nuxt), shared `data/`, `docs/`, `scripts/`; backend owns business rules, AI orchestration, verified facts and approval validation; frontend owns presentation, interactions and API communication | Owner's structure; folders inside each app are proposed |
+| D17 | Monorepo: `apps/api/` (FastAPI), `apps/web/` (Nuxt), `evaluation/`, `docs/`, `scripts/` (originally a shared `data/` folder, replaced by ADR 0016); backend owns business rules, AI orchestration, verified facts and approval validation; frontend owns presentation, interactions and API communication | Owner's structure; folders inside each app are proposed |
 
 ### Initial threshold values (approved with D1)
 

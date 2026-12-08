@@ -107,7 +107,7 @@ A `ticket_id` that isn't a UUID is `ticket_not_found` too, so the response never
 
 ## Seed tickets
 
-At startup the store loads the synthetic tickets in `data/inbox/seed-tickets.json` as `new` tickets. They include the tickets that have replay recordings, so the inbox works end to end without an OpenAI key, and at least one without a recording, so the workspace's `no_replay_recording` state can be seen. The seed file is separate from the evaluation dataset.
+At startup the store loads the synthetic tickets in `apps/api/tickets/data/seed-tickets.json` as `new` tickets. They include the tickets that have replay recordings, so the inbox works end to end without an OpenAI key, and at least one without a recording, so the workspace's `no_replay_recording` state can be seen. The seed file is separate from the evaluation dataset.
 
 ## Workspace use
 

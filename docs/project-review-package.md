@@ -250,9 +250,10 @@ The browser calls the Nuxt app at `/api/v1/...`; a Nuxt server route forwards to
 ```text
 apps/api/    pyproject.toml, main.py, {core, tickets, interpretation, providers, investigation, bookings,
              payments, policies, evaluation}/,
-             tests/{unit, integration, evaluation}
-apps/web/    nuxt.config.ts, app.vue, pages/, components/, composables/, server/, types/, tests/
-data/        business/, policies/, recordings/, evaluation/
+             tests/{unit, integration}; tests/evaluation (opt-in live runs) is planned
+apps/web/    nuxt.config.ts, app/{app.vue, pages, components, composables, layouts, utils, assets}, server/,
+             types/, tests/
+evaluation/  datasets/, results/, reports/ (runtime data lives in its apps/api module)
 scripts/     synthetic-data generation, recording refresh, API type generation
 docs/        specification
 docker-compose.yml (Milestone 7)
@@ -397,7 +398,7 @@ One shape: `{ "error": { "code", "message", "request_id" } }`; validation errors
 | Structured output | Pydantic schema; re-validation; enum checks; entity normalisation; one corrective retry, then `502` | `PROPOSED` |
 | Prompts | Stored separately and versioned (`DECIDED`); structure, examples, sampling unspecified | Partly `DECIDED` |
 | Business context | Request reference first, then extracted; email comparison; failures → `unavailable` | `PROPOSED` |
-| Policy retrieval | Documents in `data/policies/`, category filter, lexical ranking, top 3 | Source `DECIDED`; method `PROPOSED` |
+| Policy retrieval | Documents in `apps/api/policies/data/`, category filter, lexical ranking, top 3 | Source `DECIDED`; method `PROPOSED` |
 | Grounding | Separate types; facts only in `verified_facts`; claims reported as claims; draft fact check on every version | `DECIDED` principles |
 | Providers | OpenAI and replay implementations; telemetry per call; two-model selection | `DECIDED`; candidates and ceiling `OPEN` (D5) |
 

@@ -5,7 +5,7 @@ Status: **PROPOSED** (2026-12-07). Inspection and plan only; nothing here is imp
 ## 1. Current state
 
 ```
-data/evaluation/development-v1.jsonl ──► load_dataset() ──► Dataset (content hash = version)
+evaluation/datasets/development-v1.jsonl ──► load_dataset() ──► Dataset (content hash = version)
                                                                │
              provider (keyword-baseline | openai) ──► evaluate() ──► analyze_ticket() per case
                                                                │       (same use case as the API)
@@ -22,7 +22,7 @@ data/evaluation/development-v1.jsonl ──► load_dataset() ──► Dataset 
 - **Baseline** (`evaluation/baseline.py`): `KeywordBaselineProvider`, an `InterpretationProvider` like the OpenAI one; rules version `keyword-rules-v1` is reported as its prompt version.
 - **Prototype, uncommitted:**
   - `run.py` has a `--provider openai` option, built from the settings with the `analyze-v2` prompt.
-  - One run exists: [report](../evaluation-reports/openai-gpt-6-luna-development-v1.md). Category 94%, urgent recall 8 of 8, no failures, 1 min 46 s.
+  - One run exists: [report](../../evaluation/reports/openai-gpt-6-luna-development-v1.md). Category 94%, urgent recall 8 of 8, no failures, 1 min 46 s.
   - It was done on request before this review. Section 9 says what to keep.
 
 ## 2. Answers to the review questions
@@ -148,12 +148,12 @@ eval-results/2026-12-07T150033Z-openai-gpt-6-luna/
 
 | File | Change |
 |---|---|
-| `apps/api/src/supportpilot/evaluation/runner.py` | Per-case status, latency, model, prompt version and warnings; replay preflight by type; abort rules |
-| `apps/api/src/supportpilot/evaluation/metrics.py` | Failure rates, latency percentiles, booking reference precision/recall, stability |
-| `apps/api/src/supportpilot/evaluation/storage.py` (new) | Manifest and predictions JSONL write and read |
-| `apps/api/src/supportpilot/evaluation/report.py` | Reliability, latency and entity sections; "not measured" lines for cost and other entities |
-| `apps/api/src/supportpilot/evaluation/run.py` | Run folders, `--repeat`, scoring from stored predictions; keep the prototype's `--provider openai` |
-| `apps/api/src/supportpilot/evaluation/compare.py` (new) | Compare two runs on the same dataset version |
+| `apps/api/evaluation/runner.py` | Per-case status, latency, model, prompt version and warnings; replay preflight by type; abort rules |
+| `apps/api/evaluation/metrics.py` | Failure rates, latency percentiles, booking reference precision/recall, stability |
+| `apps/api/evaluation/storage.py` (new) | Manifest and predictions JSONL write and read |
+| `apps/api/evaluation/report.py` | Reliability, latency and entity sections; "not measured" lines for cost and other entities |
+| `apps/api/evaluation/run.py` | Run folders, `--repeat`, scoring from stored predictions; keep the prototype's `--provider openai` |
+| `apps/api/evaluation/compare.py` (new) | Compare two runs on the same dataset version |
 | `apps/api/tests/unit/test_evaluation_*.py` | Tests for each change, with fake providers only |
 | `docs/evaluation.md` | Correct the entity-metrics and opt-in wording; describe storage |
 

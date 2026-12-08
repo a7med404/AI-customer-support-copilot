@@ -3,7 +3,6 @@
 import json
 import logging
 import uuid
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -16,7 +15,7 @@ from interpretation.prompts import ANALYZE_PROMPT_VERSION
 from interpretation.provider import ProviderResult, TokenUsage
 from main import create_app
 
-RECORDINGS = Path(__file__).resolve().parents[4] / "data" / "recordings"
+RECORDINGS = Settings().recordings_dir
 
 SHUTTLE_REQUEST: dict[str, Any] = {
     "external_id": "T-10293",

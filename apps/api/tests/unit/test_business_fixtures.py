@@ -8,22 +8,24 @@ from typing import Any
 
 import pytest
 
+from bookings import DATA_DIR as BOOKINGS_DATA_DIR
 from bookings.directory import BookingDirectory
 from bookings.fixtures import BusinessFixtureError, FixtureBookingDirectory, load_business_fixtures
 from bookings.models import BookingData, BookingStatus, booking_data
+from core.config import Settings
 from core.errors import BusinessServiceUnavailable, InvalidLookupKey
+from payments import DATA_DIR as PAYMENTS_DATA_DIR
 from payments.fixtures import FixturePaymentLedger, FixtureRefundLedger
 from payments.ledgers import PaymentLedger, RefundLedger
 from payments.models import PaymentData, PaymentStatus, RefundStatus, payment_data, refund_data
 
 REPO = Path(__file__).resolve().parents[4]
-FIXTURES = REPO / "data" / "business"
 
 
 @pytest.fixture
 def services() -> tuple[FixtureBookingDirectory, FixturePaymentLedger, FixtureRefundLedger]:
     """Fresh services per test, from the committed files: no shared state between tests."""
-    fixtures = load_business_fixtures(FIXTURES)
+    fixtures = load_business_fixtures()
     return (
         FixtureBookingDirectory(fixtures),
         FixturePaymentLedger(fixtures),
@@ -142,7 +144,7 @@ def test_simulated_failures_raise_service_unavailable(services) -> None:
 
 def test_the_same_key_always_gives_the_same_answer(services) -> None:
     bookings, payments, _ = services
-    fresh = load_business_fixtures(FIXTURES)
+    fresh = load_business_fixtures()
 
     assert bookings.find("PF-27741") == bookings.find("PF-27741")
     assert bookings.find("PF-27741") == FixtureBookingDirectory(fresh).find("PF-27741")
@@ -184,7 +186,7 @@ def test_contract_data_has_exactly_the_documented_fields(services) -> None:
 
 def test_every_fixture_converts_to_contract_data(services) -> None:
     bookings, payments, refunds = services
-    for reference in [r for r in load_business_fixtures(FIXTURES).bookings if r != "PF-70005"]:
+    for reference in [r for r in load_business_fixtures().bookings if r != "PF-70005"]:
         record = bookings.find(reference)
         booking_data(record, sender_email="agent-check@example.com")
         if reference == "PF-70006":
@@ -195,7 +197,7 @@ def test_every_fixture_converts_to_contract_data(services) -> None:
 
 
 def test_the_inbox_seed_references_have_bookings(services) -> None:
-    seeds = json.loads((REPO / "data" / "inbox" / "seed-tickets.json").read_text())["tickets"]
+    seeds = json.loads(Settings().seed_tickets.read_text())["tickets"]
     referenced = {
         ref
         for t in seeds
@@ -209,10 +211,16 @@ def test_the_inbox_seed_references_have_bookings(services) -> None:
 # Loading checks
 
 
-def copy_fixtures(tmp_path: Path) -> Path:
-    target = tmp_path / "business"
-    shutil.copytree(FIXTURES, target)
-    return target
+def copy_fixtures(tmp_path: Path) -> tuple[Path, Path]:
+    """Copies of the bookings and payments fixture folders, safe to break."""
+    bookings, payments = tmp_path / "bookings", tmp_path / "payments"
+    shutil.copytree(BOOKINGS_DATA_DIR, bookings)
+    shutil.copytree(PAYMENTS_DATA_DIR, payments)
+    return bookings, payments
+
+
+def fixture_file(folders: tuple[Path, Path], name: str) -> Path:
+    return next(folder / name for folder in folders if (folder / name).exists())
 
 
 def edit(path: Path, change) -> None:
@@ -257,16 +265,16 @@ def edit(path: Path, change) -> None:
     ],
 )
 def test_broken_fixtures_stop_loading(tmp_path: Path, file: str, change, match: str) -> None:
-    directory = copy_fixtures(tmp_path)
-    edit(directory / file, change)
+    folders = copy_fixtures(tmp_path)
+    edit(fixture_file(folders, file), change)
 
     with pytest.raises(BusinessFixtureError, match=match):
-        load_business_fixtures(directory)
+        load_business_fixtures(*folders)
 
 
 def test_a_missing_file_stops_loading(tmp_path: Path) -> None:
-    directory = copy_fixtures(tmp_path)
-    (directory / "refunds.json").unlink()
+    folders = copy_fixtures(tmp_path)
+    fixture_file(folders, "refunds.json").unlink()
 
     with pytest.raises(BusinessFixtureError, match="refunds.json"):
-        load_business_fixtures(directory)
+        load_business_fixtures(*folders)

@@ -27,7 +27,7 @@ Copy [`.env.example`](.env.example) to `.env` (git-ignored); the API reads it at
 
 The analysis prompt is `interpretation/prompts/<version>.md`; the current version is `ANALYZE_PROMPT_VERSION` in `interpretation/prompts/__init__.py`. A changed prompt is a new file and version, never an edit to a committed one.
 
-Replay recordings (`data/recordings/`) are real OpenAI runs of synthetic tickets. With the openai provider configured:
+Replay recordings (`providers/recordings/`) are real OpenAI runs of synthetic tickets. With the openai provider configured:
 
 | Task | Command |
 |---|---|
@@ -45,16 +45,23 @@ apps/api/
 ├── main.py            # app factory: chooses the provider and store, registers the routes
 ├── core/              # shared: settings, taxonomy, value types, errors, HTTP error mapping, health
 ├── tickets/           # ticket endpoints and schemas, stored tickets, inbox use cases, ticket store
+│   └── data/          #   inbox seed tickets
 ├── interpretation/    # the AI's reading of a ticket: models, output validation, prompts, provider interface
 ├── providers/         # LLM providers: OpenAI, replay, and the recording command
+│   └── recordings/    #   replay recordings
 ├── investigation/     # investigation results, the rules behind them, and the orchestration
 ├── bookings/          # booking records, the booking service interface, the fixture loader
+│   └── data/          #   car parks, bookings, simulated failures
 ├── payments/          # payment and refund records, their service interfaces and fixtures
+│   └── data/          #   payments, refunds
 ├── policies/          # policy models, lexical ranking, the Markdown policy library
-├── evaluation/        # dataset, metrics, keyword baseline, runner, reports
+│   └── data/          #   policy documents
+├── evaluation/        # evaluation code; its datasets, results and reports are in <repo>/evaluation/
 └── tests/
     ├── unit/
     └── integration/   # HTTP endpoints via TestClient
 ```
 
 Inside a feature, file names say what a file holds: `models.py` (data shapes), `service.py` (use cases), `rules.py` or `ranking.py` (pure logic), and `store.py`, `fixtures.py` or `library.py` (where the data comes from). Interfaces sit next to their feature; only `main.py` chooses implementations.
+
+Data a module reads at runtime lives in that module and is found from the module's own location, so commands work from any working directory ([ADR 0016](../../docs/adr/0016-data-lives-with-its-owner.md)).

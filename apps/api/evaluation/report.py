@@ -9,6 +9,9 @@ from evaluation.runner import CaseResult, EvaluationRun
 MAX_FAILURES = 25
 
 
+RUN_FOLDER_NOTE = "run folder in the results directory, by default `evaluation/results/`"
+
+
 def _pct(value: float | None) -> str:
     return "n/a" if value is None else f"{value:.0%}"
 
@@ -45,7 +48,7 @@ def render_markdown(
         "| | |",
         "|---|---|",
         f"| Dataset | `{run.dataset_name}` (version `{run.dataset_version}`, {len(cases)} cases) |",
-        *([f"| Run | `{run_id}` (predictions: `{run_id}/predictions.jsonl`) |"] if run_id else []),
+        *([f"| Run | `{run_id}` ({RUN_FOLDER_NOTE}) |"] if run_id else []),
         *([f"| Provider | `{provider}` |"] if provider else []),
         f"| Model | `{run.model}` |",
         f"| Prompt / rules version | `{run.prompt_version}` |",

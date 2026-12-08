@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 
+from core.config import Settings
 from core.errors import InterpretationError, NoReplayRecordingError
 from interpretation.models import TicketText, WarningCode
 from interpretation.normalize import normalize_interpretation
@@ -17,7 +18,7 @@ from providers.replay_provider import (
     recording_key,
 )
 
-REPO_RECORDINGS = Path(__file__).resolve().parents[4] / "data" / "recordings"
+REPO_RECORDINGS = Settings().recordings_dir
 SHUTTLE_TICKET = TicketText(
     subject="Shuttle not here!!",
     body=(

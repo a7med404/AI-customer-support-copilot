@@ -45,12 +45,21 @@ In another terminal, start the backend from `apps/api`: `uv run uvicorn main:app
 
 ```
 app/
-├── layouts/default.vue           # header, navigation, backend status, replay banner
-├── pages/tickets/new.vue         # ticket submission page
-├── components/                   # BackendStatus, ReplayModeBanner, TicketSubmissionForm
-├── composables/useBackendHealth.ts
-└── utils/analyze-request.ts      # form → flat analyze request mapping
-server/api/v1/[...path].ts        # proxy: /api/v1/** → backend
+├── app.vue, app.config.ts        # root component; Nuxt UI theme colours
+├── layouts/default.vue           # sidebar, toolbar (breadcrumb, replay mode), page content
+├── pages/
+│   ├── index.vue                 # inbox
+│   └── tickets/new.vue, [id].vue # ticket submission; ticket view with analysis
+├── components/
+│   ├── app/                      # shell: sidebar, page header and toolbar, backend status, replay pill
+│   ├── inbox/                    # inbox list, priority sign
+│   ├── ticket/                   # submission form, ticket workspace, message, analysis, customer panel
+│   └── workspace/                # shared pieces: section plates, source and category badges, unavailable state
+├── composables/                  # useApiAction, useBackendHealth, usePageTrail
+├── utils/                        # labels and label styles, API errors, request building, inbox summary
+└── assets/css/main.css           # tokens, plates, glass, reduced motion and transparency
+server/api/v1/[...path].ts        # proxy: /api/v1/** → backend (server/utils/backend-url.ts)
 types/api.d.ts                    # generated from the backend's OpenAPI schema (don't edit)
-tests/                            # unit/ and components/ (Vitest + @nuxt/test-utils)
+types/aliases.ts                  # readable names for the generated types
+tests/                            # components/, composables/, pages/, unit/, plus fixtures/ and helpers/
 ```

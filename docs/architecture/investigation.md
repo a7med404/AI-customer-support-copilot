@@ -3,8 +3,8 @@
 Status: **ACCEPTED** (owner decisions D19–D22, 2026-12-07; [ADR 0014](../adr/0014-investigation-provenance-and-claim-checks.md)). The contract changes are folded into the [analyze contract](../api/tickets-analyze.md).
 
 **Implemented so far:**
-- the mock booking, payment and refund services (`integrations/business_fixtures.py`, data in `data/business/`);
-- investigation orchestration (`application/investigate.py`), with its rules and models in `domain/investigation.py`.
+- the mock booking, payment and refund services (`bookings/fixtures.py` and `payments/fixtures.py`, data in `bookings/data/` and `payments/data/`);
+- investigation orchestration (`investigation/service.py`), with its models in `investigation/models.py` and its rules in `investigation/rules.py`.
 
 Investigation isn't part of the API response yet: the analysis endpoints still return only the interpretation. Until it is, investigation warnings use their own `InvestigationWarningCode`, whose values are all in the contract's warnings table; they move into the API's `WarningCode` when the response sections are added. It builds on decisions already taken, which this document doesn't reopen:
 
@@ -346,15 +346,16 @@ Further rules:
 
 ## 6. Synthetic data and mock services
 
-**Recommendation: small, hand-written scenario fixtures first**, in `data/business/`:
+**Recommendation: small, hand-written scenario fixtures first**, now in `apps/api/bookings/data/` and `apps/api/payments/data/` ([ADR 0016](../adr/0016-data-lives-with-its-owner.md)):
 
 ```
-data/business/
+bookings/data/
 ├── bookings.json      # ~25 bookings: each with id, reference, status, car park, times, plate, email
-├── payments.json      # charges per booking_id
-├── refunds.json       # refunds per booking_id
 ├── car-parks.json     # id, name, airport, operator, shuttle
 └── simulations.json   # reference -> "timeout" | "error", per service, for demos and examples
+payments/data/
+├── payments.json      # charges per booking_id
+└── refunds.json       # refunds per booking_id
 ```
 
 - **Scenarios, not volume:**
@@ -377,7 +378,7 @@ data/business/
 ### Policy library
 
 Implemented; see [Policy retrieval](policy-retrieval.md) for storage, ranking, limitations and how it evolves. In short:
-- 9 Markdown documents in `data/policies/`, each with an `id`, `title`, `categories`, `version` and `effective_date` header (read by hand, no YAML), split into sections by `##` heading;
+- 9 Markdown documents in `apps/api/policies/data/`, each with an `id`, `title`, `categories`, `version` and `effective_date` header (read by hand, no YAML), split into sections by `##` heading;
 - passages cited as `document-id#heading-slug`;
 - BM25 written in-house over normalised word terms, optionally narrowed to the ticket's categories;
 - a content hash of the files, which becomes `meta.policy_version`.

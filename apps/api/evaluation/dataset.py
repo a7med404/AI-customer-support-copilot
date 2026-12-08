@@ -1,4 +1,5 @@
-"""Evaluation datasets: JSONL files in `data/evaluation/` (format in docs/evaluation.md).
+"""Evaluation datasets: JSONL files in `evaluation/datasets/` at the repository root (format in
+docs/evaluation.md).
 
 Each line is one case: a flat analyze request and the expected labels, written by a person.
 Cases are validated when loaded, so a mislabelled or malformed case fails loudly.

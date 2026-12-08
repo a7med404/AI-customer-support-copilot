@@ -11,12 +11,13 @@ import httpx
 import pytest
 from openai import OpenAI
 
+from evaluation import DATASETS_DIR
 from evaluation import run as run_module
 from evaluation.run import main
 from evaluation.storage import read_predictions
 from interpretation.prompts import ANALYZE_PROMPT_VERSION
 
-DATASET = Path(__file__).resolve().parents[4] / "data" / "evaluation" / "development-v1.jsonl"
+DATASET = DATASETS_DIR / "development-v1.jsonl"
 
 
 def only_dirs(path: Path) -> list[Path]:

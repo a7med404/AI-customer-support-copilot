@@ -10,13 +10,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 from core.config import ConfigurationError, Settings
+from evaluation import DATASETS_DIR
 from main import create_app, load_seed_tickets
 from tickets.store import InMemoryTicketStore
 
-REPO = Path(__file__).resolve().parents[4]
-SEED_FILE = REPO / "data" / "inbox" / "seed-tickets.json"
-RECORDINGS = REPO / "data" / "recordings"
-EVALUATION = REPO / "data" / "evaluation" / "development-v1.jsonl"
+SEED_FILE = Settings().seed_tickets
+RECORDINGS = Settings().recordings_dir
+EVALUATION = DATASETS_DIR / "development-v1.jsonl"
 
 SHUTTLE: dict[str, Any] = {
     "external_id": "T-1",
