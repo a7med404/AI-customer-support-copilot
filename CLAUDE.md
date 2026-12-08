@@ -319,6 +319,7 @@ Project documentation (read the relevant parts before planning a task):
 - `docs/architecture/overview.md`: system context, repository layout, backend and frontend rules, request flow.
 - `docs/architecture/grounding.md`: how verified facts, policies and LLM output interact; conflict handling.
 - `docs/architecture/draft-lifecycle.md`: draft states, versions and approval decisions.
+- `docs/architecture/policy-retrieval.md`: policy documents, lexical search, scoring and its limits.
 - `docs/security.md`: threats, prompt injection defences, validation, human approval.
 - `docs/adr/`: architecture decisions. Add a new ADR for any significant decision; don't rewrite accepted ones.
 - `docs/open-decisions.md`: decisions register, marking each decision DECIDED or OPEN; don't build on an OPEN one without asking.
