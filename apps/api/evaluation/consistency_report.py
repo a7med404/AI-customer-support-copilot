@@ -2,6 +2,8 @@
 
 from typing import Any
 
+from evaluation.report import pct
+
 FIELD_NAMES = {
     "category": "Category",
     "subcategory": "Subcategory",
@@ -9,10 +11,6 @@ FIELD_NAMES = {
     "sentiment": "Sentiment",
     "priority": "Priority suggestion",
 }
-
-
-def _pct(value: float | None) -> str:
-    return "n/a" if value is None else f"{value:.0%}"
 
 
 def _ms(value: int | None) -> str:
@@ -59,7 +57,7 @@ def render_consistency(report: dict[str, Any]) -> str:
     ]
     for field, name in FIELD_NAMES.items():
         a = c["agreement"][field]
-        lines.append(f"| {name} | {a['agreeing']} of {a['complete']} | {_pct(a['rate'])} |")
+        lines.append(f"| {name} | {a['agreeing']} of {a['complete']} | {pct(a['rate'])} |")
     lines += [
         "",
         f"- **Identical on every field ({len(c['identical'])}):** "
@@ -129,12 +127,12 @@ def render_consistency(report: dict[str, Any]) -> str:
         "",
         "| Outcome | Attempts | Rate |",
         "|---|---|---|",
-        f"| Successful interpretation | {r['successful']} | {_pct(r['success_rate'])} |",
-        f"| Provider error | {r['unavailable_count']} | {_pct(r['unavailable_rate'])} |",
-        f"| Refusal | {r['refusal_count']} | {_pct(r['refusal_rate'])} |",
-        f"| Truncated response | {r['truncated_count']} | {_pct(r['truncated_rate'])} |",
+        f"| Successful interpretation | {r['successful']} | {pct(r['success_rate'])} |",
+        f"| Provider error | {r['unavailable_count']} | {pct(r['unavailable_rate'])} |",
+        f"| Refusal | {r['refusal_count']} | {pct(r['refusal_rate'])} |",
+        f"| Truncated response | {r['truncated_count']} | {pct(r['truncated_rate'])} |",
         f"| Invalid structured output | {r['invalid_structured_output_count']} | "
-        f"{_pct(r['invalid_structured_output_rate'])} |",
+        f"{pct(r['invalid_structured_output_rate'])} |",
         "",
         f"Attempts needing a retry: {r.get('retried', 0)} "
         f"({r.get('model_calls', r['attempts'])} model calls for {r['attempts']} attempts). "

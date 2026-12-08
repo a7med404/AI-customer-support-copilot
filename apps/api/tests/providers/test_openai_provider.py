@@ -393,6 +393,18 @@ def test_a_transient_failure_during_the_corrective_retry_is_retried(
     assert len(requests) == 3
 
 
+def test_a_failure_after_the_corrective_retry_counts_every_call(
+    no_backoff_waits: list[float],
+) -> None:
+    handler, requests = sequence(ok({}), status(503), status(503), status(503))
+
+    with pytest.raises(ProviderUnavailableError) as error:
+        provider_with(handler).interpret(TICKET)
+
+    assert len(requests) == 4  # 1 invalid reply, then the corrective call and its 2 retries
+    assert error.value.attempts == 4
+
+
 # Cost
 
 
