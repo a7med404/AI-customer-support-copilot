@@ -4,16 +4,29 @@
  * type checker fail if the backend adds a value without a label here.
  */
 import type {
+  BookingStatus,
   Category,
   Channel,
+  ChargeStatus,
+  ClaimField,
+  ClaimOutcome,
   DateRole,
+  FactReason,
+  FactSource,
+  FactStatus,
   InboxPriority,
   InformationSource,
   Intent,
+  Money,
+  PaymentMethod,
+  PaymentStatus,
   Priority,
+  ReferenceOrigin,
+  RefundStatus,
   Sentiment,
   Subcategory,
   TicketStatus,
+  WarningCode,
 } from '~~/types/aliases'
 
 export const CATEGORY_LABELS: Record<Category, string> = {
@@ -123,6 +136,123 @@ export const SOURCE_LABELS: Record<InformationSource, string> = {
   business_api: 'Verified',
   policy_retrieval: 'Policy',
   rules: 'Rules',
+}
+
+// Investigation (docs/api/tickets-analyze.md#fact-status-values)
+
+/** A fact's status, as a short badge. Only `verified` is ever presented as verified. */
+export const FACT_STATUS_LABELS: Record<FactStatus, string> = {
+  verified: 'Verified',
+  not_found: 'No record',
+  not_looked_up: 'Not looked up',
+  unavailable: 'Unavailable',
+}
+
+/** Why a fact is unknown: always shown, so an unknown is never mistaken for "none". */
+export const FACT_REASON_LABELS: Record<FactReason, string> = {
+  no_booking_reference: 'The ticket has no booking reference to look up.',
+  invalid_booking_reference: 'The booking reference in the ticket isn\'t valid, so it wasn\'t looked up.',
+  booking_not_found: 'There\'s no booking with this reference to look it up with.',
+  booking_not_verified: 'It needs a verified booking first.',
+  service_timeout: 'The service didn\'t answer in time.',
+  service_error: 'The service returned an error.',
+}
+
+export const FACT_SOURCE_LABELS: Record<FactSource, string> = {
+  booking_service: 'Booking service',
+  payment_service: 'Payment service',
+  refund_service: 'Refund service',
+}
+
+/** Where a booking reference came from. It's a lookup key, never a fact by itself. */
+export const REFERENCE_ORIGIN_LABELS: Record<ReferenceOrigin, string> = {
+  request_field: 'entered with the ticket',
+  extracted: 'read from the customer\'s message',
+}
+
+export const CLAIM_FIELD_LABELS: Record<ClaimField, string> = {
+  booking_reference: 'Booking reference',
+  amount: 'Amount',
+  date: 'Date',
+  car_park: 'Car park',
+  licence_plate: 'Licence plate',
+}
+
+/** The backend's outcome of comparing a claim with the records; never computed here. */
+export const CLAIM_OUTCOME_LABELS: Record<ClaimOutcome, string> = {
+  matches: 'Matches the records',
+  differs: 'Differs from the records',
+  not_checkable: 'Can\'t be checked',
+}
+
+export const BOOKING_STATUS_LABELS: Record<BookingStatus, string> = {
+  pending: 'Pending',
+  confirmed: 'Confirmed',
+  cancelled: 'Cancelled',
+  completed: 'Completed',
+}
+
+export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
+  paid: 'Paid',
+  pending: 'Payment pending',
+  failed: 'Payment failed',
+}
+
+export const CHARGE_STATUS_LABELS: Record<ChargeStatus, string> = {
+  succeeded: 'Succeeded',
+  failed: 'Failed',
+  pending: 'Pending',
+}
+
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  card: 'Card',
+  ideal: 'iDEAL',
+  paypal: 'PayPal',
+}
+
+export const REFUND_STATUS_LABELS: Record<RefundStatus, string> = {
+  requested: 'Requested',
+  approved: 'Approved',
+  paid: 'Paid',
+  rejected: 'Rejected',
+}
+
+/** A title for every warning; the backend's message gives the specifics. */
+export const WARNING_TITLES: Record<WarningCode, string> = {
+  booking_customer_mismatch: 'Booking belongs to a different email address',
+  booking_reference_conflict: 'Two different booking references',
+  invalid_entity_dropped: 'A detail couldn\'t be read',
+  possible_prompt_injection: 'Message may try to instruct the AI',
+  business_service_unavailable: 'Business records partly unavailable',
+  low_retrieval_relevance: 'No matching policy found',
+  multiple_booking_references: 'Several booking references in the message',
+  claim_differs_from_records: 'Customer\'s claim differs from the records',
+  business_data_inconsistent: 'Records disagree with each other',
+  policy_retrieval_unavailable: 'Policies unavailable',
+}
+
+/** An amount exactly as the API sends it: a decimal string and a currency, never a float. */
+export function formatMoney(money: Money): string {
+  return `${money.value} ${money.currency}`
+}
+
+const ISO_WITH_OFFSET = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/
+
+/**
+ * Formats a booking time in the time zone the API sent it in, and says which: a car park's
+ * times shouldn't silently move to the agent's time zone: "12 Dec 2026, 07:00 (UTC+01:00)".
+ * Deterministic: the wall time is read from the string itself, so server and browser agree.
+ */
+export function formatRecordTime(iso: string): string {
+  const match = ISO_WITH_OFFSET.exec(iso)
+  if (!match) return iso
+  const [, year, month, day, hour, minute, offset] = match
+  const wallTime = new Date(Date.UTC(+year!, +month! - 1, +day!, +hour!, +minute!))
+  const text = new Intl.DateTimeFormat('en-GB', {
+    dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC',
+  }).format(wallTime)
+  // A non-breaking space keeps the zone with the time when the line wraps.
+  return `${text}\u00A0(UTC${offset === 'Z' ? '' : offset})`
 }
 
 /** Formats an ISO 8601 date-time for display, in the agent's locale and time zone. */

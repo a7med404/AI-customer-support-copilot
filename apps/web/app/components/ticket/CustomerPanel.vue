@@ -2,9 +2,8 @@
 import type { AnalyzeTicketRequest } from '~~/types/aliases'
 
 /**
- * What the customer gave us, and nothing more. Verified booking and payment details come only
- * from business lookups (Milestone 3) and suggested replies from Milestone 4; until then this
- * panel says so in one line instead of showing empty sections.
+ * What the customer gave us, and nothing more. Verified booking and payment details have their
+ * own panels, filled only from the business lookups of an analysis.
  */
 const props = defineProps<{ ticket: AnalyzeTicketRequest }>()
 </script>
@@ -36,14 +35,5 @@ const props = defineProps<{ ticket: AnalyzeTicketRequest }>()
         </dd>
       </div>
     </dl>
-    <!-- Verified facts are never filled from the ticket or the AI. -->
-    <p class="mt-4 flex gap-2 border-t border-default pt-3 text-xs text-muted">
-      <UIcon
-        name="i-lucide-lock"
-        class="mt-px size-3.5 shrink-0"
-        aria-hidden="true"
-      />
-      Not connected yet: verified booking and payment details, and suggested replies.
-    </p>
   </WorkspaceSection>
 </template>

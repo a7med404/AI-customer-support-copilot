@@ -86,9 +86,8 @@ onMounted(async () => {
 
       <TicketWorkspace
         :ticket="ticket"
-        :interpretation="analysis?.interpretation"
-        :warnings="analysis?.warnings"
-        :meta="analysis?.meta"
+        :analysis="analysis"
+        :analyzing="analyzing"
       >
         <template #analysis-empty>
           <div class="space-y-4">

@@ -5,7 +5,8 @@ import CustomerPanel from '~/components/ticket/CustomerPanel.vue'
 import TicketMessage from '~/components/ticket/TicketMessage.vue'
 import TicketWorkspace from '~/components/ticket/TicketWorkspace.vue'
 import type { AnalysisMeta } from '~~/types/aliases'
-import { exampleInterpretation, exampleTicket, exampleWarning } from '../fixtures/contract-example'
+import { exampleInterpretation, exampleTicket } from '../fixtures/contract-example'
+import { scenarios } from '../fixtures/investigations'
 
 const exampleMeta: AnalysisMeta = {
   model: 'test-model',
@@ -67,11 +68,19 @@ describe('AnalysisPanel', () => {
     expect(text).not.toMatch(/\b0 in\b|\b0(\.0+)? USD/)
   })
 
-  it('shows warnings', async () => {
+  it('leaves warnings to the workspace\'s own list', async () => {
     const wrapper = await mountSuspended(AnalysisPanel, {
-      props: { interpretation: exampleInterpretation, warnings: [exampleWarning] },
+      props: { interpretation: exampleInterpretation },
     })
-    expect(wrapper.find('[aria-label="Warnings"]').text()).toContain(exampleWarning.message)
+    expect(wrapper.find('[aria-label="Warnings"]').exists()).toBe(false)
+  })
+
+  it('shows which policy texts were searched', async () => {
+    const wrapper = await mountSuspended(AnalysisPanel, {
+      props: { interpretation: exampleInterpretation, meta: { ...exampleMeta, policy_version: 'a41c09e2b7d3' } },
+    })
+    expect(wrapper.text()).toContain('Policy version')
+    expect(wrapper.text()).toContain('a41c09e2b7d3')
   })
 
   it('renders AI text as text, not HTML', async () => {
@@ -111,8 +120,7 @@ describe('CustomerPanel', () => {
     const text = wrapper.text()
     expect(text).toContain('From the ticket')
     expect(text).toContain('PF-48213')
-    expect(text).toContain('Not connected yet: verified booking and payment details')
-    // No "Verified" trust label until real verified facts exist.
+    // What the customer gave is never labelled verified: verified facts have their own panels.
     expect(wrapper.findAll('span').map(s => s.text())).not.toContain('Verified')
   })
 
@@ -128,22 +136,58 @@ describe('TicketWorkspace', () => {
     expect(wrapper.text().split('sam.devries@example.com')).toHaveLength(2)
   })
 
-  it('lays out the three areas in reading order with section headings', async () => {
+  it('lays out what is read on the left and what is known on the right, in reading order', async () => {
     const wrapper = await mountSuspended(TicketWorkspace, {
-      props: { ticket: exampleTicket, interpretation: exampleInterpretation },
+      props: { ticket: exampleTicket, analysis: scenarios.verified },
     })
     const headings = wrapper.findAll('h2').map(heading => heading.text())
     expect(headings).toEqual([
       'Customer message',
       'AI analysis',
+      'Claims vs records',
+      'Policies',
       'Customer',
+      'Booking',
+      'Payment and refunds',
     ])
-    expect(wrapper.findAll('section[aria-labelledby]')).toHaveLength(3)
+    expect(wrapper.findAll('section[aria-labelledby]')).toHaveLength(7)
+  })
+
+  it('shows no investigation panels before analysis, only what will appear', async () => {
+    const wrapper = await mountSuspended(TicketWorkspace, { props: { ticket: exampleTicket } })
+    const headings = wrapper.findAll('h2').map(heading => heading.text())
+
+    expect(headings).toEqual(['Customer message', 'AI analysis', 'Customer'])
+    expect(wrapper.text()).toContain('Booking, payment, claims and policies appear after analysis.')
+    expect(wrapper.text()).not.toContain('Verified')
+  })
+
+  it('shows neutral placeholders while the analysis runs', async () => {
+    const wrapper = await mountSuspended(TicketWorkspace, {
+      props: { ticket: exampleTicket, analyzing: true },
+    })
+    const headings = wrapper.findAll('h2').map(heading => heading.text())
+
+    expect(headings).toContain('Booking')
+    expect(headings).toContain('Policies')
+    expect(wrapper.findAll('.animate-pulse').length).toBeGreaterThan(0)
+    expect(wrapper.text()).not.toContain('Verified') // no source claimed while loading
+  })
+
+  it('shows warnings once, above the workspace', async () => {
+    const wrapper = await mountSuspended(TicketWorkspace, {
+      props: { ticket: exampleTicket, analysis: scenarios.partialFailure },
+    })
+    expect(wrapper.findAll('[aria-label="Warnings"]')).toHaveLength(1)
+    const text = wrapper.text()
+    for (const warning of scenarios.partialFailure.warnings) {
+      expect(text.split(warning.message)).toHaveLength(2)
+    }
   })
 
   it('has no approve or send actions', async () => {
     const wrapper = await mountSuspended(TicketWorkspace, {
-      props: { ticket: exampleTicket, interpretation: exampleInterpretation },
+      props: { ticket: exampleTicket, analysis: scenarios.verified },
     })
     expect(wrapper.findAll('button')).toHaveLength(0)
   })

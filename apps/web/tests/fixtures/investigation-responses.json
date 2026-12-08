@@ -1,0 +1,1662 @@
+{
+  "verified": {
+    "analysis_id": "00000000-0000-4000-8000-000000000000",
+    "external_id": null,
+    "advisory": true,
+    "interpretation": {
+      "summary": "The customer says their bank statement shows two payments of 89.00 EUR for the same booking and asks for one to be returned.",
+      "category": "payment",
+      "subcategory": "double_charge",
+      "intent": "get_refund",
+      "sentiment": "neutral",
+      "priority_suggestion": {
+        "level": "high",
+        "reason": "The customer reports being charged twice for the same booking."
+      },
+      "entities": {
+        "booking_reference": "PF-27741",
+        "airport": null,
+        "car_park": null,
+        "flight_time": null,
+        "flight_number": null,
+        "licence_plate": null,
+        "dates": [],
+        "amounts": [
+          {
+            "value": "89.00",
+            "currency": "EUR"
+          }
+        ]
+      },
+      "source": "llm"
+    },
+    "verified_facts": {
+      "source": "business_api",
+      "booking_reference_used": {
+        "value": "PF-27741",
+        "origin": "extracted"
+      },
+      "booking": {
+        "source": "booking_service",
+        "status": "verified",
+        "reason": null,
+        "retrieved_at": "2026-12-07T08:30:01Z",
+        "data": {
+          "reference": "PF-27741",
+          "booking_id": "bk_27741",
+          "booking_status": "confirmed",
+          "airport": "Amsterdam Schiphol",
+          "car_park": {
+            "id": "AMS-P3",
+            "name": "ParkFly P3 Schiphol",
+            "operator": "Polder Parking BV"
+          },
+          "starts_at": "2026-12-12T06:00:00Z",
+          "ends_at": "2026-12-19T20:00:00Z",
+          "shuttle_included": true,
+          "vehicle_registration": "XK123B",
+          "customer_email_matches": true
+        }
+      },
+      "payment": {
+        "source": "payment_service",
+        "status": "verified",
+        "reason": null,
+        "retrieved_at": "2026-12-07T08:30:01Z",
+        "data": {
+          "payment_status": "paid",
+          "booking_price": {
+            "value": "89.00",
+            "currency": "EUR"
+          },
+          "successful_charges": 2,
+          "charges": [
+            {
+              "transaction_reference": "tx_27741a",
+              "amount": {
+                "value": "89.00",
+                "currency": "EUR"
+              },
+              "status": "succeeded",
+              "method": "card",
+              "created_at": "2026-12-03T14:02:11Z"
+            },
+            {
+              "transaction_reference": "tx_27741b",
+              "amount": {
+                "value": "89.00",
+                "currency": "EUR"
+              },
+              "status": "succeeded",
+              "method": "card",
+              "created_at": "2026-12-03T14:02:19Z"
+            }
+          ]
+        }
+      },
+      "refund": {
+        "source": "refund_service",
+        "status": "verified",
+        "reason": null,
+        "retrieved_at": "2026-12-07T08:30:01Z",
+        "data": {
+          "refunds": []
+        }
+      },
+      "unknowns": []
+    },
+    "claim_checks": {
+      "source": "rules",
+      "checks": [
+        {
+          "field": "booking_reference",
+          "claimed": "PF-27741",
+          "claimed_from": "extracted",
+          "verified": "PF-27741",
+          "outcome": "matches",
+          "reason": "Booking found."
+        },
+        {
+          "field": "amount",
+          "claimed": "89.00 EUR",
+          "claimed_from": "extracted",
+          "verified": "89.00 EUR",
+          "outcome": "matches",
+          "reason": "Equals the booking price."
+        }
+      ]
+    },
+    "policies": {
+      "source": "policy_retrieval",
+      "status": "retrieved",
+      "passages": [
+        {
+          "document_id": "payments",
+          "title": "Payments",
+          "passage_id": "payments#double-charges",
+          "text": "When a customer reports being charged twice, the agent checks the payment record for two settled charges on the same booking. A second settled charge is refunded in full. A pending authorisation that was never settled is not a double charge, and the agent explains that it will disappear.",
+          "score": 3.23
+        },
+        {
+          "document_id": "refunds",
+          "title": "Refunds",
+          "passage_id": "refunds#eligibility",
+          "text": "A refund is due when a booking is cancelled within the cancellation terms, when the customer was charged more than once for the same booking, or when ParkFly could not provide the parking that was booked. Unused parking time is not refunded.",
+          "score": 3.1254
+        },
+        {
+          "document_id": "payments",
+          "title": "Payments",
+          "passage_id": "payments#failed-payments",
+          "text": "If a payment fails, no booking is created and the customer is not charged. A pending authorisation from the bank can remain visible for up to 7 days and then disappears without being collected. Agents ask the customer to book again rather than retrying a payment for them.",
+          "score": 1.1625
+        }
+      ]
+    },
+    "warnings": [],
+    "meta": {
+      "model": "replay:gpt-6-luna",
+      "prompt_version": "analyze-v2",
+      "taxonomy_version": "1",
+      "latency_ms": {
+        "total": 1200,
+        "llm": 1100
+      },
+      "usage": null,
+      "estimated_cost_usd": null,
+      "policy_version": "1a37df7466c1"
+    }
+  },
+  "refundDispute": {
+    "analysis_id": "00000000-0000-4000-8000-000000000000",
+    "external_id": null,
+    "advisory": true,
+    "interpretation": {
+      "summary": "The customer says their bank statement shows two payments of 89.00 EUR for the same booking and asks for one to be returned.",
+      "category": "refund",
+      "subcategory": "refund_amount_dispute",
+      "intent": "get_refund",
+      "sentiment": "neutral",
+      "priority_suggestion": {
+        "level": "high",
+        "reason": "The customer reports being charged twice for the same booking."
+      },
+      "entities": {
+        "booking_reference": null,
+        "airport": null,
+        "car_park": null,
+        "flight_time": null,
+        "flight_number": null,
+        "licence_plate": null,
+        "dates": [],
+        "amounts": [
+          {
+            "value": "40.00",
+            "currency": "EUR"
+          }
+        ]
+      },
+      "source": "llm"
+    },
+    "verified_facts": {
+      "source": "business_api",
+      "booking_reference_used": {
+        "value": "PF-19374",
+        "origin": "request_field"
+      },
+      "booking": {
+        "source": "booking_service",
+        "status": "verified",
+        "reason": null,
+        "retrieved_at": "2026-12-07T08:30:01Z",
+        "data": {
+          "reference": "PF-19374",
+          "booking_id": "bk_19374",
+          "booking_status": "cancelled",
+          "airport": "Rotterdam The Hague Airport",
+          "car_park": {
+            "id": "RTM-P2",
+            "name": "ParkFly P2 Rotterdam",
+            "operator": "Maas Parking BV"
+          },
+          "starts_at": "2026-12-01T06:00:00Z",
+          "ends_at": "2026-12-05T20:00:00Z",
+          "shuttle_included": true,
+          "vehicle_registration": "RK193Z",
+          "customer_email_matches": true
+        }
+      },
+      "payment": {
+        "source": "payment_service",
+        "status": "verified",
+        "reason": null,
+        "retrieved_at": "2026-12-07T08:30:01Z",
+        "data": {
+          "payment_status": "paid",
+          "booking_price": {
+            "value": "72.50",
+            "currency": "EUR"
+          },
+          "successful_charges": 1,
+          "charges": [
+            {
+              "transaction_reference": "tx_19374a",
+              "amount": {
+                "value": "72.50",
+                "currency": "EUR"
+              },
+              "status": "succeeded",
+              "method": "card",
+              "created_at": "2026-11-15T10:10:10Z"
+            }
+          ]
+        }
+      },
+      "refund": {
+        "source": "refund_service",
+        "status": "verified",
+        "reason": null,
+        "retrieved_at": "2026-12-07T08:30:01Z",
+        "data": {
+          "refunds": [
+            {
+              "booking_id": "bk_19374",
+              "refund_reference": "rf_19374a",
+              "amount": {
+                "value": "25.00",
+                "currency": "EUR"
+              },
+              "status": "paid",
+              "requested_at": "2026-11-28T09:00:00Z",
+              "paid_at": "2026-12-02T10:00:00Z"
+            }
+          ]
+        }
+      },
+      "unknowns": []
+    },
+    "claim_checks": {
+      "source": "rules",
+      "checks": [
+        {
+          "field": "booking_reference",
+          "claimed": "PF-19374",
+          "claimed_from": "request_field",
+          "verified": "PF-19374",
+          "outcome": "matches",
+          "reason": "Booking found."
+        },
+        {
+          "field": "amount",
+          "claimed": "40.00 EUR",
+          "claimed_from": "extracted",
+          "verified": "72.50 EUR",
+          "outcome": "differs",
+          "reason": "No price, charge or refund on record has this amount."
+        }
+      ]
+    },
+    "policies": {
+      "source": "policy_retrieval",
+      "status": "retrieved",
+      "passages": [
+        {
+          "document_id": "refunds",
+          "title": "Refunds",
+          "passage_id": "refunds#partial-refunds",
+          "text": "When only part of the amount is refunded, for example after a late cancellation fee, the agent explains how the amount was calculated. A customer who disputes a refund amount is escalated to the payments team with the booking reference and both amounts.",
+          "score": 4.6374
+        },
+        {
+          "document_id": "refunds",
+          "title": "Refunds",
+          "passage_id": "refunds#eligibility",
+          "text": "A refund is due when a booking is cancelled within the cancellation terms, when the customer was charged more than once for the same booking, or when ParkFly could not provide the parking that was booked. Unused parking time is not refunded.",
+          "score": 0.823
+        },
+        {
+          "document_id": "payments",
+          "title": "Payments",
+          "passage_id": "payments#invoices",
+          "text": "An invoice for a paid booking can be downloaded from the ParkFly account. Agents can send a copy on request to the email address on the booking.",
+          "score": 0.7772
+        }
+      ]
+    },
+    "warnings": [
+      {
+        "code": "claim_differs_from_records",
+        "message": "The ticket and the records disagree on: amount."
+      }
+    ],
+    "meta": {
+      "model": "replay:gpt-6-luna",
+      "prompt_version": "analyze-v2",
+      "taxonomy_version": "1",
+      "latency_ms": {
+        "total": 1200,
+        "llm": 1100
+      },
+      "usage": null,
+      "estimated_cost_usd": null,
+      "policy_version": "1a37df7466c1"
+    }
+  },
+  "multipleCharges": {
+    "analysis_id": "00000000-0000-4000-8000-000000000000",
+    "external_id": null,
+    "advisory": true,
+    "interpretation": {
+      "summary": "The customer says their bank statement shows two payments of 89.00 EUR for the same booking and asks for one to be returned.",
+      "category": "payment",
+      "subcategory": "double_charge",
+      "intent": "get_refund",
+      "sentiment": "neutral",
+      "priority_suggestion": {
+        "level": "high",
+        "reason": "The customer reports being charged twice for the same booking."
+      },
+      "entities": {
+        "booking_reference": "PF-70007",
+        "airport": null,
+        "car_park": null,
+        "flight_time": null,
+        "flight_number": null,
+        "licence_plate": null,
+        "dates": [],
+        "amounts": []
+      },
+      "source": "llm"
+    },
+    "verified_facts": {
+      "source": "business_api",
+      "booking_reference_used": {
+        "value": "PF-70007",
+        "origin": "extracted"
+      },
+      "booking": {
+        "source": "booking_service",
+        "status": "verified",
+        "reason": null,
+        "retrieved_at": "2026-12-07T08:30:01Z",
+        "data": {
+          "reference": "PF-70007",
+          "booking_id": "bk_70007",
+          "booking_status": "confirmed",
+          "airport": "Rotterdam The Hague Airport",
+          "car_park": {
+            "id": "RTM-P2",
+            "name": "ParkFly P2 Rotterdam",
+            "operator": "Maas Parking BV"
+          },
+          "starts_at": "2026-12-13T06:00:00Z",
+          "ends_at": "2026-12-16T20:00:00Z",
+          "shuttle_included": true,
+          "vehicle_registration": "RT700G",
+          "customer_email_matches": true
+        }
+      },
+      "payment": {
+        "source": "payment_service",
+        "status": "verified",
+        "reason": null,
+        "retrieved_at": "2026-12-07T08:30:01Z",
+        "data": {
+          "payment_status": "paid",
+          "booking_price": {
+            "value": "41.00",
+            "currency": "EUR"
+          },
+          "successful_charges": 1,
+          "charges": [
+            {
+              "transaction_reference": "tx_70007a",
+              "amount": {
+                "value": "41.00",
+                "currency": "EUR"
+              },
+              "status": "failed",
+              "method": "card",
+              "created_at": "2026-12-02T09:00:00Z"
+            },
+            {
+              "transaction_reference": "tx_70007b",
+              "amount": {
+                "value": "41.00",
+                "currency": "EUR"
+              },
+              "status": "succeeded",
+              "method": "paypal",
+              "created_at": "2026-12-02T09:06:00Z"
+            }
+          ]
+        }
+      },
+      "refund": {
+        "source": "refund_service",
+        "status": "verified",
+        "reason": null,
+        "retrieved_at": "2026-12-07T08:30:01Z",
+        "data": {
+          "refunds": []
+        }
+      },
+      "unknowns": []
+    },
+    "claim_checks": {
+      "source": "rules",
+      "checks": [
+        {
+          "field": "booking_reference",
+          "claimed": "PF-70007",
+          "claimed_from": "extracted",
+          "verified": "PF-70007",
+          "outcome": "matches",
+          "reason": "Booking found."
+        }
+      ]
+    },
+    "policies": {
+      "source": "policy_retrieval",
+      "status": "retrieved",
+      "passages": [
+        {
+          "document_id": "payments",
+          "title": "Payments",
+          "passage_id": "payments#failed-payments",
+          "text": "If a payment fails, no booking is created and the customer is not charged. A pending authorisation from the bank can remain visible for up to 7 days and then disappears without being collected. Agents ask the customer to book again rather than retrying a payment for them.",
+          "score": 3.177
+        },
+        {
+          "document_id": "payments",
+          "title": "Payments",
+          "passage_id": "payments#double-charges",
+          "text": "When a customer reports being charged twice, the agent checks the payment record for two settled charges on the same booking. A second settled charge is refunded in full. A pending authorisation that was never settled is not a double charge, and the agent explains that it will disappear.",
+          "score": 2.9405
+        },
+        {
+          "document_id": "payments",
+          "title": "Payments",
+          "passage_id": "payments#accepted-payment-methods",
+          "text": "ParkFly accepts iDEAL, credit and debit cards, and PayPal. The full price is charged when the booking is made. Parking at the car park itself cannot be paid for through ParkFly.",
+          "score": 0.7916
+        }
+      ]
+    },
+    "warnings": [],
+    "meta": {
+      "model": "replay:gpt-6-luna",
+      "prompt_version": "analyze-v2",
+      "taxonomy_version": "1",
+      "latency_ms": {
+        "total": 1200,
+        "llm": 1100
+      },
+      "usage": null,
+      "estimated_cost_usd": null,
+      "policy_version": "1a37df7466c1"
+    }
+  },
+  "noReference": {
+    "analysis_id": "00000000-0000-4000-8000-000000000000",
+    "external_id": null,
+    "advisory": true,
+    "interpretation": {
+      "summary": "The customer says their bank statement shows two payments of 89.00 EUR for the same booking and asks for one to be returned.",
+      "category": "payment",
+      "subcategory": "double_charge",
+      "intent": "get_refund",
+      "sentiment": "neutral",
+      "priority_suggestion": {
+        "level": "high",
+        "reason": "The customer reports being charged twice for the same booking."
+      },
+      "entities": {
+        "booking_reference": null,
+        "airport": null,
+        "car_park": null,
+        "flight_time": null,
+        "flight_number": null,
+        "licence_plate": null,
+        "dates": [],
+        "amounts": []
+      },
+      "source": "llm"
+    },
+    "verified_facts": {
+      "source": "business_api",
+      "booking_reference_used": null,
+      "booking": {
+        "source": "booking_service",
+        "status": "not_looked_up",
+        "reason": "no_booking_reference",
+        "retrieved_at": null,
+        "data": null
+      },
+      "payment": {
+        "source": "payment_service",
+        "status": "not_looked_up",
+        "reason": "booking_not_verified",
+        "retrieved_at": null,
+        "data": null
+      },
+      "refund": {
+        "source": "refund_service",
+        "status": "not_looked_up",
+        "reason": "booking_not_verified",
+        "retrieved_at": null,
+        "data": null
+      },
+      "unknowns": [
+        "booking",
+        "payment",
+        "refund"
+      ]
+    },
+    "claim_checks": {
+      "source": "rules",
+      "checks": []
+    },
+    "policies": {
+      "source": "policy_retrieval",
+      "status": "retrieved",
+      "passages": [
+        {
+          "document_id": "payments",
+          "title": "Payments",
+          "passage_id": "payments#double-charges",
+          "text": "When a customer reports being charged twice, the agent checks the payment record for two settled charges on the same booking. A second settled charge is refunded in full. A pending authorisation that was never settled is not a double charge, and the agent explains that it will disappear.",
+          "score": 2.9288
+        },
+        {
+          "document_id": "refunds",
+          "title": "Refunds",
+          "passage_id": "refunds#eligibility",
+          "text": "A refund is due when a booking is cancelled within the cancellation terms, when the customer was charged more than once for the same booking, or when ParkFly could not provide the parking that was booked. Unused parking time is not refunded.",
+          "score": 2.5737
+        },
+        {
+          "document_id": "payments",
+          "title": "Payments",
+          "passage_id": "payments#accepted-payment-methods",
+          "text": "ParkFly accepts iDEAL, credit and debit cards, and PayPal. The full price is charged when the booking is made. Parking at the car park itself cannot be paid for through ParkFly.",
+          "score": 2.5343
+        }
+      ]
+    },
+    "warnings": [],
+    "meta": {
+      "model": "replay:gpt-6-luna",
+      "prompt_version": "analyze-v2",
+      "taxonomy_version": "1",
+      "latency_ms": {
+        "total": 1200,
+        "llm": 1100
+      },
+      "usage": null,
+      "estimated_cost_usd": null,
+      "policy_version": "1a37df7466c1"
+    }
+  },
+  "bookingNotFound": {
+    "analysis_id": "00000000-0000-4000-8000-000000000000",
+    "external_id": null,
+    "advisory": true,
+    "interpretation": {
+      "summary": "The customer says their bank statement shows two payments of 89.00 EUR for the same booking and asks for one to be returned.",
+      "category": "payment",
+      "subcategory": "double_charge",
+      "intent": "get_refund",
+      "sentiment": "neutral",
+      "priority_suggestion": {
+        "level": "high",
+        "reason": "The customer reports being charged twice for the same booking."
+      },
+      "entities": {
+        "booking_reference": null,
+        "airport": null,
+        "car_park": null,
+        "flight_time": null,
+        "flight_number": null,
+        "licence_plate": null,
+        "dates": [],
+        "amounts": []
+      },
+      "source": "llm"
+    },
+    "verified_facts": {
+      "source": "business_api",
+      "booking_reference_used": {
+        "value": "PF-99999",
+        "origin": "request_field"
+      },
+      "booking": {
+        "source": "booking_service",
+        "status": "not_found",
+        "reason": null,
+        "retrieved_at": "2026-12-07T08:30:01Z",
+        "data": null
+      },
+      "payment": {
+        "source": "payment_service",
+        "status": "not_looked_up",
+        "reason": "booking_not_found",
+        "retrieved_at": null,
+        "data": null
+      },
+      "refund": {
+        "source": "refund_service",
+        "status": "not_looked_up",
+        "reason": "booking_not_found",
+        "retrieved_at": null,
+        "data": null
+      },
+      "unknowns": [
+        "booking",
+        "payment",
+        "refund"
+      ]
+    },
+    "claim_checks": {
+      "source": "rules",
+      "checks": [
+        {
+          "field": "booking_reference",
+          "claimed": "PF-99999",
+          "claimed_from": "request_field",
+          "verified": null,
+          "outcome": "differs",
+          "reason": "No booking with this reference."
+        }
+      ]
+    },
+    "policies": {
+      "source": "policy_retrieval",
+      "status": "retrieved",
+      "passages": [
+        {
+          "document_id": "payments",
+          "title": "Payments",
+          "passage_id": "payments#double-charges",
+          "text": "When a customer reports being charged twice, the agent checks the payment record for two settled charges on the same booking. A second settled charge is refunded in full. A pending authorisation that was never settled is not a double charge, and the agent explains that it will disappear.",
+          "score": 3.1555
+        },
+        {
+          "document_id": "refunds",
+          "title": "Refunds",
+          "passage_id": "refunds#eligibility",
+          "text": "A refund is due when a booking is cancelled within the cancellation terms, when the customer was charged more than once for the same booking, or when ParkFly could not provide the parking that was booked. Unused parking time is not refunded.",
+          "score": 1.2157
+        },
+        {
+          "document_id": "payments",
+          "title": "Payments",
+          "passage_id": "payments#failed-payments",
+          "text": "If a payment fails, no booking is created and the customer is not charged. A pending authorisation from the bank can remain visible for up to 7 days and then disappears without being collected. Agents ask the customer to book again rather than retrying a payment for them.",
+          "score": 1.1072
+        }
+      ]
+    },
+    "warnings": [
+      {
+        "code": "claim_differs_from_records",
+        "message": "The ticket and the records disagree on: booking reference."
+      }
+    ],
+    "meta": {
+      "model": "replay:gpt-6-luna",
+      "prompt_version": "analyze-v2",
+      "taxonomy_version": "1",
+      "latency_ms": {
+        "total": 1200,
+        "llm": 1100
+      },
+      "usage": null,
+      "estimated_cost_usd": null,
+      "policy_version": "1a37df7466c1"
+    }
+  },
+  "bookingServiceDown": {
+    "analysis_id": "00000000-0000-4000-8000-000000000000",
+    "external_id": null,
+    "advisory": true,
+    "interpretation": {
+      "summary": "The customer says their bank statement shows two payments of 89.00 EUR for the same booking and asks for one to be returned.",
+      "category": "payment",
+      "subcategory": "double_charge",
+      "intent": "get_refund",
+      "sentiment": "neutral",
+      "priority_suggestion": {
+        "level": "high",
+        "reason": "The customer reports being charged twice for the same booking."
+      },
+      "entities": {
+        "booking_reference": "PF-70005",
+        "airport": null,
+        "car_park": null,
+        "flight_time": null,
+        "flight_number": null,
+        "licence_plate": null,
+        "dates": [],
+        "amounts": []
+      },
+      "source": "llm"
+    },
+    "verified_facts": {
+      "source": "business_api",
+      "booking_reference_used": {
+        "value": "PF-70005",
+        "origin": "extracted"
+      },
+      "booking": {
+        "source": "booking_service",
+        "status": "unavailable",
+        "reason": "service_timeout",
+        "retrieved_at": null,
+        "data": null
+      },
+      "payment": {
+        "source": "payment_service",
+        "status": "not_looked_up",
+        "reason": "booking_not_verified",
+        "retrieved_at": null,
+        "data": null
+      },
+      "refund": {
+        "source": "refund_service",
+        "status": "not_looked_up",
+        "reason": "booking_not_verified",
+        "retrieved_at": null,
+        "data": null
+      },
+      "unknowns": [
+        "booking",
+        "payment",
+        "refund"
+      ]
+    },
+    "claim_checks": {
+      "source": "rules",
+      "checks": [
+        {
+          "field": "booking_reference",
+          "claimed": "PF-70005",
+          "claimed_from": "extracted",
+          "verified": null,
+          "outcome": "not_checkable",
+          "reason": "The booking couldn't be looked up."
+        }
+      ]
+    },
+    "policies": {
+      "source": "policy_retrieval",
+      "status": "retrieved",
+      "passages": [
+        {
+          "document_id": "payments",
+          "title": "Payments",
+          "passage_id": "payments#double-charges",
+          "text": "When a customer reports being charged twice, the agent checks the payment record for two settled charges on the same booking. A second settled charge is refunded in full. A pending authorisation that was never settled is not a double charge, and the agent explains that it will disappear.",
+          "score": 3.1555
+        },
+        {
+          "document_id": "refunds",
+          "title": "Refunds",
+          "passage_id": "refunds#eligibility",
+          "text": "A refund is due when a booking is cancelled within the cancellation terms, when the customer was charged more than once for the same booking, or when ParkFly could not provide the parking that was booked. Unused parking time is not refunded.",
+          "score": 1.2157
+        },
+        {
+          "document_id": "payments",
+          "title": "Payments",
+          "passage_id": "payments#failed-payments",
+          "text": "If a payment fails, no booking is created and the customer is not charged. A pending authorisation from the bank can remain visible for up to 7 days and then disappears without being collected. Agents ask the customer to book again rather than retrying a payment for them.",
+          "score": 1.1072
+        }
+      ]
+    },
+    "warnings": [
+      {
+        "code": "business_service_unavailable",
+        "message": "The booking service is unavailable (timeout); its information is unknown, not empty."
+      }
+    ],
+    "meta": {
+      "model": "replay:gpt-6-luna",
+      "prompt_version": "analyze-v2",
+      "taxonomy_version": "1",
+      "latency_ms": {
+        "total": 1200,
+        "llm": 1100
+      },
+      "usage": null,
+      "estimated_cost_usd": null,
+      "policy_version": "1a37df7466c1"
+    }
+  },
+  "paymentServiceDown": {
+    "analysis_id": "00000000-0000-4000-8000-000000000000",
+    "external_id": null,
+    "advisory": true,
+    "interpretation": {
+      "summary": "The customer says their bank statement shows two payments of 89.00 EUR for the same booking and asks for one to be returned.",
+      "category": "payment",
+      "subcategory": "double_charge",
+      "intent": "get_refund",
+      "sentiment": "neutral",
+      "priority_suggestion": {
+        "level": "high",
+        "reason": "The customer reports being charged twice for the same booking."
+      },
+      "entities": {
+        "booking_reference": "PF-70006",
+        "airport": null,
+        "car_park": null,
+        "flight_time": null,
+        "flight_number": null,
+        "licence_plate": null,
+        "dates": [],
+        "amounts": []
+      },
+      "source": "llm"
+    },
+    "verified_facts": {
+      "source": "business_api",
+      "booking_reference_used": {
+        "value": "PF-70006",
+        "origin": "extracted"
+      },
+      "booking": {
+        "source": "booking_service",
+        "status": "verified",
+        "reason": null,
+        "retrieved_at": "2026-12-07T08:30:01Z",
+        "data": {
+          "reference": "PF-70006",
+          "booking_id": "bk_70006",
+          "booking_status": "confirmed",
+          "airport": "Eindhoven Airport",
+          "car_park": {
+            "id": "EIN-P1",
+            "name": "ParkFly P1 Eindhoven",
+            "operator": "Kempen Parking BV"
+          },
+          "starts_at": "2026-12-16T06:00:00Z",
+          "ends_at": "2026-12-19T20:00:00Z",
+          "shuttle_included": false,
+          "vehicle_registration": "PE700F",
+          "customer_email_matches": true
+        }
+      },
+      "payment": {
+        "source": "payment_service",
+        "status": "unavailable",
+        "reason": "service_error",
+        "retrieved_at": null,
+        "data": null
+      },
+      "refund": {
+        "source": "refund_service",
+        "status": "verified",
+        "reason": null,
+        "retrieved_at": "2026-12-07T08:30:01Z",
+        "data": {
+          "refunds": []
+        }
+      },
+      "unknowns": [
+        "payment"
+      ]
+    },
+    "claim_checks": {
+      "source": "rules",
+      "checks": [
+        {
+          "field": "booking_reference",
+          "claimed": "PF-70006",
+          "claimed_from": "extracted",
+          "verified": "PF-70006",
+          "outcome": "matches",
+          "reason": "Booking found."
+        }
+      ]
+    },
+    "policies": {
+      "source": "policy_retrieval",
+      "status": "retrieved",
+      "passages": [
+        {
+          "document_id": "payments",
+          "title": "Payments",
+          "passage_id": "payments#double-charges",
+          "text": "When a customer reports being charged twice, the agent checks the payment record for two settled charges on the same booking. A second settled charge is refunded in full. A pending authorisation that was never settled is not a double charge, and the agent explains that it will disappear.",
+          "score": 1.4969
+        },
+        {
+          "document_id": "refunds",
+          "title": "Refunds",
+          "passage_id": "refunds#eligibility",
+          "text": "A refund is due when a booking is cancelled within the cancellation terms, when the customer was charged more than once for the same booking, or when ParkFly could not provide the parking that was booked. Unused parking time is not refunded.",
+          "score": 1.2157
+        },
+        {
+          "document_id": "payments",
+          "title": "Payments",
+          "passage_id": "payments#failed-payments",
+          "text": "If a payment fails, no booking is created and the customer is not charged. A pending authorisation from the bank can remain visible for up to 7 days and then disappears without being collected. Agents ask the customer to book again rather than retrying a payment for them.",
+          "score": 1.1072
+        }
+      ]
+    },
+    "warnings": [
+      {
+        "code": "business_service_unavailable",
+        "message": "The payment service is unavailable (error); its information is unknown, not empty."
+      }
+    ],
+    "meta": {
+      "model": "replay:gpt-6-luna",
+      "prompt_version": "analyze-v2",
+      "taxonomy_version": "1",
+      "latency_ms": {
+        "total": 1200,
+        "llm": 1100
+      },
+      "usage": null,
+      "estimated_cost_usd": null,
+      "policy_version": "1a37df7466c1"
+    }
+  },
+  "noPaymentRecord": {
+    "analysis_id": "00000000-0000-4000-8000-000000000000",
+    "external_id": null,
+    "advisory": true,
+    "interpretation": {
+      "summary": "The customer says their bank statement shows two payments of 89.00 EUR for the same booking and asks for one to be returned.",
+      "category": "payment",
+      "subcategory": "double_charge",
+      "intent": "get_refund",
+      "sentiment": "neutral",
+      "priority_suggestion": {
+        "level": "high",
+        "reason": "The customer reports being charged twice for the same booking."
+      },
+      "entities": {
+        "booking_reference": "PF-70003",
+        "airport": null,
+        "car_park": null,
+        "flight_time": null,
+        "flight_number": null,
+        "licence_plate": null,
+        "dates": [],
+        "amounts": []
+      },
+      "source": "llm"
+    },
+    "verified_facts": {
+      "source": "business_api",
+      "booking_reference_used": {
+        "value": "PF-70003",
+        "origin": "extracted"
+      },
+      "booking": {
+        "source": "booking_service",
+        "status": "verified",
+        "reason": null,
+        "retrieved_at": "2026-12-07T08:30:01Z",
+        "data": {
+          "reference": "PF-70003",
+          "booking_id": "bk_70003",
+          "booking_status": "confirmed",
+          "airport": "Rotterdam The Hague Airport",
+          "car_park": {
+            "id": "RTM-P2",
+            "name": "ParkFly P2 Rotterdam",
+            "operator": "Maas Parking BV"
+          },
+          "starts_at": "2026-12-09T06:00:00Z",
+          "ends_at": "2026-12-12T20:00:00Z",
+          "shuttle_included": true,
+          "vehicle_registration": "NP700C",
+          "customer_email_matches": true
+        }
+      },
+      "payment": {
+        "source": "payment_service",
+        "status": "not_found",
+        "reason": null,
+        "retrieved_at": "2026-12-07T08:30:01Z",
+        "data": null
+      },
+      "refund": {
+        "source": "refund_service",
+        "status": "verified",
+        "reason": null,
+        "retrieved_at": "2026-12-07T08:30:01Z",
+        "data": {
+          "refunds": []
+        }
+      },
+      "unknowns": [
+        "payment"
+      ]
+    },
+    "claim_checks": {
+      "source": "rules",
+      "checks": [
+        {
+          "field": "booking_reference",
+          "claimed": "PF-70003",
+          "claimed_from": "extracted",
+          "verified": "PF-70003",
+          "outcome": "matches",
+          "reason": "Booking found."
+        }
+      ]
+    },
+    "policies": {
+      "source": "policy_retrieval",
+      "status": "retrieved",
+      "passages": [
+        {
+          "document_id": "payments",
+          "title": "Payments",
+          "passage_id": "payments#invoices",
+          "text": "An invoice for a paid booking can be downloaded from the ParkFly account. Agents can send a copy on request to the email address on the booking.",
+          "score": 1.3132
+        },
+        {
+          "document_id": "payments",
+          "title": "Payments",
+          "passage_id": "payments#accepted-payment-methods",
+          "text": "ParkFly accepts iDEAL, credit and debit cards, and PayPal. The full price is charged when the booking is made. Parking at the car park itself cannot be paid for through ParkFly.",
+          "score": 1.0304
+        },
+        {
+          "document_id": "refunds",
+          "title": "Refunds",
+          "passage_id": "refunds#timelines",
+          "text": "Approved refunds are paid to the original payment method within 10 working days.",
+          "score": 0.845
+        }
+      ]
+    },
+    "warnings": [],
+    "meta": {
+      "model": "replay:gpt-6-luna",
+      "prompt_version": "analyze-v2",
+      "taxonomy_version": "1",
+      "latency_ms": {
+        "total": 1200,
+        "llm": 1100
+      },
+      "usage": null,
+      "estimated_cost_usd": null,
+      "policy_version": "1a37df7466c1"
+    }
+  },
+  "emailMismatch": {
+    "analysis_id": "00000000-0000-4000-8000-000000000000",
+    "external_id": null,
+    "advisory": true,
+    "interpretation": {
+      "summary": "The customer says their bank statement shows two payments of 89.00 EUR for the same booking and asks for one to be returned.",
+      "category": "payment",
+      "subcategory": "double_charge",
+      "intent": "get_refund",
+      "sentiment": "neutral",
+      "priority_suggestion": {
+        "level": "high",
+        "reason": "The customer reports being charged twice for the same booking."
+      },
+      "entities": {
+        "booking_reference": "PF-27741",
+        "airport": null,
+        "car_park": null,
+        "flight_time": null,
+        "flight_number": null,
+        "licence_plate": null,
+        "dates": [],
+        "amounts": []
+      },
+      "source": "llm"
+    },
+    "verified_facts": {
+      "source": "business_api",
+      "booking_reference_used": {
+        "value": "PF-27741",
+        "origin": "extracted"
+      },
+      "booking": {
+        "source": "booking_service",
+        "status": "verified",
+        "reason": null,
+        "retrieved_at": "2026-12-07T08:30:01Z",
+        "data": {
+          "reference": "PF-27741",
+          "booking_id": "bk_27741",
+          "booking_status": "confirmed",
+          "airport": "Amsterdam Schiphol",
+          "car_park": {
+            "id": "AMS-P3",
+            "name": "ParkFly P3 Schiphol",
+            "operator": "Polder Parking BV"
+          },
+          "starts_at": "2026-12-12T06:00:00Z",
+          "ends_at": "2026-12-19T20:00:00Z",
+          "shuttle_included": true,
+          "vehicle_registration": "XK123B",
+          "customer_email_matches": false
+        }
+      },
+      "payment": {
+        "source": "payment_service",
+        "status": "verified",
+        "reason": null,
+        "retrieved_at": "2026-12-07T08:30:01Z",
+        "data": {
+          "payment_status": "paid",
+          "booking_price": {
+            "value": "89.00",
+            "currency": "EUR"
+          },
+          "successful_charges": 2,
+          "charges": [
+            {
+              "transaction_reference": "tx_27741a",
+              "amount": {
+                "value": "89.00",
+                "currency": "EUR"
+              },
+              "status": "succeeded",
+              "method": "card",
+              "created_at": "2026-12-03T14:02:11Z"
+            },
+            {
+              "transaction_reference": "tx_27741b",
+              "amount": {
+                "value": "89.00",
+                "currency": "EUR"
+              },
+              "status": "succeeded",
+              "method": "card",
+              "created_at": "2026-12-03T14:02:19Z"
+            }
+          ]
+        }
+      },
+      "refund": {
+        "source": "refund_service",
+        "status": "verified",
+        "reason": null,
+        "retrieved_at": "2026-12-07T08:30:01Z",
+        "data": {
+          "refunds": []
+        }
+      },
+      "unknowns": []
+    },
+    "claim_checks": {
+      "source": "rules",
+      "checks": [
+        {
+          "field": "booking_reference",
+          "claimed": "PF-27741",
+          "claimed_from": "extracted",
+          "verified": "PF-27741",
+          "outcome": "matches",
+          "reason": "Booking found."
+        }
+      ]
+    },
+    "policies": {
+      "source": "policy_retrieval",
+      "status": "retrieved",
+      "passages": [
+        {
+          "document_id": "payments",
+          "title": "Payments",
+          "passage_id": "payments#double-charges",
+          "text": "When a customer reports being charged twice, the agent checks the payment record for two settled charges on the same booking. A second settled charge is refunded in full. A pending authorisation that was never settled is not a double charge, and the agent explains that it will disappear.",
+          "score": 2.8543
+        },
+        {
+          "document_id": "payments",
+          "title": "Payments",
+          "passage_id": "payments#accepted-payment-methods",
+          "text": "ParkFly accepts iDEAL, credit and debit cards, and PayPal. The full price is charged when the booking is made. Parking at the car park itself cannot be paid for through ParkFly.",
+          "score": 0.7012
+        },
+        {
+          "document_id": "refunds",
+          "title": "Refunds",
+          "passage_id": "refunds#eligibility",
+          "text": "A refund is due when a booking is cancelled within the cancellation terms, when the customer was charged more than once for the same booking, or when ParkFly could not provide the parking that was booked. Unused parking time is not refunded.",
+          "score": 0.7012
+        }
+      ]
+    },
+    "warnings": [
+      {
+        "code": "booking_customer_mismatch",
+        "message": "Booking PF-27741 belongs to a different email address than the ticket's sender. Check identity before sharing booking details."
+      }
+    ],
+    "meta": {
+      "model": "replay:gpt-6-luna",
+      "prompt_version": "analyze-v2",
+      "taxonomy_version": "1",
+      "latency_ms": {
+        "total": 1200,
+        "llm": 1100
+      },
+      "usage": null,
+      "estimated_cost_usd": null,
+      "policy_version": "1a37df7466c1"
+    }
+  },
+  "noRelevantPolicy": {
+    "analysis_id": "00000000-0000-4000-8000-000000000000",
+    "external_id": null,
+    "advisory": true,
+    "interpretation": {
+      "summary": "The customer says their bank statement shows two payments of 89.00 EUR for the same booking and asks for one to be returned.",
+      "category": "payment",
+      "subcategory": "double_charge",
+      "intent": "get_refund",
+      "sentiment": "neutral",
+      "priority_suggestion": {
+        "level": "high",
+        "reason": "The customer reports being charged twice for the same booking."
+      },
+      "entities": {
+        "booking_reference": "PF-27741",
+        "airport": null,
+        "car_park": null,
+        "flight_time": null,
+        "flight_number": null,
+        "licence_plate": null,
+        "dates": [],
+        "amounts": []
+      },
+      "source": "llm"
+    },
+    "verified_facts": {
+      "source": "business_api",
+      "booking_reference_used": {
+        "value": "PF-27741",
+        "origin": "extracted"
+      },
+      "booking": {
+        "source": "booking_service",
+        "status": "verified",
+        "reason": null,
+        "retrieved_at": "2026-12-07T08:30:01Z",
+        "data": {
+          "reference": "PF-27741",
+          "booking_id": "bk_27741",
+          "booking_status": "confirmed",
+          "airport": "Amsterdam Schiphol",
+          "car_park": {
+            "id": "AMS-P3",
+            "name": "ParkFly P3 Schiphol",
+            "operator": "Polder Parking BV"
+          },
+          "starts_at": "2026-12-12T06:00:00Z",
+          "ends_at": "2026-12-19T20:00:00Z",
+          "shuttle_included": true,
+          "vehicle_registration": "XK123B",
+          "customer_email_matches": true
+        }
+      },
+      "payment": {
+        "source": "payment_service",
+        "status": "verified",
+        "reason": null,
+        "retrieved_at": "2026-12-07T08:30:01Z",
+        "data": {
+          "payment_status": "paid",
+          "booking_price": {
+            "value": "89.00",
+            "currency": "EUR"
+          },
+          "successful_charges": 2,
+          "charges": [
+            {
+              "transaction_reference": "tx_27741a",
+              "amount": {
+                "value": "89.00",
+                "currency": "EUR"
+              },
+              "status": "succeeded",
+              "method": "card",
+              "created_at": "2026-12-03T14:02:11Z"
+            },
+            {
+              "transaction_reference": "tx_27741b",
+              "amount": {
+                "value": "89.00",
+                "currency": "EUR"
+              },
+              "status": "succeeded",
+              "method": "card",
+              "created_at": "2026-12-03T14:02:19Z"
+            }
+          ]
+        }
+      },
+      "refund": {
+        "source": "refund_service",
+        "status": "verified",
+        "reason": null,
+        "retrieved_at": "2026-12-07T08:30:01Z",
+        "data": {
+          "refunds": []
+        }
+      },
+      "unknowns": []
+    },
+    "claim_checks": {
+      "source": "rules",
+      "checks": [
+        {
+          "field": "booking_reference",
+          "claimed": "PF-27741",
+          "claimed_from": "extracted",
+          "verified": "PF-27741",
+          "outcome": "matches",
+          "reason": "Booking found."
+        }
+      ]
+    },
+    "policies": {
+      "source": "policy_retrieval",
+      "status": "none_relevant",
+      "passages": []
+    },
+    "warnings": [
+      {
+        "code": "low_retrieval_relevance",
+        "message": "No policy section matched the ticket's words. Check the policies manually: the search matches words, not meaning."
+      }
+    ],
+    "meta": {
+      "model": "replay:gpt-6-luna",
+      "prompt_version": "analyze-v2",
+      "taxonomy_version": "1",
+      "latency_ms": {
+        "total": 1200,
+        "llm": 1100
+      },
+      "usage": null,
+      "estimated_cost_usd": null,
+      "policy_version": "1a37df7466c1"
+    }
+  },
+  "policiesUnavailable": {
+    "analysis_id": "00000000-0000-4000-8000-000000000000",
+    "external_id": null,
+    "advisory": true,
+    "interpretation": {
+      "summary": "The customer says their bank statement shows two payments of 89.00 EUR for the same booking and asks for one to be returned.",
+      "category": "payment",
+      "subcategory": "double_charge",
+      "intent": "get_refund",
+      "sentiment": "neutral",
+      "priority_suggestion": {
+        "level": "high",
+        "reason": "The customer reports being charged twice for the same booking."
+      },
+      "entities": {
+        "booking_reference": "PF-27741",
+        "airport": null,
+        "car_park": null,
+        "flight_time": null,
+        "flight_number": null,
+        "licence_plate": null,
+        "dates": [],
+        "amounts": [
+          {
+            "value": "89.00",
+            "currency": "EUR"
+          }
+        ]
+      },
+      "source": "llm"
+    },
+    "verified_facts": {
+      "source": "business_api",
+      "booking_reference_used": {
+        "value": "PF-27741",
+        "origin": "extracted"
+      },
+      "booking": {
+        "source": "booking_service",
+        "status": "verified",
+        "reason": null,
+        "retrieved_at": "2026-12-07T08:30:01Z",
+        "data": {
+          "reference": "PF-27741",
+          "booking_id": "bk_27741",
+          "booking_status": "confirmed",
+          "airport": "Amsterdam Schiphol",
+          "car_park": {
+            "id": "AMS-P3",
+            "name": "ParkFly P3 Schiphol",
+            "operator": "Polder Parking BV"
+          },
+          "starts_at": "2026-12-12T06:00:00Z",
+          "ends_at": "2026-12-19T20:00:00Z",
+          "shuttle_included": true,
+          "vehicle_registration": "XK123B",
+          "customer_email_matches": true
+        }
+      },
+      "payment": {
+        "source": "payment_service",
+        "status": "verified",
+        "reason": null,
+        "retrieved_at": "2026-12-07T08:30:01Z",
+        "data": {
+          "payment_status": "paid",
+          "booking_price": {
+            "value": "89.00",
+            "currency": "EUR"
+          },
+          "successful_charges": 2,
+          "charges": [
+            {
+              "transaction_reference": "tx_27741a",
+              "amount": {
+                "value": "89.00",
+                "currency": "EUR"
+              },
+              "status": "succeeded",
+              "method": "card",
+              "created_at": "2026-12-03T14:02:11Z"
+            },
+            {
+              "transaction_reference": "tx_27741b",
+              "amount": {
+                "value": "89.00",
+                "currency": "EUR"
+              },
+              "status": "succeeded",
+              "method": "card",
+              "created_at": "2026-12-03T14:02:19Z"
+            }
+          ]
+        }
+      },
+      "refund": {
+        "source": "refund_service",
+        "status": "verified",
+        "reason": null,
+        "retrieved_at": "2026-12-07T08:30:01Z",
+        "data": {
+          "refunds": []
+        }
+      },
+      "unknowns": []
+    },
+    "claim_checks": {
+      "source": "rules",
+      "checks": [
+        {
+          "field": "booking_reference",
+          "claimed": "PF-27741",
+          "claimed_from": "extracted",
+          "verified": "PF-27741",
+          "outcome": "matches",
+          "reason": "Booking found."
+        },
+        {
+          "field": "amount",
+          "claimed": "89.00 EUR",
+          "claimed_from": "extracted",
+          "verified": "89.00 EUR",
+          "outcome": "matches",
+          "reason": "Equals the booking price."
+        }
+      ]
+    },
+    "policies": {
+      "source": "policy_retrieval",
+      "status": "unavailable",
+      "passages": []
+    },
+    "warnings": [
+      {
+        "code": "policy_retrieval_unavailable",
+        "message": "The policy library is unavailable; relevant policies are unknown, not absent. Check the policies manually."
+      }
+    ],
+    "meta": {
+      "model": "replay:gpt-6-luna",
+      "prompt_version": "analyze-v2",
+      "taxonomy_version": "1",
+      "latency_ms": {
+        "total": 1200,
+        "llm": 1100
+      },
+      "usage": null,
+      "estimated_cost_usd": null,
+      "policy_version": null
+    }
+  },
+  "partialFailure": {
+    "analysis_id": "00000000-0000-4000-8000-000000000000",
+    "external_id": null,
+    "advisory": true,
+    "interpretation": {
+      "summary": "The customer says their bank statement shows two payments of 89.00 EUR for the same booking and asks for one to be returned.",
+      "category": "payment",
+      "subcategory": "double_charge",
+      "intent": "get_refund",
+      "sentiment": "neutral",
+      "priority_suggestion": {
+        "level": "high",
+        "reason": "The customer reports being charged twice for the same booking."
+      },
+      "entities": {
+        "booking_reference": "PF-70006",
+        "airport": null,
+        "car_park": null,
+        "flight_time": null,
+        "flight_number": null,
+        "licence_plate": null,
+        "dates": [],
+        "amounts": []
+      },
+      "source": "llm"
+    },
+    "verified_facts": {
+      "source": "business_api",
+      "booking_reference_used": {
+        "value": "PF-70006",
+        "origin": "extracted"
+      },
+      "booking": {
+        "source": "booking_service",
+        "status": "verified",
+        "reason": null,
+        "retrieved_at": "2026-12-07T08:30:01Z",
+        "data": {
+          "reference": "PF-70006",
+          "booking_id": "bk_70006",
+          "booking_status": "confirmed",
+          "airport": "Eindhoven Airport",
+          "car_park": {
+            "id": "EIN-P1",
+            "name": "ParkFly P1 Eindhoven",
+            "operator": "Kempen Parking BV"
+          },
+          "starts_at": "2026-12-16T06:00:00Z",
+          "ends_at": "2026-12-19T20:00:00Z",
+          "shuttle_included": false,
+          "vehicle_registration": "PE700F",
+          "customer_email_matches": true
+        }
+      },
+      "payment": {
+        "source": "payment_service",
+        "status": "unavailable",
+        "reason": "service_error",
+        "retrieved_at": null,
+        "data": null
+      },
+      "refund": {
+        "source": "refund_service",
+        "status": "verified",
+        "reason": null,
+        "retrieved_at": "2026-12-07T08:30:01Z",
+        "data": {
+          "refunds": []
+        }
+      },
+      "unknowns": [
+        "payment"
+      ]
+    },
+    "claim_checks": {
+      "source": "rules",
+      "checks": [
+        {
+          "field": "booking_reference",
+          "claimed": "PF-70006",
+          "claimed_from": "extracted",
+          "verified": "PF-70006",
+          "outcome": "matches",
+          "reason": "Booking found."
+        }
+      ]
+    },
+    "policies": {
+      "source": "policy_retrieval",
+      "status": "unavailable",
+      "passages": []
+    },
+    "warnings": [
+      {
+        "code": "business_service_unavailable",
+        "message": "The payment service is unavailable (error); its information is unknown, not empty."
+      },
+      {
+        "code": "policy_retrieval_unavailable",
+        "message": "The policy library is unavailable; relevant policies are unknown, not absent. Check the policies manually."
+      }
+    ],
+    "meta": {
+      "model": "replay:gpt-6-luna",
+      "prompt_version": "analyze-v2",
+      "taxonomy_version": "1",
+      "latency_ms": {
+        "total": 1200,
+        "llm": 1100
+      },
+      "usage": null,
+      "estimated_cost_usd": null,
+      "policy_version": null
+    }
+  }
+}
