@@ -61,4 +61,5 @@ Residual risk: a crafted ticket can still bias the summary or the AI's priority 
 
 - **Local use:** no authentication. The service is meant to run on the developer's machine.
 - **Before any public deployment:** an API key required on every request, per-key rate limiting, and a hard monthly spend limit on the OpenAI account. A public deployment without all three is not allowed. The key stays server-side: the browser reaches the backend only through the Nuxt server proxy (D12).
-- **Keyless demo:** the replay provider ([ADR 0008](adr/0008-replay-llm-provider.md)) lets anyone run the demo locally without an OpenAI key. It doesn't exempt a public deployment from the rules above; whether a replay-only public demo needs lighter controls would be a new decision.
+- **Keyless demo:** the replay provider ([ADR 0008](adr/0008-replay-llm-provider.md)) lets anyone run the demo locally without an OpenAI key.
+- **Public replay-only demo (exception, [ADR 0018](adr/0018-public-replay-demo-on-vercel.md)):** allowed without the three controls above, only while the backend runs the replay provider with no `OPENAI_API_KEY` set, so it can't spend money. With a key or the `openai` provider, it's a live deployment and the rules above apply in full.

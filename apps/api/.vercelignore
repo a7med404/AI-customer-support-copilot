@@ -1,0 +1,7 @@
+# Not part of the deployed backend (docs/deployment.md).
+.venv/
+.env*
+tests/
+.pytest_cache/
+.ruff_cache/
+**/__pycache__/

@@ -22,6 +22,9 @@ htmlcov/
 # of earlier runs stay out of commits.
 eval-results/
 
+# Vercel CLI project links (docs/deployment.md)
+.vercel/
+
 # OS and editors
 .obsidian/
 .DS_Store

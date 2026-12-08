@@ -12,6 +12,10 @@ dependencies = [
     "uvicorn>=0.55.0",
 ]
 
+[tool.vercel]
+# The FastAPI app Vercel serves (docs/deployment.md): `app` in main.py.
+entrypoint = "main:app"
+
 [tool.uv]
 # An application, not a library: its packages (core, tickets, …) are imported from this folder,
 # which `uv run` commands are started in. Nothing is built or installed.
