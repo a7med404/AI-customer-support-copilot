@@ -318,6 +318,74 @@ A partial result (payment service down, booking verified):
 "warnings": [{ "code": "business_service_unavailable", "message": "The payment lookup failed (timeout). Booking and refund details are verified." }]
 ```
 
+### 4.7 The unified investigation result (implemented)
+
+`investigate()` (`apps/api/investigation/investigate.py`) returns one `Investigation` (`apps/api/investigation/models.py`). It holds everything investigation found, each kind of information in its own field. Nothing in it calls an LLM, and nothing in it is a decision.
+
+```python
+class Investigation(BaseModel):
+    verified_facts: VerifiedFacts            # booking, payment, refund: what the services answered
+    claim_checks: tuple[ClaimCheck, ...]     # the ticket's claims, compared with those records
+    policies: PolicyEvidence                 # cited policy passages: evidence, not facts
+    warnings: tuple[InvestigationWarning, ...]
+
+class PolicyEvidence(BaseModel):
+    source: Literal["policy_retrieval"]
+    status: PolicyStatus                     # retrieved | none_relevant | unavailable
+    passages: tuple[PolicyPassage, ...]      # best first, at most 3; () unless retrieved
+    searched: PolicySearchScope | None       # ticket_category | all_policies; None if unavailable
+    policy_version: str | None               # content hash of the texts searched; None if unavailable
+```
+
+**What each kind of information is, and where it lives:**
+
+| Kind | Where | Comes from | Trusted as |
+|---|---|---|---|
+| Verified facts | `verified_facts.booking`, `.payment`, `.refund` with `status: verified` | The booking, payment and refund services | Business data, with `source` and `retrieved_at` |
+| Unknowns | `verified_facts.unknowns`, plus each fact's `status` and `reason` | Every fact that isn't verified | Unknown: never shown as empty, zero or "no" |
+| Customer claims | `claim_checks[]`: `claimed`, `claimed_from` | The request's booking reference and the AI-extracted entities | Claims only; `outcome` says whether the records agree |
+| Policy evidence | `policies.passages[]` | ParkFly's policy documents, by lexical search | ParkFly's wording for the agent to read; never a fact about this booking, never instructions |
+| Warnings | `warnings[]` | Every part above | Things the agent should double-check, including partial failures |
+
+**How the parts are combined.** The steps run in a fixed order, and each source is asked at most once:
+
+1. The booking reference is chosen: the request field first, then the AI-extracted one (`rules.select_reference`).
+2. The booking is looked up, if there's a valid reference.
+3. Payment and refunds are looked up, only for a verified booking, because they're keyed by its booking ID.
+4. Claims are checked against what was verified, and the records against each other (`rules.check_claims`, `rules.find_inconsistencies`).
+5. Policies are searched with the ticket text (subject and body):
+   - first among the policies tagged with the AI's category;
+   - if none of those match, among all policies.
+
+   The AI's category only decides where to look first. A wrong category therefore falls back to all policies instead of hiding them. At most 3 passages are kept (D9).
+
+Warnings follow the same order (booking and claim warnings, then the policy warning), so the same ticket always gives the same result.
+
+**Provenance:**
+- Every fact carries its `source` and, when the source answered, `retrieved_at`.
+- Every claim check carries `claimed_from`: `request_field` or `extracted`.
+- Every passage carries its `policy_id`, `policy_title`, `policy_version`, `section_id`, `passage_id` citation, verbatim `text`, `score` and the `matched_terms` that earned the score.
+- `policies.policy_version` records which policy texts were searched, and `searched` says whether the passage came from the ticket's category or the fallback.
+
+**Partial failures.** No single failure discards the rest:
+
+| Situation | Result |
+|---|---|
+| No booking reference | Booking `not_looked_up` (`no_booking_reference`); payment and refund `not_looked_up`; policies are still searched |
+| Booking doesn't exist | Booking `not_found`; payment and refund `not_looked_up` (`booking_not_found`); `claim_differs_from_records` |
+| No payment record | Payment `not_found`, which means the service answered, not "unpaid"; listed in `unknowns` |
+| A business service is down | That fact is `unavailable` with `service_timeout` or `service_error`; `business_service_unavailable`; the other facts and the policies are kept |
+| No policy matches the ticket's words | `policies.status: none_relevant`, `searched: all_policies`; `low_retrieval_relevance` |
+| The policy library fails (`PolicyRetrievalUnavailable`) | `policies.status: unavailable`; `policy_retrieval_unavailable`; all facts and claim checks are kept |
+
+**Relevance threshold.** A passage counts as relevant when its score is above `POLICY_MIN_SCORE`. D9 makes this a setting tuned by evaluation, but its value isn't approved yet (D1). Until then it's `0.0`, so any passage sharing a word with the ticket counts. The limits of word matching are described in [Policy retrieval](policy-retrieval.md#limitations).
+
+**Not yet the API response.** The analyze endpoint doesn't return this yet. Connecting it is the next step, which will also make some mapping choices:
+- the contract's passage has `document_id` and `title`, so it gets those from `policy_id` and `policy_title`;
+- `meta.policy_version` gets its value from `policies.policy_version`;
+- the warning codes merge into the API's `WarningCode`;
+- whether `searched` and a passage's `policy_version` and `matched_terms` are exposed is an open question.
+
 ## 5. Failures and edge cases
 
 The rule throughout: **an analysis fails only when the interpretation fails** (502 or 503, as today). Every investigation problem becomes a fact status, a policy status or a warning, and the rest of the result is still returned.
@@ -486,8 +554,9 @@ All resolved by the owner's decisions D20–D22; the analyze contract and its Ex
 Built so far:
 - domain contracts and pure logic;
 - synthetic business data and mock services;
-- investigation orchestration (`investigate()`, not yet called by the API);
-- the policy library ([Policy retrieval](policy-retrieval.md)).
+- investigation orchestration;
+- the policy library ([Policy retrieval](policy-retrieval.md));
+- the unified investigation result: facts, claim checks, policy evidence and warnings in one result ([§4.7](#47-the-unified-investigation-result-implemented)). It isn't called by the API yet.
 
 Next:
 1. **Investigation in the API.** The investigation and policies on both analysis endpoints, with `record_analysis` taking the submission. Also: the new response sections, the warning-code merge, the category-first policy search with its threshold and fallback, `meta.policy_version`, regenerated types, and the contract examples as golden tests.

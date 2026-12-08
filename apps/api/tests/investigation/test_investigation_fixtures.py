@@ -6,7 +6,7 @@ from bookings.fixtures import FixtureBookingLookup, load_business_fixtures
 from investigation.investigate import BusinessServices, investigate
 from investigation.models import ClaimOutcome, FactStatus, InvestigationWarningCode
 from payments.fixtures import FixturePaymentLookup, FixtureRefundLookup
-from tests.support.investigation import NOW, request
+from tests.support.investigation import NOW, POLICIES, request
 
 
 @pytest.fixture
@@ -23,6 +23,7 @@ def run(services: BusinessServices, reference: str, email: str = "x@example.com"
     return investigate(
         request(f"About {reference}.", reference=reference, email=email, **entities),
         services,
+        POLICIES,
         now=lambda: NOW,
     )
 
@@ -32,8 +33,13 @@ def statuses(result) -> tuple[str, str, str]:
     return (f.booking.status.value, f.payment.status.value, f.refund.status.value)
 
 
+POLICY_CODES = {"low_retrieval_relevance", "policy_retrieval_unavailable"}
+
+
 def codes(result) -> set[str]:
-    return {w.code.value for w in result.warnings}
+    """The booking and payment warnings. These tickets ("About PF-…") share no word with any
+    policy, so the policy warning is left out here and tested on its own."""
+    return {w.code.value for w in result.warnings} - POLICY_CODES
 
 
 def test_double_charge_booking(services) -> None:

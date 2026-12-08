@@ -67,7 +67,8 @@ class PolicyLibrary(Protocol):
         self, query: str, *, limit: int = 3, categories: Iterable[Category] | None = None
     ) -> tuple[PolicyPassage, ...]:
         """The passages that best match the query, best first; () when none match.
-        `categories` limits the search to documents tagged with one of them."""
+        `categories` limits the search to documents tagged with one of them. Raises
+        `PolicyRetrievalUnavailable` when the library can't search."""
         ...
 
 

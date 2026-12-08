@@ -15,7 +15,7 @@ from investigation.models import (
     InvestigationWarningCode,
 )
 from payments.models import PaymentRecord, RefundRecord
-from tests.support.investigation import NOW, request
+from tests.support.investigation import NOW, POLICIES, request
 
 PARK = CarPark(
     id="AMS-P3", name="ParkFly P3 Schiphol", airport="Schiphol", operator="Polder", shuttle=True
@@ -80,7 +80,7 @@ class Fakes:
 
 
 def run(fakes: Fakes, **kwargs):
-    return investigate(request(**kwargs), fakes.services, now=lambda: NOW)
+    return investigate(request(**kwargs), fakes.services, POLICIES, now=lambda: NOW)
 
 
 def codes(result) -> list[str]:
