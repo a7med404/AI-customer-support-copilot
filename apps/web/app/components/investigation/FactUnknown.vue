@@ -42,7 +42,10 @@ const explanation = computed(() =>
       </p>
       <p class="mt-1 text-xs text-muted">
         {{ FACT_SOURCE_LABELS[props.source] }}<template v-if="props.retrievedAt">
-          · answered {{ formatDateTime(props.retrievedAt) }}
+          · answered <NuxtTime
+            :datetime="props.retrievedAt"
+            locale="en-GB" date-style="medium" time-style="short"
+          />
         </template>
       </p>
     </div>

@@ -124,7 +124,10 @@ const reference = computed(() => props.facts?.booking_reference_used ?? null)
         </p>
         <p class="text-xs text-muted">
           {{ FACT_SOURCE_LABELS[booking.source] }}<template v-if="booking.retrieved_at">
-            · answered {{ formatDateTime(booking.retrieved_at) }}
+            · answered <NuxtTime
+            :datetime="booking.retrieved_at"
+            locale="en-GB" date-style="medium" time-style="short"
+          />
           </template>
         </p>
       </template>

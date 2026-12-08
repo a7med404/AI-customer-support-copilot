@@ -93,7 +93,10 @@ function count(n: number, one: string, many: string): string {
           </ul>
           <p class="mt-2 text-xs text-muted">
             {{ FACT_SOURCE_LABELS[payment.source] }}<template v-if="payment.retrieved_at">
-              · answered {{ formatDateTime(payment.retrieved_at) }}
+              · answered <NuxtTime
+            :datetime="payment.retrieved_at"
+            locale="en-GB" date-style="medium" time-style="short"
+          />
             </template>
           </p>
         </template>
@@ -149,7 +152,10 @@ function count(n: number, one: string, many: string): string {
           </ul>
           <p class="mt-2 text-xs text-muted">
             {{ FACT_SOURCE_LABELS[refund.source] }}<template v-if="refund.retrieved_at">
-              · answered {{ formatDateTime(refund.retrieved_at) }}
+              · answered <NuxtTime
+            :datetime="refund.retrieved_at"
+            locale="en-GB" date-style="medium" time-style="short"
+          />
             </template>
           </p>
         </template>

@@ -69,7 +69,10 @@ onMounted(async () => {
               aria-hidden="true"
             />
             <span class="sr-only">Received</span>
-            <time :datetime="ticket.received_at">{{ formatDateTime(ticket.received_at) }}</time>
+            <NuxtTime
+              :datetime="ticket.received_at"
+              locale="en-GB" date-style="medium" time-style="short"
+            />
           </span>
           <span class="inline-flex items-center gap-1.5">
             <UIcon

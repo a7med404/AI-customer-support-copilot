@@ -61,7 +61,8 @@ describe('InboxList', () => {
     expect(text).toContain('Shuttle not here!!')
     expect(text).toContain(analysed.preview)
     expect(text).toContain('sam.devries@example.com')
-    expect(text).toContain(formatDateTime(analysed.received_at))
+    // Formatted in the browser's time zone (Europe/Amsterdam in tests).
+    expect(text).toContain('7 Dec 2026, 07:42')
   })
 
   it('says when a ticket has no subject', async () => {
