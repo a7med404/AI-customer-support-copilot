@@ -88,6 +88,8 @@ This is a target, not a scaffold to create up front: each folder is created by t
 
 **Who owns which data** ([ADR 0016](../adr/0016-data-lives-with-its-owner.md)): data a backend module reads at runtime lives in that module, and its path is resolved from the module's own file, never from the working directory. Evaluation assets are project-wide and live in `evaluation/`, because they measure the system as a whole rather than belong to one module.
 
+To see how these folders work together on a real request, read the [code walkthrough](code-walkthrough.md).
+
 ### Backend dependency rules
 
 The backend is organised by feature, one folder each, directly in `apps/api/` ([ADR 0015](../adr/0015-flat-feature-folders.md)).

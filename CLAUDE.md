@@ -319,6 +319,7 @@ Project documentation (read the relevant parts before planning a task):
 - `docs/product/data-and-privacy.md`: synthetic-data rules; never use real customer data.
 - `docs/api/README.md`: index of API contracts and their status; `docs/api/tickets-analyze.md`: the analyze endpoint contract.
 - `docs/architecture/overview.md`: system context, repository layout, backend and frontend rules, request flow.
+- `docs/architecture/code-walkthrough.md`: one ticket followed through the code, file by file; start here to learn the codebase.
 - `docs/architecture/grounding.md`: how verified facts, policies and LLM output interact; conflict handling.
 - `docs/architecture/draft-lifecycle.md`: draft states, versions and approval decisions.
 - `docs/architecture/policy-retrieval.md`: policy documents, lexical search, scoring and its limits.

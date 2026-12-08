@@ -1,0 +1,134 @@
+# Code walkthrough: follow one ticket
+
+This page follows one request through the code, from the agent's click to the answer on screen: **"Analyse ticket"** on a stored ticket (`POST /api/v1/tickets/{ticket_id}/analysis`). Read it with the files open. Each step names the file, the function, what it does and why it's a separate step.
+
+For the big picture first, see the [architecture overview](overview.md). For how trusted data and AI output are kept apart, see [grounding](grounding.md).
+
+## The path at a glance
+
+```
+Browser (Nuxt page)                apps/web/app/pages/tickets/[id].vue
+  → API helper                     apps/web/app/utils/tickets-api.ts
+  → Nuxt server proxy              apps/web/server/api/v1/[...path].ts
+  → FastAPI app                    apps/api/main.py
+  → HTTP handler                   apps/api/tickets/router.py         analyze_stored_ticket
+  → use case                       apps/api/tickets/use_cases.py      analyze_stored_ticket → record_analysis
+  → AI analysis                    apps/api/interpretation/analyze.py analyze_ticket
+  → provider (replay or OpenAI)    apps/api/providers/…               interpret
+  → output validation              apps/api/interpretation/output_validation.py
+  → stored on the ticket           apps/api/tickets/models.py, tickets/store.py
+  → response body                  apps/api/tickets/router.py         analysis_response → tickets/schemas.py
+  → shown to the agent             apps/web/app/components/ticket/AnalysisPanel.vue
+```
+
+## 0. Before any request: startup
+
+[`apps/api/main.py`](../../apps/api/main.py), `create_app`, is the only place that chooses implementations:
+
+- **Settings:** [`core/config.py`](../../apps/api/core/config.py) reads the environment and `apps/api/.env`. It decides whether the provider is `replay` or `openai`.
+- **Provider:** `build_interpretation_provider` creates the [replay provider](../../apps/api/providers/replay_provider.py) or the [OpenAI provider](../../apps/api/providers/openai_provider.py).
+- **Ticket store:** `build_ticket_store` creates the [in-memory store](../../apps/api/tickets/store.py) and fills it from [`tickets/data/seed-tickets.json`](../../apps/api/tickets/data/seed-tickets.json).
+- **Errors and routes:** it registers the error handlers ([`core/http_errors.py`](../../apps/api/core/http_errors.py)) and the routes ([`tickets/router.py`](../../apps/api/tickets/router.py) and [`core/health.py`](../../apps/api/core/health.py)).
+
+*Why here:* everything else depends on interfaces, not on concrete classes, so tests can pass a fake provider and an empty store to `create_app`.
+
+## 1. The agent clicks "Analyse ticket"
+
+[`apps/web/app/pages/tickets/[id].vue`](../../apps/web/app/pages/tickets/[id].vue): the button calls `analyze()`. That runs `ticketsApi.analyze` through `useApiAction` ([`composables/useApiAction.ts`](../../apps/web/app/composables/useApiAction.ts)), which tracks the pending and error state. When the call succeeds, the page reloads the ticket.
+
+[`utils/tickets-api.ts`](../../apps/web/app/utils/tickets-api.ts) sends `POST /api/v1/tickets/{id}/analysis` to the workspace's own server, never straight to the backend.
+
+[`server/api/v1/[...path].ts`](../../apps/web/server/api/v1/[...path].ts) proxies the request to FastAPI. The backend's address stays on the server. If the backend can't be reached, the proxy answers in the backend's error format, so the page handles one error format.
+
+*Why a proxy:* the browser never needs to know where the backend runs, and it never needs cross-origin rules (decision D12).
+
+## 2. The HTTP handler
+
+[`tickets/router.py`](../../apps/api/tickets/router.py), `analyze_stored_ticket`:
+
+- FastAPI supplies the store and the provider through `Depends` (`get_ticket_store`, `get_interpretation_provider`), so the handler doesn't create either.
+- It calls the use case with the same name, `use_cases.analyze_stored_ticket`.
+- It turns the result into the response body with `analysis_response`.
+
+*Why so thin:* handlers only translate between HTTP and the use cases. They contain no business rules, so the rules can be tested without HTTP.
+
+## 3. The use case
+
+[`tickets/use_cases.py`](../../apps/api/tickets/use_cases.py), `analyze_stored_ticket`:
+
+1. `get_ticket` loads the ticket, or raises `TicketNotFoundError` (which becomes a 404).
+2. `record_analysis` runs the analysis on **the ticket text only** (`ticket.submission.text`: subject and body). The customer's email and booking reference are never sent to the model.
+3. `ticket.with_analysis(...)` makes an updated copy of the ticket, and `store.replace` stores it.
+
+If the analysis fails, nothing is stored: the ticket keeps its status and any earlier analysis.
+
+`record_analysis` adds the bookkeeping the API contract needs: an analysis ID, the taxonomy version and the total latency.
+
+## 4. The AI analysis
+
+[`interpretation/analyze.py`](../../apps/api/interpretation/analyze.py), `analyze_ticket`, does three things:
+
+1. **Asks the provider:** `provider.interpret(ticket)`. This is one model call (ADR 0007), timed for `llm_latency_ms`.
+2. **Checks the output again:** `parse_provider_output` in [`output_validation.py`](../../apps/api/interpretation/output_validation.py). Providers promise valid output, but a faulty one mustn't slip through. It raises `InvalidProviderOutputError` (502).
+3. **Normalises:** `normalize_interpretation` converts entities to canonical formats, such as `PF-12345` or `14:30`. A malformed entity is dropped with a warning rather than failing the whole analysis.
+
+What a provider must return, and what the cleaned result looks like, are defined in [`interpretation/models.py`](../../apps/api/interpretation/models.py): `RawInterpretation` before validation, `Interpretation` after.
+
+*Why validate twice:* a valid JSON reply isn't necessarily a correct one. The use case checks the provider's output in application code, so no provider can bypass the contract.
+
+## 5. The provider
+
+The interface is in [`interpretation/provider_interface.py`](../../apps/api/interpretation/provider_interface.py). It's one method, `interpret(ticket) -> ProviderResult`. Which implementation runs was decided at startup (step 0):
+
+- **Replay** ([`providers/replay_provider.py`](../../apps/api/providers/replay_provider.py)) looks up a recorded answer by a hash of the ticket text and prompt version, using the files in [`providers/recordings/`](../../apps/api/providers/recordings/). An unknown ticket raises `NoReplayRecordingError` (422). It never makes up an answer.
+- **OpenAI** ([`providers/openai_provider.py`](../../apps/api/providers/openai_provider.py)):
+  1. builds the request from the versioned prompt ([`interpretation/prompts/`](../../apps/api/interpretation/prompts/)) plus the ticket rendered as JSON (`render_ticket`), so the customer's text can't pose as instructions;
+  2. asks for a strict JSON-schema structured output;
+  3. retries transient failures twice, and invalid output once with a correction;
+  4. returns the model, token usage and estimated cost with the result.
+
+*Why an interface:* the demo, the tests and the evaluation all run without paying for OpenAI, and the LLM vendor stays replaceable.
+
+## 6. Back out: response and screen
+
+`analysis_response` in the router builds `AnalyzeTicketResponse` from [`tickets/schemas.py`](../../apps/api/tickets/schemas.py). The response has three parts:
+- the interpretation;
+- warnings;
+- `meta`: model, prompt and taxonomy versions, latency, tokens and cost.
+
+These schemas are the public contract ([docs/api/tickets-analyze.md](../api/tickets-analyze.md)). The frontend's TypeScript types are generated from them (`pnpm api:types`).
+
+On screen, [`AnalysisPanel.vue`](../../apps/web/app/components/ticket/AnalysisPanel.vue) shows the result under the yellow "AI-generated" plate. Extracted details are marked "Not verified", because they're the customer's claims as the AI read them, not facts.
+
+## When something goes wrong
+
+| Problem | Raised in | Becomes | Mapped by |
+|---|---|---|---|
+| No such ticket | `tickets/use_cases.py` | 404 `ticket_not_found` | [`core/http_errors.py`](../../apps/api/core/http_errors.py) |
+| No replay recording | `providers/replay_provider.py` | 422 `no_replay_recording` | same |
+| The model's output breaks the contract | providers or `interpretation/output_validation.py` | 502 `llm_invalid_output` | same |
+| OpenAI down, timeout or bad key | `providers/openai_provider.py` | 503 `llm_unavailable` | same |
+| The backend can't be reached | the Nuxt proxy | 502 `backend_unreachable` | `apps/web/server/api/v1/[...path].ts` |
+
+The error classes live in [`core/errors.py`](../../apps/api/core/errors.py). The page turns error codes into messages for the agent in [`apps/web/app/utils/api-errors.ts`](../../apps/web/app/utils/api-errors.ts).
+
+## Built, but not on this path yet
+
+These modules work and are tested, but the analysis doesn't call them yet (Milestone 3):
+
+- **[`investigation/`](../../apps/api/investigation/)**: `investigate()` picks the booking reference and looks up the booking, payment and refunds. It turns each answer into a verified fact with its source, or an explained unknown, and compares the customer's claims with the records.
+- **[`bookings/`](../../apps/api/bookings/) and [`payments/`](../../apps/api/payments/)**: the lookup interfaces (`BookingLookup`, `PaymentLookup`, `RefundLookup`) and their mocks over synthetic data.
+- **[`policies/`](../../apps/api/policies/)**: the policy documents and the lexical search that finds the relevant sections ([policy retrieval](policy-retrieval.md)).
+
+When they're connected, step 3 gains an investigation after the AI analysis, and the response gains the `verified_facts`, `claim_checks` and `policies` sections.
+
+## Where to look for…
+
+| You want to… | Open |
+|---|---|
+| Change what the model is asked | `interpretation/prompts/` (a new file and version, never an edit) |
+| Change a label or category | [`docs/product/ticket-taxonomy.md`](../product/ticket-taxonomy.md), then `core/taxonomy.py` |
+| Add an endpoint | `tickets/router.py` and `tickets/schemas.py`, then regenerate the frontend types |
+| See what the API promises | [`docs/api/`](../api/README.md) |
+| Run the AI evaluation | [`docs/evaluation.md`](../evaluation.md) and `apps/api/evaluation/` |
+| See the tests for a feature | `apps/api/tests/<feature>/`, with endpoint tests in `apps/api/tests/api/` |

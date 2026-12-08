@@ -62,6 +62,6 @@ apps/api/
                        # api/ holds the HTTP endpoint tests (TestClient), support/ shared helpers
 ```
 
-Inside a feature, file names say what a file holds: `models.py` (data shapes), `use_cases.py` or a verb-named file such as `analyze.py` and `investigate.py` (use cases), `rules.py` or `ranking.py` (pure logic), `lookup.py`, `store.py` or `library.py` (an interface for getting data, sometimes with its in-memory implementation), `fixtures.py` (mocks over synthetic data), and `router.py` and `schemas.py` (HTTP). Interfaces sit next to their feature; only `main.py` chooses implementations.
+Inside a feature, file names say what a file holds: `models.py` (data shapes), `use_cases.py` or a verb-named file such as `analyze.py` and `investigate.py` (use cases), `rules.py` or `ranking.py` (pure logic), `lookup.py`, `store.py` or `library.py` (an interface for getting data, sometimes with its in-memory implementation), `fixtures.py` (mocks over synthetic data), and `router.py` and `schemas.py` (HTTP). [Code walkthrough](../../docs/architecture/code-walkthrough.md) follows one ticket through these files. Interfaces sit next to their feature; only `main.py` chooses implementations.
 
 Data a module reads at runtime lives in that module and is found from the module's own location, so commands work from any working directory ([ADR 0016](../../docs/adr/0016-data-lives-with-its-owner.md)).
