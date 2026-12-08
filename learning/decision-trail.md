@@ -8,8 +8,8 @@ Every important decision, why it was made, and what it led to. Decisions are num
 |---|---|---|
 | [ADR 0002](../docs/adr/0002-human-in-the-loop-assist.md): assist agents, never act autonomously | A wrong refund or a wrong message to a customer is expensive and hard to undo | No send endpoint anywhere; `advisory: true` on every analysis; human approval in Milestone 4 ([human in the loop](concepts/human-in-the-loop.md)) |
 | [ADR 0004](../docs/adr/0004-grounding-and-untrusted-input.md): facts from lookups, policies from retrieval, the LLM never a source of facts | Models invent plausible numbers and dates | Separate response sections with a `source` each ([grounding](concepts/grounding-and-trust-levels.md)); customer text treated as untrusted ([prompt injection](concepts/prompts-and-injection.md)) |
-| [ADR 0007](../docs/adr/0007-single-llm-call-deterministic-decisions.md) and D2: one LLM call per analysis; the next action by a decision table | Cheaper, faster, testable, explainable | The pipeline in the [code walkthrough](../docs/architecture/code-walkthrough.md); the decision table waits for D1 |
-| [ADR 0006](../docs/adr/0006-classification-and-escalation.md) and D1: AI classifies, deterministic rules escalate (**D1 open**) | Escalation must be predictable and auditable | The taxonomy's rules R1–R7; nothing built for them yet |
+| [ADR 0007](../docs/adr/0007-single-llm-call-deterministic-decisions.md) and D2: one LLM call per analysis; the next action by a decision table | Cheaper, faster, testable, explainable | The pipeline in the [code walkthrough](../docs/architecture/code-walkthrough.md); the decision table is decided (D1) and built next |
+| [ADR 0006](../docs/adr/0006-classification-and-escalation.md) and D1 (decided 2026-12-08): AI classifies, deterministic rules escalate | Escalation must be predictable and auditable | The taxonomy's rules R1–R7 and the ordered next-action table; the decision layer is built next |
 
 ## Chain 2: running without a paid model
 
@@ -29,7 +29,7 @@ Every important decision, why it was made, and what it led to. Decisions are num
 | D20: payment and refunds only for a verified booking | They're keyed by booking ID; guessing would mix up customers | `not_looked_up` with `booking_not_verified` instead of a guess |
 | D19: investigation runs inside the analysis; no separate endpoint for now | One request, one LLM call, and the interpretation never comes from a client | Both analysis endpoints return `verified_facts`, `claim_checks` and `policies` (M3.6) |
 | ADR 0014 decision 10: lexical retrieval written in-house | No new infrastructure for about 35 passages; easy to explain | [Lexical retrieval (BM25)](concepts/lexical-retrieval-bm25.md) |
-| D9: thresholds are settings, tuned by evaluation (**values wait on D1**) | Magic numbers hide decisions | The policy relevance threshold is `0.0` until evaluation tunes it |
+| D9: thresholds are settings, tuned by evaluation (initial values approved with D1) | Magic numbers hide decisions | The policy relevance threshold is `0.0` until evaluation tunes it |
 
 ## Chain 4: the workspace
 
@@ -52,8 +52,9 @@ Every important decision, why it was made, and what it led to. Decisions are num
 
 | Decision | Blocks | Note |
 |---|---|---|
-| **D1**: taxonomy, escalation rules, next-action table, thresholds | The decision layer (final priority, next action), threshold values | The most important open decision |
 | **D5**: second candidate model and cost ceiling | Picking the production model | One model measured so far |
 | D10: size of the urgent test sample | Trusting urgent-recall numbers | Milestone 5 |
 | D16: approver identity without authentication | Approval in Milestone 4 | |
 | D18: draft lifecycle and representation | Response drafting in Milestone 4 | [Draft lifecycle](../docs/architecture/draft-lifecycle.md) |
+
+D1 (taxonomy, rules, next actions) was decided on 2026-12-08: see [D1 decisions](../docs/open-decisions.md#d1-decisions-2026-12-08).

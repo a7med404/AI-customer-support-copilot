@@ -1,6 +1,6 @@
 # `POST /api/v1/tickets/analyze`
 
-Status: PROPOSED contract, awaiting approval with the taxonomy (D1). Labels and the entity fields come from the [ticket taxonomy](../product/ticket-taxonomy.md) (see [entities](../product/ticket-taxonomy.md#entities-canonical-list)); the rules for which data is trusted are in [Grounding](../architecture/grounding.md).
+Status: APPROVED, with the taxonomy (D1, 2026-12-08). Labels and the entity fields come from the [ticket taxonomy](../product/ticket-taxonomy.md) (see [entities](../product/ticket-taxonomy.md#entities-canonical-list)); the rules for which data is trusted are in [Grounding](../architecture/grounding.md).
 
 Analyses one support ticket and returns an advisory analysis for a human agent. It doesn't send anything, change any booking, or store the ticket. Clients are the Nuxt agent workspace (through its server proxy, see [API contracts](README.md#frontend-integration)), the evaluation runner and developers using Swagger.
 
@@ -434,7 +434,7 @@ The investigation sections are delivered: both analysis endpoints (`POST /api/v1
 | Request validation, `analysis_id`, `external_id`, `advisory`, `meta.latency_ms.total` | 1 |
 | `interpretation`, LLM fields in `meta` (`model`, `prompt_version`, `taxonomy_version`, `latency_ms.llm`, `usage`, `estimated_cost_usd`), `warnings` (only `invalid_entity_dropped` until Milestone 3) | 2 |
 | `verified_facts`, `claim_checks`, `policies`, the other warning codes, `meta.policy_version` (investigation, [design](../architecture/investigation.md)) | 3 (delivered) |
-| `decision` (priority and next action), `meta.rules_version` | 3, after D1 |
+| `decision` (priority and next action), `meta.rules_version` | 3 (next; D1 is decided) |
 
 Owner decisions for Milestone 2:
 - `warnings` is delivered from Milestone 2, because entity normalisation already produces `invalid_entity_dropped`; an empty list means no warnings.

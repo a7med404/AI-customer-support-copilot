@@ -15,7 +15,7 @@ Investigation isn't part of the API response yet: the analysis endpoints still r
 | Policies are documents, not an API; retrieval is lexical | [ADR 0005](../adr/0005-tech-stack.md) |
 | Data is synthetic only | [Data and privacy](../product/data-and-privacy.md) |
 
-Already proposed (in the [analyze contract](../api/tickets-analyze.md) and [grounding](grounding.md), PROPOSED with D1):
+Already proposed (in the [analyze contract](../api/tickets-analyze.md) and [grounding](grounding.md), approved with D1):
 - the `verified_facts` and `policies` response sections;
 - the four fact statuses;
 - reference selection;
@@ -23,7 +23,7 @@ Already proposed (in the [analyze contract](../api/tickets-analyze.md) and [grou
 
 This document keeps all of them and adds only what the review brief found missing. Each addition is marked **NEW** and listed in [ADR 0014](../adr/0014-investigation-provenance-and-claim-checks.md) for review.
 
-**Investigation** here means the part of an analysis that collects trusted information: verified facts from booking, payment and refund lookups, plus relevant policies. It produces no business decision. Final priority and the next action come later in Milestone 3, from the escalation rules and the decision table, and they wait for **D1**.
+**Investigation** here means the part of an analysis that collects trusted information: verified facts from booking, payment and refund lookups, plus relevant policies. It produces no business decision. Final priority and the next action come later in Milestone 3, from the escalation rules and the decision table, decided with **D1** (2026-12-08).
 
 ## 1. Where investigation fits
 
@@ -35,7 +35,7 @@ flowchart LR
     inv --> facts[Verified facts<br/>booking, payment, refund]
     inv --> checks[Claim checks<br/>NEW]
     inv --> pol[Policies]
-    facts --> dec[Decision<br/>rules + table, needs D1]
+    facts --> dec[Decision<br/>rules + table, D1 decided]
     interp --> dec
     facts & checks & pol & dec --> resp[Analysis response]
 ```
@@ -101,7 +101,7 @@ The lookups run one after another (payment and refund need the booking's ID). Th
 | `investigate` | `investigation/investigate.py` | Orchestrates the steps above, turns outcomes into fact statuses, collects warnings, stamps `retrieved_at` | Interprets facts (that's the rules' job) |
 | Claim and consistency checks | `investigation/rules.py` | Compare what the ticket says with verified records, and payments with their booking | Change a fact or a label |
 | `PolicyLibrary` | `policies/library.py` (interface and Markdown loader), ranking in `policies/ranking.py` | Return up to 3 cited passages for a category and text | Follow instructions found in a policy text |
-| Escalation rules, decision table | pure rules, after D1 | Read verified facts and labels | Read customer claims or unverified values as facts |
+| Escalation rules, decision table | pure rules (D1 decided) | Read verified facts and labels | Read customer claims or unverified values as facts |
 
 ## 4. Contracts
 
@@ -378,7 +378,7 @@ Warnings follow the same order (booking and claim warnings, then the policy warn
 | No policy matches the ticket's words | `policies.status: none_relevant`, `searched: all_policies`; `low_retrieval_relevance` |
 | The policy library fails (`PolicyRetrievalUnavailable`) | `policies.status: unavailable`; `policy_retrieval_unavailable`; all facts and claim checks are kept |
 
-**Relevance threshold.** A passage counts as relevant when its score is above `POLICY_MIN_SCORE`. D9 makes this a setting tuned by evaluation, but its value isn't approved yet (D1). Until then it's `0.0`, so any passage sharing a word with the ticket counts. The limits of word matching are described in [Policy retrieval](policy-retrieval.md#limitations).
+**Relevance threshold.** A passage counts as relevant when its score is above `POLICY_MIN_SCORE`. D9 makes this a setting tuned by evaluation; it isn't one of the initial values approved with D1. Until then it's `0.0`, so any passage sharing a word with the ticket counts. The limits of word matching are described in [Policy retrieval](policy-retrieval.md#limitations).
 
 **In the API.** Both analysis endpoints return the investigation in the same response as the interpretation (D19). `tickets/use_cases.record_analysis` runs it after the AI call, with the backend's own validated interpretation; the request can't carry an interpretation or facts, because unknown fields are rejected. A stored ticket keeps the investigation in its `AnalysisRecord` and returns it unchanged until it's analysed again. The mapping to the [contract](../api/tickets-analyze.md):
 - `verified_facts` and `claim_checks.checks` are these models as they are;
@@ -409,7 +409,7 @@ The rule throughout: **an analysis fails only when the interpretation fails** (5
 
 Further rules:
 - **Multiple possible bookings by email or name can't happen**, by design: SupportPilot never searches bookings by customer email or name. A ticket's sender is untrusted, and searching by it would let anyone list another person's bookings. Lookups are by reference only. The only "multiple bookings" case is several references in one ticket (above).
-- **A record found but inconsistent is still shown as recorded.** Investigation reports the disagreement; it doesn't pick a winner. Whether a rule should treat an inconsistent payment as verified is a question for D1 (see [open decisions](../open-decisions.md)).
+- **A record found but inconsistent is still shown as recorded.** Investigation reports the disagreement; it doesn't pick a winner. D1 decided how rules treat it: R1 and R3 still use the booking, while R4 (duplicate charge) needs consistent payment data ([taxonomy](../product/ticket-taxonomy.md#escalation-rules)).
 - **Never a negative from an unknown:** `refund.data.refunds: []` (verified) means "no refunds exist", while `refund.status: unavailable` means "we don't know". The type keeps them apart, and `unknowns` lists the second.
 
 ## 6. Synthetic data and mock services
@@ -490,7 +490,7 @@ No test calls OpenAI. Interpretation comes from the replay provider or fakes.
 ### A. Investigation inside the analysis, not a separate endpoint
 
 - **Problem:** the agent needs facts and the AI's reading together, consistent with each other.
-- **Why:** one analysis is one consistent picture, built from one interpretation, and the contract already plans it this way. Rules (after D1) need both in the same place.
+- **Why:** one analysis is one consistent picture, built from one interpretation, and the contract already plans it this way. Rules (D1) need both in the same place.
 - **Alternatives:**
   - a separate `POST /tickets/{id}/investigation` that re-runs lookups without the LLM;
   - the frontend calling lookups itself, which is rejected because it moves trust decisions into the browser.
@@ -549,7 +549,7 @@ All resolved by the owner's decisions D20–D22; the analyze contract and its Ex
 | The roadmap says fixtures are "generated by a script" | Hand-written scenario fixtures first, a generator for evaluation volume (D21) |
 | The contract's fact objects have no `source` field per record | Add `source` per record (`booking_service`, …); the section-level `source: business_api` stays |
 | The contract's `policies` has no status | Add `status` (`retrieved`, `none_relevant`, `unavailable`) |
-| The decision section (rules, next action) is part of Milestone 3 | It stays in Milestone 3 but needs **D1**. The investigation sections don't depend on D1 and can ship first |
+| The decision section (rules, next action) is part of Milestone 3 | It stays in Milestone 3. The investigation sections shipped first; D1 was decided on 2026-12-08 |
 
 ## 11. Recommended implementation order (M3.2 onward)
 
@@ -564,7 +564,7 @@ Built so far:
 Next:
 1. ~~**Investigation in the API.**~~ Done. The investigation and policies on both analysis endpoints, with `record_analysis` taking the submission. Also: the new response sections, the warning-code merge, the category-first policy search with its threshold and fallback, `meta.policy_version`, regenerated types, and the contract examples as golden tests.
 2. ~~**Workspace.**~~ Done (FE-4): verified booking and payment panels, unknowns, claim checks, the policies panel, warnings, display mappings and component tests.
-3. **Decision layer, after D1 is approved.** Rules R1 to R7, the next-action table, the `decision` section and `meta.rules_version`.
+3. **Decision layer (D1 decided 2026-12-08; next).** Rules R1 to R7, the next-action table, the `decision` section and `meta.rules_version`.
 4. **Evaluation extension.** Business scenarios in the development set; fact-status, claim-check, rules-fired and next-action accuracy; policy recall at 3.
 
-Steps 1 and 2 don't depend on D1, so they can start while D1 is reviewed.
+Steps 1 and 2 are done; step 3 can start now that D1 is decided.

@@ -1,6 +1,6 @@
 # Ticket taxonomy
 
-Status: **PROPOSED, revised after the independent review; awaiting approval (D1).** This is the single source for the labels SupportPilot predicts, the entities it extracts, the escalation rules, the next-action table and the evaluation labels. Code enums and rule implementations must match it. All numeric thresholds are initial, configurable values ([D9](../open-decisions.md)).
+Status: **DECIDED (D1, owner approval 2026-12-08).** This is the single source for the labels SupportPilot predicts, the entities it extracts, the escalation rules, the next-action table and the evaluation labels. Code enums and rule implementations must match it. All numeric thresholds are initial, configurable values ([D9](../open-decisions.md)).
 
 A ticket gets five labels:
 
@@ -98,45 +98,74 @@ Every document and the API contract refer to this list. All entities are **AI in
 | Priority | Definition | First-response target (fictional ParkFly policy) |
 |---|---|---|
 | `urgent` | The customer is blocked right now or within hours at the car park or airport, or the vehicle has been stolen | 15 minutes |
-| `high` | Money is wrong (double charge, disputed refund), vehicle damage or break-in, travel within 48 hours, a legal or chargeback threat, or a possibly blocked customer whose booking can't be verified | 2 hours |
+| `high` | Money is wrong (double charge, disputed refund), vehicle damage or break-in, travel within 48 hours, a legal or chargeback threat, or a customer reporting a blocking problem whose booking can't be verified | 2 hours |
 | `normal` | A request that needs action but isn't time-critical, including lost property | 24 hours |
 | `low` | Information, feedback, invoices, spam | 72 hours |
 
+**Thresholds** (D9: configuration, initial values approved with D1):
+
+| Value | Default |
+|---|---|
+| R1 window around the booking | 3 h before `starts_at` to 3 h after `ends_at` |
+| R3 imminent-travel window | 48 h after `received_at` |
+
+### How the final priority is decided
+
+1. The LLM suggests a priority from the text (`priority_suggestion`).
+2. Every escalation rule below is evaluated. Rules don't depend on each other's order; each one fires or doesn't.
+3. **Rules can only raise priority.** The final priority is the highest of the AI suggestion and every fired rule.
+4. Each fired rule is reported with its reason, for example which booking times for R1 or which phrase for R6.
+
 ### Escalation rules
 
-The LLM suggests a priority from the text. These deterministic rules then run on labels, entities, the ticket's `received_at`, the ticket text (R6 only) and **verified facts**. Rules can only raise priority. The final priority is the highest of the AI suggestion and every rule that fires.
+Definitions used by the rules:
+- **Blocking subcategories:** `cannot_find_car_park`, `shuttle_not_arrived`, `entry_refused`, `vehicle_not_ready`, `keys_issue`. Each belongs to `arrival_access` or `vehicle_return`.
+- **Booking active:** the booking is `verified`, its status is `confirmed`, and `received_at` falls between 3 h before `starts_at` and 3 h after `ends_at`.
+- **Consistent payment data:** no `business_data_inconsistent` finding about the payment's charges.
 
-| Rule | Condition | Raises to | Driven by |
-|---|---|---|---|
-| `R1_active_booking_blocked` | Blocking subcategory, booking `verified` with status `confirmed`, and `received_at` falls between 3 h before `starts_at` and 3 h after `ends_at` | `urgent` | Verified booking times + AI subcategory |
-| `R2_vehicle_theft` | Subcategory `vehicle_theft` | `urgent` | AI subcategory |
-| `R3_imminent_travel` | Category `booking` or `cancellation`, booking `verified` and `confirmed`, `starts_at` within 48 h after `received_at` | `high` | Verified booking start + AI category |
-| `R4_duplicate_charge_confirmed` | Payment facts show more than one successful charge for the booking | `high` | Verified payments only |
-| `R5_vehicle_damage_or_break_in` | Subcategory `vehicle_damage` or `vehicle_break_in` | `high` | AI subcategory |
-| `R6_legal_or_chargeback_threat` | Ticket text matches the versioned threat phrase list (for example "chargeback", "legal action", "lawyer", "solicitor", "small claims court") | `high` | Deterministic text match |
-| `R7_unverified_booking_blocked` | Blocking subcategory and booking not `verified` (`not_found`, `not_looked_up` or `unavailable`) | `high` | Fact status + AI subcategory |
+| Rule | Triggers when | Evidence it needs | Raises to | Verified data required? | When data is unknown |
+|---|---|---|---|---|---|
+| `R1_active_booking_blocked` | Blocking subcategory **and** booking active | AI subcategory; verified booking status and times; `received_at` | `urgent` | Yes: the booking | Doesn't fire. R7 covers the unverified case |
+| `R2_vehicle_theft` | Subcategory `vehicle_theft` | AI subcategory | `urgent` | No | Fires regardless: theft strands the customer and needs the police, whatever the records say |
+| `R3_imminent_travel` | Category `booking` or `cancellation`, booking `verified` and `confirmed`, `starts_at` within 48 h after `received_at` | AI category; verified booking status and start | `high` | Yes: the booking | Doesn't fire. A missing booking is never read as "no travel soon"; the AI suggestion still applies |
+| `R4_duplicate_charge_confirmed` | Payment `verified` with more than one successful charge, **and** consistent payment data | Verified payment record | `high` | Yes: the payment | Doesn't fire. "Charged twice" in the text alone is a claim, so the AI suggestion still applies |
+| `R5_vehicle_damage_or_break_in` | Subcategory `vehicle_damage` or `vehicle_break_in` | AI subcategory | `high` | No | Fires regardless |
+| `R6_legal_or_chargeback_threat` | The ticket text matches the R6 phrase list (below) | Ticket subject and body | `high` | No | Fires regardless; the matched phrase is shown |
+| `R7_unverified_booking_blocked` | Blocking subcategory, booking **not** `verified` (`not_found`, `not_looked_up` or `unavailable`), **and** the AI intent is not `get_information` | AI subcategory and intent; booking fact status | `high` | No: it exists for the unverified case | This *is* the unknown case: an unverified booking gets a `high` floor, never `urgent` by itself |
 
-Each fired rule is reported with its reason (for example which phrase matched for R6, which booking times for R1).
+**Why only R1 and R2 reach `urgent`:** both rest on something exact. R1 rests on a verified, active booking; R2 on a stolen vehicle. Every other rule stops at `high`, which limits costly false urgent escalations. When the text itself shows urgency, the AI suggestion can still make a ticket `urgent`.
+
+**R7 and ordinary questions:** a blocking subcategory with intent `get_information` is a question about access, not a reported disruption ("How do I find the car park?"). R7 doesn't fire for it, so it gets no `high` floor; the AI suggestion still applies. A customer reporting a problem or asking for status ("Where's the shuttle? I've waited 40 minutes") keeps the floor.
+
+**Records that disagree** (`business_data_inconsistent`): R1 and R3 read one record, the booking, so they still use it. R4 needs consistent payment data, because a payment that disagrees with its booking can't confirm a duplicate charge.
+
+**Sentiment and claims:** no rule reads sentiment, and no rule reads claim checks. Frustration or anger alone never raises priority, and only verified facts can confirm what a customer claims.
+
+#### R6 phrase list (version 1)
+
+Matched case-insensitively as whole words or phrases in the ticket's subject and body. The list is versioned with `rules_version`, and the matched phrase is shown to the agent.
+
+`chargeback` · `charge back` · `dispute the charge with my bank` · `legal action` · `take legal steps` · `lawyer` · `solicitor` · `attorney` · `sue` · `small claims` · `court` · `consumer protection` · `trading standards`
+
+Known limitation: R6 matches text, so a customer, or an injected message, can add a phrase to reach `high`. It can't reach `urgent`, the phrase is shown, and a false `high` costs far less than a missed legal threat.
 
 #### Changes from the reviewed version
 
 | Rule | Before | After | Why |
 |---|---|---|---|
-| R1 | Any `arrival_access`/`vehicle_return` ticket with booking active or within 6 h | Blocking subcategories only, `confirmed` bookings only, 3 h window around the booking | A money dispute raised at the car park isn't urgent; a question five hours before arrival isn't either. The narrower window and subcategory set cut false urgent escalations while still catching a customer stuck at the gate or waiting for their car. Still driven by verified booking times |
-| R2 | `theft_or_loss` → `urgent` | `vehicle_theft` → `urgent` only | Theft of the vehicle strands the customer and involves police, so it stays urgent. Lost property is now its own subcategory with no rule (normal). Break-ins moved to R5 |
+| R1 | Any `arrival_access`/`vehicle_return` ticket with booking active or within 6 h | Blocking subcategories only, `confirmed` bookings only, 3 h window around the booking | A money dispute raised at the car park isn't urgent; a question five hours before arrival isn't either |
+| R2 | `theft_or_loss` → `urgent` | `vehicle_theft` → `urgent` only | Theft of the vehicle strands the customer and involves the police. Lost property is its own subcategory with no rule (`normal`); break-ins moved to R5 |
 | R3 | Any booking starting within 48 h | Adds: booking `confirmed` | A cancelled or pending booking has no imminent travel to protect |
-| R4 | Unchanged | Unchanged | Already purely verified-fact driven |
-| R5 | `vehicle_damage` → `high` | Adds `vehicle_break_in` | Break-in (items stolen from the vehicle) is serious but not time-critical once reported |
-| R6 | Sentiment `very_negative` → `high` | Legal or chargeback threat phrases → `high`; sentiment no longer used | Sentiment alone must not set operational urgency: an angry customer with an invoice question isn't high priority. A legal or chargeback threat has a concrete business consequence, and a phrase list is deterministic and auditable |
-| R7 | Unverified booking on any access/return ticket → `urgent` | Blocking subcategory only → `high` | Raising every unverifiable access ticket to urgent would let a typo or a fake reference trigger the most expensive escalation, and would fire for past events too. `high` keeps a 2-hour floor; if the text itself shows urgency, the AI suggestion still makes it `urgent`, and rules never lower it |
+| R4 | More than one successful charge | Adds: consistent payment data | Inconsistent records can't confirm a duplicate (D1, 2026-12-08) |
+| R5 | `vehicle_damage` → `high` | Adds `vehicle_break_in` | Serious, but not time-critical once reported |
+| R6 | Sentiment `very_negative` → `high` | Legal or chargeback phrases → `high` (list v1 above); sentiment not used | Anger doesn't measure time-criticality; a legal threat has a concrete consequence |
+| R7 | Unverified booking on any access/return ticket → `urgent` | Blocking subcategory, intent not `get_information` → `high` | Unverifiable access tickets mustn't trigger the most expensive escalation, and access questions aren't disruptions (D1, 2026-12-08) |
 
-Trade-off accepted: a genuinely stranded customer whose booking can't be verified now relies on the AI suggestion for `urgent`, with R7 guaranteeing `high` and the next action asking for the booking reference. The evaluation reports urgent recall for this scenario separately.
-
-Known limitation: R6 matches text, so a customer (or an injection) can add a threat phrase to reach `high`. It can't reach `urgent`, the matched phrase is shown to the agent, and false `high` is a cheap error compared with a missed legal threat.
+Trade-off accepted: a genuinely stranded customer whose booking can't be verified relies on the AI suggestion for `urgent`. R7 guarantees `high`, and the next action asks for the booking reference first. The evaluation reports urgent recall for this scenario separately.
 
 ## Next-action decision table
 
-**DECIDED ([ADR 0007](../adr/0007-single-llm-call-deterministic-decisions.md), D2):** the next action is chosen by this deterministic table, not by the LLM. The LLM contributes the labels it reads from; the business services contribute the facts. The rows are part of the proposed taxonomy and are approved with D1.
+**DECIDED ([ADR 0007](../adr/0007-single-llm-call-deterministic-decisions.md), D2; rows approved with D1):** the next action is chosen by this deterministic table, not by the LLM. The LLM contributes the labels it reads from; the business services contribute the facts.
 
 ### Actions
 
@@ -147,8 +176,8 @@ This is the canonical next-action enum: nine values, all returned by the table b
 | `no_action_needed` | Nothing to do beyond closing or acknowledging |
 | `escalate_to_team_lead` | Hand to the team lead (legal or chargeback threat) |
 | `forward_to_claims` | Hand to the claims process (damage, break-in, theft) |
-| `request_booking_reference` | Ask the customer for their booking reference; there is none, or the one given doesn't exist |
-| `check_booking_manually` | The booking service is unavailable; look the booking up by hand before acting, without asking the customer again |
+| `request_booking_reference` | Ask the customer for their booking reference: there is none, or the one given doesn't exist |
+| `check_booking_manually` | The booking service is unavailable: look the booking up by hand before acting, without asking the customer again |
 | `contact_car_park_operator` | Contact the operator running the car park or shuttle |
 | `forward_to_finance` | Hand to finance (payment problems, refund requests and disputes) |
 | `request_more_details` | Ask the customer what they need |
@@ -156,82 +185,121 @@ This is the canonical next-action enum: nine values, all returned by the table b
 
 ### Fact-status groups used by the table
 
-- **Missing reference:** booking status `not_looked_up` (no valid reference) or `not_found` (reference doesn't exist). The customer has to supply a correct reference.
-- **Service down:** booking status `unavailable`. The reference may be fine; asking the customer again would be wrong.
-- **Verified:** booking status `verified`.
+- **Missing reference:** booking `not_looked_up` (no valid reference) or `not_found` (the reference doesn't exist). The customer has to supply a correct reference.
+- **Service down:** booking `unavailable`. The reference may be fine, so asking the customer again would be wrong.
+- **Verified:** booking `verified`.
 
 A **booking-related category** is any of `booking`, `cancellation`, `refund`, `payment`, `arrival_access`, `vehicle_return`.
 
 ### Rows
 
-Rows are evaluated in order; the first match wins. Sentiment and intent are not inputs.
+Rows are evaluated in order; **the first match wins**. Inputs are the AI's category and subcategory, the booking's fact status, and whether R1 or R6 fired. Sentiment and intent are not inputs. Each action carries a reason, which the backend returns with it.
 
-| # | Condition | Action |
-|---|---|---|
-| 1 | Subcategory `spam` or `feedback` | `no_action_needed` |
-| 2 | R6 fired | `escalate_to_team_lead` |
-| 3 | Subcategory `vehicle_damage`, `vehicle_break_in` or `vehicle_theft` | `forward_to_claims` |
-| 4 | Blocking subcategory and booking **missing reference** | `request_booking_reference` |
-| 5 | Blocking subcategory and booking **service down** | `check_booking_manually` |
-| 6 | Blocking subcategory and booking **verified** | `contact_car_park_operator` |
-| 7 | Subcategory `lost_property` | `contact_car_park_operator` |
-| 8 | Booking-related category and booking **missing reference** | `request_booking_reference` |
-| 9 | Booking-related category and booking **service down** | `check_booking_manually` |
-| 10 | Subcategory `double_charge`, `payment_failed`, `wrong_amount`, `refund_request`, `refund_amount_dispute` or `extra_charge_on_return` | `forward_to_finance` |
-| 11 | Subcategory `unclassifiable` | `request_more_details` |
-| 12 | Anything else | `reply_with_information` |
-
-Rows 4–6 handle every blocking subcategory explicitly, one row per booking status, before any generic row. A blocked customer can only reach `contact_car_park_operator` when the booking is verified (row 6), so an unverified booking never falls through to operator contact. Every blocking subcategory belongs to `arrival_access` or `vehicle_return`, so rows 4–6 cover all statuses for them; rows 8–9 then catch the remaining booking-related tickets.
-
-### Worked examples
-
-| Ticket | Inputs | Rows checked | Result |
+| # | Condition | Action | Reason shown to the agent |
 |---|---|---|---|
-| "I'm stuck at the gate, it won't open. Booking PF-11111." Reference doesn't exist | `entry_refused` (blocking), booking `not_found` | 1–3 no; **4 matches** | `request_booking_reference`. Priority: R7 → at least `high` |
-| Same ticket, booking service down | `entry_refused`, booking `unavailable` | 1–4 no; **5 matches** | `check_booking_manually`. Priority: R7 → at least `high` |
-| "Gate won't open." PF-48213, active and confirmed | `entry_refused`, booking `verified` | 1–5 no; **6 matches** | `contact_car_park_operator`. Priority: R1 → `urgent` |
-| "I left my sunglasses on the shuttle." | `lost_property`, any booking status | 1–6 no; **7 matches** | `contact_car_park_operator`. Priority: no rule; AI suggestion (typically `normal`) |
-| "My car is gone from the car park." | `vehicle_theft` | 1–2 no; **3 matches** | `forward_to_claims`. Priority: R2 → `urgent` |
-| "I was charged twice for PF-48213." Verified, two successful charges | `double_charge`, booking `verified` | 1–9 no; **10 matches** | `forward_to_finance`. Priority: R4 → `high` |
-| "I was charged twice." No reference | `double_charge`, booking `not_looked_up` | 1–7 no; **8 matches** | `request_booking_reference`. Priority: AI suggestion; R4 can't fire without verified payments |
-| "Can I change my dates?" No reference | `change_dates`, booking `not_looked_up` | 1–7 no; **8 matches** | `request_booking_reference` |
-| "Chargeback if I don't get my refund!" | `refund_request`, R6 fired | 1 no; **2 matches** | `escalate_to_team_lead`. Priority: R6 → `high` |
+| 1 | Subcategory `spam` or `feedback` | `no_action_needed` | Nothing to resolve |
+| 2 | R6 fired | `escalate_to_team_lead` | Legal or chargeback threat (the matched phrase) |
+| 3 | Subcategory `vehicle_damage`, `vehicle_break_in` or `vehicle_theft` | `forward_to_claims` | Damage, break-in or theft goes to claims |
+| 4 | Blocking subcategory and booking **missing reference** | `request_booking_reference` | Ask for the booking reference first; once the booking is verified, contact the operator |
+| 5 | Blocking subcategory and booking **service down** | `check_booking_manually` | The booking service is unavailable; check the booking by hand, then contact the operator. Don't ask the customer again |
+| 6 | Blocking subcategory and booking **verified** and **active** (R1 fired) | `contact_car_park_operator` | The customer is blocked during an active booking; the operator can act on site |
+| 7 | Blocking subcategory and booking **verified**, not active | `reply_with_information` | The booking isn't active; the booking details and policies answer the question |
+| 8 | Subcategory `lost_property` | `contact_car_park_operator` | The operator keeps lost property |
+| 9 | Booking-related category and booking **missing reference** | `request_booking_reference` | Needs a verified booking first |
+| 10 | Booking-related category and booking **service down** | `check_booking_manually` | The booking service is unavailable; check the booking by hand |
+| 11 | Subcategory `double_charge`, `payment_failed`, `wrong_amount`, `refund_request`, `refund_amount_dispute` or `extra_charge_on_return` | `forward_to_finance` | A payment or refund problem goes to finance |
+| 12 | Subcategory `unclassifiable` | `request_more_details` | The request is unclear |
+| 13 | Anything else | `reply_with_information` | Verified facts and policies are enough to answer |
 
-### Relationship to the owner's rule
+Rows 4–7 handle every blocking subcategory explicitly, one row per booking situation, before any generic row:
+- **Blocked and the booking can't be verified (rows 4 and 5):** the booking comes first. The reference is asked for (row 4), or the booking is checked by hand when the service is down (row 5). The reason tells the agent to contact the operator once the booking is verified. This is the owner's rule, confirmed for D1: a blocked customer never reaches operator contact without a verified booking, and a service outage never makes the agent ask again.
+- **Blocked during an active booking (row 6):** contact the operator, because the customer is stuck now.
+- **Verified but not active (row 7):** a question ahead of (or long after) the stay is answered from the booking and the policies.
 
-The owner's rule "blocking `arrival_access` or `vehicle_return` issue + unverified booking → `request_booking_reference`, before generic operator contact" is implemented by row 4, which comes before every row that returns `contact_car_park_operator` (rows 6 and 7). One refinement is part of D1 and awaits approval: when the booking can't be verified because **the booking service is down** (`unavailable`), row 5 recommends `check_booking_manually` instead, because the customer may already have given a correct reference. If the owner prefers the literal rule, row 5 is removed and row 4 covers all non-verified statuses.
+Every blocking subcategory belongs to `arrival_access` or `vehicle_return`, so rows 4–7 cover every booking status for them. Rows 9–10 then catch the remaining booking-related tickets.
+
+**Payment service unavailable:** the table reads only the booking's status. A payment ticket with a verified booking whose payment service is down still goes to finance (row 11). Finance checks payments in its own systems, and the `business_service_unavailable` warning tells the agent the payment is unknown.
+
+**Booking email mismatch:** no row of its own. The `booking_customer_mismatch` warning, shown above the workspace, tells the agent to verify identity before discussing the booking.
+
+### Scenario review (D1)
+
+| # | Scenario | Inputs | Rules fired | Final priority | Row → action | Why |
+|---|---|---|---|---|---|---|
+| 1 | General booking question: "Is my booking for covered parking?" PF-27741 verified | `booking_details`; booking verified, not blocking | none | AI suggestion (typically `low`) | 13 → `reply_with_information` | The verified booking answers it; nothing is time-critical |
+| 2 | Payment issue: "I was charged twice for PF-27741" with two successful charges, consistent data | `double_charge`; payment verified | R4 | `high` | 11 → `forward_to_finance` | Money is wrong, confirmed by records |
+| 3 | Ordinary lost property: "I left my sunglasses on the shuttle" | `lost_property` | none | AI suggestion (typically `normal`) | 8 → `contact_car_park_operator` | Not time-critical; the operator keeps lost items |
+| 4 | Vehicle theft: "My car is gone from the car park" | `vehicle_theft` | R2 | `urgent` | 3 → `forward_to_claims` | The customer is stranded and the police are involved; claims leads |
+| 5 | At the gate, can't enter: PF-48213 verified, active | `entry_refused`; booking active | R1 | `urgent` | 6 → `contact_car_park_operator` | Blocked now during a verified, active booking |
+| 6 | Needs the car back now: "I landed an hour ago, my car isn't here", booking verified and active | `vehicle_not_ready`; booking active | R1 | `urgent` | 6 → `contact_car_park_operator` | Blocked at collection; the operator must act |
+| 7 | Booking mismatch: "My booking is for P1" but the records say P3 | `booking_details`; claim check `car_park` differs | none | AI suggestion | 13 → `reply_with_information` | Records are the truth; `claim_differs_from_records` tells the agent to explain the difference |
+| 8 | Angry complaint, no emergency: "This is a disgrace, your invoice layout is useless!!" | `invoice_request`; `very_negative` | none | AI suggestion (typically `low`) | 13 → `reply_with_information` | Sentiment never raises priority; tone guidance is for the agent |
+| 9 | Booking reference missing: "Where is my refund?" | `refund_status`; booking `not_looked_up` | none | AI suggestion (typically `normal`) | 9 → `request_booking_reference` | Can't check a refund without a verified booking; a missing reference isn't proof there's no booking |
+| 10 | Verified booking, payment service down: "Was I charged twice?" | `double_charge`; booking verified, payment `unavailable` | none (R4 needs verified payments) | AI suggestion | 11 → `forward_to_finance` | An unavailable payment is unknown, not "one charge"; finance checks it in its own systems |
+| 11 | At the gate, reference doesn't exist: "Gate won't open, PF-11111" | `entry_refused`, `report_problem`; booking `not_found` | R7 | `high` (or the AI's `urgent`) | 4 → `request_booking_reference` | Verify the booking first, then contact the operator |
+| 12 | At the gate, booking service down | `entry_refused`, `report_problem`; booking `unavailable` | R7 | `high` (or the AI's `urgent`) | 5 → `check_booking_manually` | The customer may have given a correct reference; check by hand, don't ask again |
+| 13 | Access question, nobody stranded: "How do I find the car park?" with no reference | `cannot_find_car_park`, `get_information`; booking `not_looked_up` | none (R7 excludes `get_information`) | AI suggestion | 4 → `request_booking_reference` | Needs the booking to give the right directions, but it's not a disruption |
+
+### Rule precedence and conflict resolution
+
+1. **Priorities never conflict:** every fired rule can only raise, and the highest value wins. Two rules firing is reported as two reasons.
+2. **Next actions can't conflict:** the first matching row wins, and the order is the precedence:
+   1. No-ops (row 1).
+   2. Legal threats (row 2).
+   3. Safety incidents (row 3).
+   4. Blocked customers, by booking situation (rows 4–7).
+   5. Lost property (row 8).
+   6. Generic missing-booking rows (9–10).
+   7. Finance (11), unclear (12), and the default (13).
+3. **A disruption is never hidden by a generic missing-information row:** blocked customers are handled in rows 4–7, before the generic rows 9–10.
+4. **Unknown is never negative:**
+   - A missing booking (`not_looked_up`, `not_found`) means "ask"; an unavailable one means "check by hand". Neither is read as "no booking".
+   - An unavailable payment never stops or fires R4.
+5. **Sentiment never decides urgency or action.** Intent is read only by R7, to tell a question from a reported disruption.
 
 ### Decision-table test cases
 
-Each case becomes a unit test of the decision table (Milestone 3). Expected rows assume first-match-wins.
+Each case becomes a unit test of the decision table. Expected rows assume first-match-wins.
 
-| ID | Subcategory | Booking status | Rules fired | Expected row | Expected action |
+| ID | Subcategory (intent) | Booking status | Rules fired | Expected row | Expected action |
 |---|---|---|---|---|---|
 | NA-01 | `entry_refused` | `not_found` | R7 | 4 | `request_booking_reference` |
 | NA-02 | `shuttle_not_arrived` | `not_looked_up` | R7 | 4 | `request_booking_reference` |
 | NA-03 | `vehicle_not_ready` | `not_found` | R7 | 4 | `request_booking_reference` |
 | NA-04 | `entry_refused` | `unavailable` | R7 | 5 | `check_booking_manually` |
-| NA-05 | `entry_refused` | `verified` | R1 | 6 | `contact_car_park_operator` |
-| NA-06 | `keys_issue` | `verified` | R1 | 6 | `contact_car_park_operator` |
-| NA-07 | `cannot_find_car_park` | `verified` (booking days away) | none | 6 | `contact_car_park_operator` |
-| NA-08 | `lost_property` | any | none | 7 | `contact_car_park_operator` |
+| NA-05 | `entry_refused` | `verified`, active | R1 | 6 | `contact_car_park_operator` |
+| NA-06 | `keys_issue` | `verified`, active | R1 | 6 | `contact_car_park_operator` |
+| NA-07 | `cannot_find_car_park` | `verified`, booking days away | none | 7 | `reply_with_information` |
+| NA-08 | `lost_property` | any | none | 8 | `contact_car_park_operator` |
 | NA-09 | `vehicle_theft` | any | R2 | 3 | `forward_to_claims` |
-| NA-10 | `double_charge` | `verified`, two charges | R4 | 10 | `forward_to_finance` |
-| NA-11 | `double_charge` | `not_looked_up` | none | 8 | `request_booking_reference` |
-| NA-12 | `change_dates` | `not_found` | none | 8 | `request_booking_reference` |
-| NA-13 | `refund_status` | `unavailable` | none | 9 | `check_booking_manually` |
-| NA-14 | `extra_charge_on_return` | `verified` | none | 10 | `forward_to_finance` |
+| NA-10 | `double_charge` | `verified`, two successful charges, consistent | R4 | 11 | `forward_to_finance` |
+| NA-11 | `double_charge` | `not_looked_up` | none | 9 | `request_booking_reference` |
+| NA-12 | `change_dates` | `not_found` | none | 9 | `request_booking_reference` |
+| NA-13 | `refund_status` | `unavailable` | none | 10 | `check_booking_manually` |
+| NA-14 | `extra_charge_on_return` | `verified` | none | 11 | `forward_to_finance` |
 | NA-15 | `refund_request` | `verified` | R6 | 2 | `escalate_to_team_lead` |
-| NA-16 | `general_question` | `not_looked_up` | none | 12 | `reply_with_information` |
+| NA-16 | `general_question` | `not_looked_up` | none | 13 | `reply_with_information` |
 | NA-17 | `vehicle_not_ready` | `unavailable` | R7 | 5 | `check_booking_manually` |
-| NA-18 | `double_charge` | `unavailable` | none | 9 | `check_booking_manually` |
-| NA-19 | `cancel_request` | `unavailable` | none | 9 | `check_booking_manually` |
-| NA-20 | `lost_property` | `unavailable` | none | 7 | `contact_car_park_operator` (lost property doesn't depend on the booking) |
+| NA-18 | `double_charge` | `unavailable` | none | 10 | `check_booking_manually` |
+| NA-19 | `cancel_request` | `unavailable` | none | 10 | `check_booking_manually` |
+| NA-20 | `lost_property` | `unavailable` | none | 8 | `contact_car_park_operator` (lost property doesn't depend on the booking) |
+| NA-21 | `cannot_find_car_park` (`get_information`) | `not_looked_up` | none (R7 excluded) | 4 | `request_booking_reference` |
+| NA-22 | `shuttle_not_arrived` (`get_status`) | `not_looked_up` | R7 | 4 | `request_booking_reference` |
+| NA-23 | `double_charge` | `verified`, two charges, inconsistent records | none (R4 needs consistent data) | 11 | `forward_to_finance` |
+| NA-24 | `double_charge` | `verified`, payment `unavailable` | none | 11 | `forward_to_finance` |
+| NA-25 | `invoice_request` (`very_negative` sentiment) | `verified` | none | 13 | `reply_with_information` |
 
-NA-01 to NA-03 and NA-05 to NA-06 are the unverified/verified pairs for blocked customers: an unverified booking never reaches operator contact. NA-04, NA-13 and NA-17 to NA-20 cover the service-unavailable case: the customer is never asked again for a reference they may already have given.
+What the cases show:
+- **Unverified versus verified pairs for blocked customers:** NA-01 to NA-03 against NA-05 and NA-06. An unverified booking never reaches operator contact.
+- **Service outages:** NA-04, NA-13 and NA-17 to NA-20. The customer is never asked again for a reference they may already have given.
+- **NA-21 and NA-22:** an access question isn't escalated, but a status request from a stranded customer is.
+- **NA-23 and NA-24:** inconsistent or unknown payment data never confirms a duplicate charge.
+- **NA-25:** anger alone changes nothing.
 
-Beyond the decision table, the service-unavailable case is also tested end to end: a backend integration test configures the mock booking service to time out and asserts the response matches [Example 3 of the analyze contract](../api/tickets-analyze.md#example-3-blocked-customer-while-the-booking-service-is-unavailable) (`200`, facts `unavailable`, `unknowns` filled, `business_service_unavailable` warning, R7, `check_booking_manually`); a workspace component test renders that response and checks the unavailable facts, the warning and the "Check booking manually" label.
+Beyond the decision table, the service-unavailable case is also tested end to end:
+- **Backend:** an integration test configures the mock booking service to time out and asserts the response matches [Example 3 of the analyze contract](../api/tickets-analyze.md#example-3-blocked-customer-while-the-booking-service-is-unavailable): `200`, facts `unavailable`, `unknowns` filled, the `business_service_unavailable` warning, R7, and `check_booking_manually`.
+- **Workspace:** a component test renders that response and checks the unavailable facts, the warning and the "Check booking manually" label.
 
-Every action in the table appears in the API contract's [next-action enum](../api/tickets-analyze.md#decisionnext_actionaction) with a workspace label.
+Every action in the table appears in the API contract's [next-action enum](../api/tickets-analyze.md#decisionnext_actionaction) with a workspace label. No contract change is needed.
 
 Ticket history isn't stored in the MVP, so repeat contact can't trigger an escalation yet.

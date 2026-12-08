@@ -69,11 +69,11 @@ Implemented as a library; details, scoring and limitations in [Policy retrieval]
 
 ### 4. Escalation rules
 
-Deterministic, defined in the [taxonomy](../product/ticket-taxonomy.md#escalation-rules). Rules read AI labels (category, subcategory), the ticket's `received_at`, **verified facts** (booking status and times, charge counts) and, for R6 only, a fixed list of legal or chargeback threat phrases. Time-based urgency always comes from verified booking times, never from the customer's text. Sentiment is not an input. Each fired rule is reported with its reason.
+Deterministic, defined in the [taxonomy](../product/ticket-taxonomy.md#escalation-rules). Rules read AI labels (category, subcategory, and for R7 only the intent, to tell a question from a reported disruption), the ticket's `received_at`, **verified facts** (booking status and times, charge counts) and, for R6 only, a fixed list of legal or chargeback threat phrases. Time-based urgency always comes from verified booking times, never from the customer's text. Sentiment is not an input. Each fired rule is reported with its reason.
 
 ### 5. Next action
 
-An ordered decision table over category, subcategory, fact statuses and fired rules ([table](../product/ticket-taxonomy.md#next-action-decision-table)). A missing or non-existent reference → `request_booking_reference`; the booking service being down → `check_booking_manually` (the customer isn't asked again); a blocked customer reaches `contact_car_park_operator` only with a verified booking. Sentiment and intent are not inputs.
+An ordered decision table over category, subcategory, fact statuses and fired rules ([table](../product/ticket-taxonomy.md#next-action-decision-table)). A missing or non-existent reference → `request_booking_reference`; the booking service being down → `check_booking_manually` (the customer isn't asked again); a blocked customer reaches `contact_car_park_operator` only with a verified, active booking, and a verified booking that isn't active gets `reply_with_information`. Sentiment and intent are not inputs.
 
 ## When sources disagree
 

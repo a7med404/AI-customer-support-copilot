@@ -11,7 +11,7 @@
 | `verified_facts` | `business_api` | The only place booking, payment and refund data appears |
 | `claim_checks` | `rules` | What the customer says, compared with the records |
 | `policies` | `policy_retrieval` | ParkFly's wording; relevance may be imperfect |
-| `decision` (after D1) | `rules` | Final priority and next action, by deterministic code |
+| `decision` (next; rules decided in D1) | `rules` | Final priority and next action, by deterministic code |
 
 ## Why SupportPilot needs it
 LLMs produce confident, plausible, wrong details. A support agent acting on an invented refund date creates real harm.
