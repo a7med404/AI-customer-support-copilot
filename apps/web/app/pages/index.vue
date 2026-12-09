@@ -19,14 +19,14 @@ const { data, status, refresh } = await useAsyncData(
   { getCachedData: freshAfterHydration },
 )
 
-const summary = computed(() => `${inboxSummary(data.value?.tickets ?? [])} Not analysed first, then most urgent first.`)
+const summary = computed(() => inboxSummary(data.value?.tickets ?? []))
 </script>
 
 <template>
   <div class="space-y-6">
     <PageHeader
       title="Inbox"
-:description="summary"
+      :description="summary"
     >
       <template #actions>
         <UButton
@@ -36,6 +36,8 @@ const summary = computed(() => `${inboxSummary(data.value?.tickets ?? [])} Not a
         />
       </template>
     </PageHeader>
+
+    <DemoIntro />
 
     <UAlert
       v-if="data?.error"
