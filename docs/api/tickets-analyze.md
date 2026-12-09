@@ -159,6 +159,7 @@ The response has four sections with different trust levels. Every section states
     },
     "next_action": {
       "action": "contact_car_park_operator",
+      "rule_id": "blocked_active_booking",
       "reason": "Shuttle issue on an active booking; the operator (Polder Parking BV) runs the shuttle."
     }
   },
@@ -216,7 +217,7 @@ Request `body`: `"Where is my refund?? I cancelled two weeks ago and still nothi
   "decision": {
     "source": "rules",
     "priority": { "final": "normal", "ai_suggestion": "normal", "rules_fired": [] },
-    "next_action": { "action": "request_booking_reference", "reason": "Refund status can't be checked without a verified booking." }
+    "next_action": { "action": "request_booking_reference", "rule_id": "booking_no_reference", "reason": "Refund status can't be checked without a verified booking." }
   },
   "warnings": [],
   "meta": { "...": "as above" }
@@ -274,7 +275,7 @@ Request `body`: `"The gate won't open and nobody answers. Booking PF-48213."`; t
         { "rule_id": "R7_unverified_booking_blocked", "raised_to": "high", "reason": "entry_refused and the booking couldn't be verified (booking service unavailable)." }
       ]
     },
-    "next_action": { "action": "check_booking_manually", "reason": "The booking service is unavailable; the customer has already given a reference, so check the booking by hand before contacting the operator." }
+    "next_action": { "action": "check_booking_manually", "rule_id": "blocked_service_down", "reason": "The booking service is unavailable; the customer has already given a reference, so check the booking by hand before contacting the operator." }
   },
   "warnings": [ { "code": "business_service_unavailable", "message": "The booking lookup failed (timeout), so payment and refunds couldn't be looked up either." } ],
   "meta": { "...": "as above" }
@@ -313,9 +314,9 @@ Each passage has `document_id`, `title`, `passage_id` (the citation, `document#s
 Computed by deterministic rules from the [taxonomy](../product/ticket-taxonomy.md#escalation-rules) ([ADR 0006](../adr/0006-classification-and-escalation.md), amended by [ADR 0019](../adr/0019-bounded-ai-priority-and-rule-precedence.md)).
 
 - **`priority.ai_suggestion`** is the AI's level as given, including `urgent`.
-- **`priority.final`** is the highest of the AI suggestion, counted as at most `high`, and every fired rule's `raised_to`. Only `R1_active_booking_blocked` and `R2_reported_vehicle_theft` can make it `urgent`. An `urgent` suggestion with no R1 or R2 shows `ai_suggestion: "urgent"` and `final: "high"`.
+- **`priority.final`** is the highest of the AI suggestion, counted as at most `high`, and every fired rule's `raised_to`. Only `R1_active_booking_blocked` and `R2_reported_vehicle_theft` can make it `urgent`. An `urgent` suggestion with no R1 or R2 shows `ai_suggestion: "urgent"` and `final: "high"`. A `spam` ticket is always `final: "low"`, whatever the AI suggested, and fires no rule ([ADR 0020](../adr/0020-decision-engine-refinements.md)).
 - **`priority.rules_fired`** lists every rule that fired, with its reason, even when another rule or row decides the action. R2's reason says the theft is reported, not verified; R6's quotes the matched sentence.
-- **`next_action`** is one action from the [decision table](../product/ticket-taxonomy.md#next-action-decision-table) with a `reason`.
+- **`next_action`** is one action from the [decision table](../product/ticket-taxonomy.md#next-action-decision-table), with a `reason` and an optional `rule_id`: the stable ID of the table row that chose it (for example `blocked_active_booking`). Row IDs don't change when rows are added or reordered (approved 2026-12-09, ADR 0020).
 
 **Limitation: one action only.** When R6 fired but claims or an operational row wins (for example a blocked customer who also threatens legal action), the team-lead escalation appears only as R6 in `rules_fired` and as a note at the end of `next_action.reason` ("Legal or chargeback threat also detected (…): inform the team lead."). There is no secondary-action field.
 
@@ -370,6 +371,7 @@ Every action the [decision table](../product/ticket-taxonomy.md#next-action-deci
 | `policies.status` | `retrieved`, `none_relevant`, `unavailable` |
 | `verified_facts.booking_reference_used.origin` | `request_field`, `extracted` |
 | `rules_fired[].rule_id` | `R1_active_booking_blocked` … `R7_unverified_booking_blocked` (taxonomy) |
+| `decision.next_action.rule_id` (optional) | The 16 row IDs of the [decision table](../product/ticket-taxonomy.md#rows), `spam` … `default` |
 | `warnings[].code` | As listed above |
 
 ## Errors
