@@ -2,6 +2,8 @@
 
 Prepared 2026-12-06. Summarises the repository on branch `docs/milestone-0` (not yet merged into `main`). It adds no decisions of its own: every statement is traced to a source document.
 
+> **Snapshot.** The escalation rules and next-action table below are the pre-D1 review versions. The current rules are in the [taxonomy](product/ticket-taxonomy.md), revised on 2026-12-09 ([ADR 0019](adr/0019-bounded-ai-priority-and-rule-precedence.md)).
+
 **There is no application code.** The project is at the end of Milestone 0 (specification). Implementation starts only after the owner approves the specification.
 
 ## Status legend
