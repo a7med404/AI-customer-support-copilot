@@ -9,10 +9,19 @@
 
 ## Branches and pull requests
 
-- `main` is always in a working state. Don't commit to it directly.
-- Work on a short-lived branch off `main`, named `<type>/<short-description>`, for example `feat/ticket-endpoint` or `docs/architecture-overview`.
-- Open a pull request into `main`. Its description lists what changed, how it was tested, and any open questions.
-- Keep pull requests to one task. A milestone is delivered as several pull requests, not one.
+- `develop` collects finished work; `main` is what runs in production. Don't commit to either directly.
+- Work on a short-lived branch off `develop`, named `<type>/<short-description>`, for example `feat/ticket-endpoint` or `docs/architecture-overview`, and merge it into `develop` with a merge commit.
+- Keep each branch to one task. A milestone is delivered as several branches, not one.
+
+## Releases
+
+A release merges `develop` into `main`, which deploys production ([Deployment](docs/deployment.md)). Each release has one version, used both as the git tag and as the backend's version (`apps/api/pyproject.toml`, reported by `GET /api/v1/health`):
+
+`YEAR.WEEK.N`: the ISO year and ISO week of the release, and its number within that week, starting at 1. For example, `2026.50.1` is the first release in week 50 of 2026, and `2026.50.2` the second. Get the year and week with `date +%G.%V`.
+
+1. On a branch off `develop`, set the version in `apps/api/pyproject.toml`, run `uv lock` in `apps/api`, and merge into `develop`.
+2. Merge `develop` into `main` with the message `Release YEAR.WEEK.N`.
+3. Tag that merge commit with an annotated tag named after the version, its message listing what changed since the last release, and push `main` and the tag.
 
 ## Commits
 

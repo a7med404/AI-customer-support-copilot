@@ -1,6 +1,6 @@
 [project]
 name = "supportpilot"
-version = "0.1.0"
+version = "2026.50.1"
 description = "SupportPilot backend: FastAPI service for the AI customer support copilot."
 readme = "README.md"
 requires-python = ">=3.12"
