@@ -111,7 +111,7 @@ At startup the store loads the synthetic tickets in `apps/api/tickets/data/seed-
 
 ## Workspace use
 
-- **Inbox** (`/`): `GET /api/v1/tickets`, shown in the order given. Each row shows the status, the priority labelled by its source, the category, the customer and the preview, and links to the ticket view.
+- **Inbox** (`/`): `GET /api/v1/tickets`, shown in the order given, grouped by status wherever the status changes ("Not analysed", "Analysed"). Each row shows the subject, the preview, the customer, the channel and, once analysed, the priority labelled by its source and the category, and links to the ticket view. In replay mode a "How this demo works" band above the list explains the demo and keys the sign plates.
 - **Ticket view** (`/tickets/{ticket_id}`): `GET /api/v1/tickets/{ticket_id}`. It shows the workspace with the latest analysis, or an "Analyse ticket" action while the ticket is `new`, which calls `POST …/analysis`. The page survives a refresh: the ticket comes from the backend.
 - **New ticket** (`/tickets/new`): `POST /api/v1/tickets`, then `POST …/analysis`, then the ticket view. A failed analysis still leaves the stored ticket, so the agent lands on its ticket view with the error and can retry.
 - The current `/analyses/{analysis_id}` page and the browser-only analysis store are removed: the ticket view replaces them.
