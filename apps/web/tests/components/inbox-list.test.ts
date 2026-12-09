@@ -65,6 +65,26 @@ describe('InboxList', () => {
     expect(text).toContain('7 Dec 2026, 07:42')
   })
 
+  it('groups the tickets by status where the status changes, keeping the order given', async () => {
+    const second = { ...fresh, ticket_id: 't-new-2' }
+    const wrapper = await mountList([fresh, second, analysed])
+    const groups = wrapper.findAll('section')
+
+    expect(groups.map(g => g.find('h2').text())).toEqual([
+      `${TICKET_STATUS_LABELS.new} 2`,
+      `${TICKET_STATUS_LABELS.analysed} 1`,
+    ])
+    expect(groups[0]!.findAll('a').map(a => a.attributes('href'))).toEqual([
+      `/tickets/${fresh.ticket_id}`,
+      '/tickets/t-new-2',
+    ])
+    expect(groups[0]!.text()).toContain('Urgency unknown until analysed')
+  })
+
+  it('shows the channel the ticket came in on', async () => {
+    expect((await mountList([fresh])).text()).toContain(CHANNEL_LABELS[fresh.channel])
+  })
+
   it('says when a ticket has no subject', async () => {
     expect((await mountList([fresh])).text()).toContain('No subject')
   })
