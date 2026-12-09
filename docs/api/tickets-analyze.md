@@ -308,6 +308,17 @@ Fields that don't apply to a status ("No" in the table) are returned as `null`, 
 
 Each passage has `document_id`, `title`, `passage_id` (the citation, `document#section`), `text` (verbatim) and `score` (only comparable within one response). Policies are searched with the ticket's text, the AI category's policies first and all policies if none of those match ([policy retrieval](../architecture/policy-retrieval.md)). A passage is evidence about the rules, never a fact about this booking or payment.
 
+### Decision
+
+Computed by deterministic rules from the [taxonomy](../product/ticket-taxonomy.md#escalation-rules) ([ADR 0006](../adr/0006-classification-and-escalation.md), amended by [ADR 0019](../adr/0019-bounded-ai-priority-and-rule-precedence.md)).
+
+- **`priority.ai_suggestion`** is the AI's level as given, including `urgent`.
+- **`priority.final`** is the highest of the AI suggestion, counted as at most `high`, and every fired rule's `raised_to`. Only `R1_active_booking_blocked` and `R2_reported_vehicle_theft` can make it `urgent`. An `urgent` suggestion with no R1 or R2 shows `ai_suggestion: "urgent"` and `final: "high"`.
+- **`priority.rules_fired`** lists every rule that fired, with its reason, even when another rule or row decides the action. R2's reason says the theft is reported, not verified; R6's quotes the matched sentence.
+- **`next_action`** is one action from the [decision table](../product/ticket-taxonomy.md#next-action-decision-table) with a `reason`.
+
+**Limitation: one action only.** When R6 fired but claims or an operational row wins (for example a blocked customer who also threatens legal action), the team-lead escalation appears only as R6 in `rules_fired` and as a note at the end of `next_action.reason` ("Legal or chargeback threat also detected (…): inform the team lead."). There is no secondary-action field.
+
 ### Warnings
 
 Warnings never change labels or facts; they tell the agent what to double-check. Each warning is `{ "code": "...", "message": "..." }`.

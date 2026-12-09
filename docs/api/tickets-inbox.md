@@ -79,7 +79,7 @@ Response `200 OK`:
 - `priority.source` says where the level comes from: `llm` (the AI suggestion) in Milestone 2; `rules` (the final priority after the escalation rules) from Milestone 3. The workspace labels it accordingly.
 - **Order (decided by the backend; the workspace shows it as given):**
   1. `new` tickets first, oldest `received_at` first: their urgency is unknown until they're analysed.
-  2. Then analysed tickets by priority, `urgent`, `high`, `normal`, `low`; within a level, oldest `received_at` first (waiting longest).
+  2. Then analysed tickets by priority, `urgent`, `high`, `normal`, `low`; within a level, oldest `received_at` first (waiting longest). Until the decision layer exists, the priority is the AI suggestion (`source: llm`), which can still be `urgent`; once it exists, it's the final priority (`source: rules`), where only R1 and R2 reach `urgent`.
 - No pagination or filtering: the store is demo-scale (at most 1,000 tickets, [ADR 0013](../adr/0013-in-memory-ticket-store.md)).
 
 ## `GET /api/v1/tickets/{ticket_id}`

@@ -69,11 +69,13 @@ Implemented as a library; details, scoring and limitations in [Policy retrieval]
 
 ### 4. Escalation rules
 
-Deterministic, defined in the [taxonomy](../product/ticket-taxonomy.md#escalation-rules). Rules read AI labels (category, subcategory, and for R7 only the intent, to tell a question from a reported disruption), the ticket's `received_at`, **verified facts** (booking status and times, charge counts) and, for R6 only, a fixed list of legal or chargeback threat phrases. Time-based urgency always comes from verified booking times, never from the customer's text. Sentiment is not an input. Each fired rule is reported with its reason.
+Deterministic, defined in the [taxonomy](../product/ticket-taxonomy.md#escalation-rules). Rules read AI labels (category, subcategory, and for R2 and R7 only the intent, to tell a question from a report), the ticket's `received_at`, **verified facts** (booking status and times, charge counts) and, for R6 only, a deterministic threat matcher over the ticket text. Time-based urgency always comes from verified booking times, never from the customer's text. Sentiment is not an input. Each fired rule is reported with its reason.
+
+The AI's suggested priority counts as at most `high`; `urgent` comes only from R1 (a verified, active booking) or R2 (a reported vehicle theft, escalated as a precaution and never recorded as a verified fact) ([ADR 0019](../adr/0019-bounded-ai-priority-and-rule-precedence.md)).
 
 ### 5. Next action
 
-An ordered decision table over category, subcategory, fact statuses and fired rules ([table](../product/ticket-taxonomy.md#next-action-decision-table)). A missing or non-existent reference → `request_booking_reference`; the booking service being down → `check_booking_manually` (the customer isn't asked again); a blocked customer reaches `contact_car_park_operator` only with a verified, active booking, and a verified booking that isn't active gets `reply_with_information`. Sentiment and intent are not inputs.
+An ordered decision table over category, subcategory, fact statuses and fired rules ([table](../product/ticket-taxonomy.md#next-action-decision-table)). A missing or non-existent reference → `request_booking_reference`; the booking service being down → `check_booking_manually` (the customer isn't asked again); a blocked customer reaches `contact_car_park_operator` with a verified, active booking, or with a verified booking that is `pending`, `cancelled` or `completed`; a confirmed booking that simply isn't active gets `reply_with_information`. Operational rows and claims come before a legal threat (R6), which then stays in `rules_fired` and in the action's reason. Sentiment and intent are not inputs.
 
 ## When sources disagree
 
@@ -82,9 +84,11 @@ An ordered decision table over category, subcategory, fact statuses and fired ru
 | Customer says "I paid twice"; payment lookup shows one charge | Facts show one charge. The summary reports the customer's claim. R4 doesn't fire. The agent sees both |
 | Customer says the booking is for tomorrow; lookup says today | Rules use the verified time. The summary keeps the customer's statement |
 | LLM suggests `low`; a rule raises to `urgent` | Final is `urgent`; both values and the rule are shown |
-| LLM suggests `urgent`; no rule fires | Final is `urgent`. Rules never lower priority |
+| LLM suggests `urgent`; no rule fires | Final is `high`: the AI suggestion counts as at most `high`. Both values are shown |
+| Customer reports their car stolen | R2 makes it `urgent` as a precaution; the reason says the theft is reported, not verified; nothing about it enters `verified_facts` |
 | Booking reference in text belongs to another email | Facts shown with `booking_customer_mismatch` |
-| Customer says they're stuck at the gate, but the reference doesn't exist or is missing | R7 sets at least `high`; the AI suggestion can still make it `urgent`; next action `request_booking_reference` |
+| Customer says they're stuck at the gate, but the reference doesn't exist or is missing | R7 sets `high` (the AI suggestion can't go higher); next action `request_booking_reference` |
+| Customer turned away at the gate; the booking is verified but `cancelled` or `pending` | No rule fires; next action `contact_car_park_operator`, with the booking's status in the reason |
 | Customer stuck at the gate while the booking service is down | R7 sets at least `high`; next action `check_booking_manually` |
 | Very angry customer with a low-stakes question | Sentiment `very_negative` is shown; priority isn't raised because of it |
 | Lookup service down | Fact `unavailable`, listed in `unknowns`, `business_service_unavailable` warning |
