@@ -103,6 +103,25 @@ After a pre-implementation review, the owner decided:
 
 The next-action table now has 15 rows; test cases NA-01 to NA-41 and PR-01 to PR-10.
 
+### Decision-engine refinements (DECIDED 2026-12-09, [ADR 0020](adr/0020-decision-engine-refinements.md))
+
+From the review of the [decision engine design](architecture/decision-engine.md) (M3.7), approved by the owner:
+- **Spam guard:** no rule R1–R7 fires for spam, and the AI suggestion counts as `low`; spam is always `low`.
+- **Booking times:**
+  - Windows have three states (active, outside, unknown), with inclusive boundaries, compared as instants.
+  - A confirmed booking whose end is before its start has unknown times, never "outside".
+  - A blocked customer with unknown times gets the new row `blocked_booking_times_unknown` (`contact_car_park_operator`), and **R7 now fires for them (`high`)**. R1 still needs a provably active booking.
+- **R6:**
+  - a threat in the main clause of a conditional counts; an action inside a condition, a question or a modal doesn't;
+  - every phrase of the original list has a positive test case, and the intentionally unsupported uses are listed.
+- **Payment evidence:** structured findings and two separate states.
+  - **Charge consistency:** not looked up, unavailable, verified consistent, or verified inconsistent.
+  - **Refund comparison:** not evaluated, consistent, or inconsistent.
+  - R4 needs verified, consistent charges and a refund comparison that isn't inconsistent. "Not evaluated" is never called consistent.
+- **Stable next-action row IDs:** 16 rows, exposed as the optional `decision.next_action.rule_id`.
+
+Test cases: NA-01 to NA-46, PR-01 to PR-25, SG-01 to SG-09, TW-01 to TW-11, R6-P01 to R6-P21, R6-N01 to R6-N16.
+
 ### Initial threshold values (approved with D1, 2026-12-08)
 
 | Value | Default | Where |

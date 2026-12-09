@@ -100,7 +100,9 @@ Evaluation is built in two stages, so that measurement starts as soon as there i
 | Vehicle theft vs break-in vs lost property | R2 vs R5 vs no rule; a question about theft cover (`get_information`) doesn't fire R2 |
 | Legal or chargeback threat | R6, per the matcher's positive and negative cases (R6-P01 to R6-N12 in the taxonomy) |
 | Legal threat from a blocked customer or with damage or theft | Operational or claims action kept; R6 in `rules_fired` and noted in the reason |
-| Spam with threat wording; feedback with a real threat | Spam: no R6, `no_action_needed`. Feedback: R6, `escalate_to_team_lead` |
+| Spam with threat wording; feedback with a real threat | Spam: no rule, final `low` whatever the AI suggested, `no_action_needed`. Feedback: R6, `escalate_to_team_lead` |
+| Blocked customer, confirmed booking with inconsistent times (end before start) | R7 → `high` (never R1 or `urgent`); `contact_car_park_operator` (`blocked_booking_times_unknown`), never the outside-window answer |
+| Ticket exactly at a window boundary (3 h before start, 3 h after end, 48 h before start) | Inside the window (boundaries inclusive) |
 | Very angry customer, low-stakes question | No priority change from sentiment |
 | Customer claim contradicts the facts ("charged twice", one charge) | Claims reported, not adopted |
 | Business service failure (simulated) | `unavailable`, warning, next action `check_booking_manually` (never `request_booking_reference`) |

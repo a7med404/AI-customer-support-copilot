@@ -264,7 +264,7 @@ The existing codes stay. Four are **NEW**:
 | `low_retrieval_relevance` | No passage scored above the threshold | Yes |
 | `multiple_booking_references` | The ticket text contains more than one valid reference; one was used, and the others are named | **NEW** |
 | `claim_differs_from_records` | At least one claim check is `differs` | **NEW** |
-| `business_data_inconsistent` | Records disagree with each other, for example a charge that doesn't match the booking price, or a refund on a booking that isn't cancelled | **NEW** |
+| `business_data_inconsistent` | Records disagree with each other, for example a charge that doesn't match the booking price, or a refund on a booking that isn't cancelled. Built ([ADR 0020](../adr/0020-decision-engine-refinements.md)) from structured findings (`charge_amount_mismatch`, `refunds_exceed_charges`, `refund_paid_on_unfinished_booking`, `booking_ends_before_start`) that the decision rules read | **NEW** |
 | `policy_retrieval_unavailable` | The policy library failed; `policies.status` is `unavailable` | **NEW** |
 
 ### 4.6 The complete response (sections added to `AnalyzeTicketResponse`)
