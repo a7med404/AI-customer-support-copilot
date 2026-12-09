@@ -16,7 +16,7 @@ All endpoints live under `/api/v1` on the FastAPI backend. The Nuxt agent worksp
 Response `200 OK`:
 
 ```json
-{ "status": "ok", "version": "0.1.0", "llm_provider": "openai" }
+{ "status": "ok", "version": "2026.50.1", "llm_provider": "openai" }
 ```
 
 - `version`: the backend package version.
