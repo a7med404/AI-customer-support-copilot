@@ -4,8 +4,6 @@ This page follows one request through the code, from the agent's click to the an
 
 For the big picture first, see the [architecture overview](overview.md). For how trusted data and AI output are kept apart, see [grounding](grounding.md). Each step ends with **Tests:** links to the tests that cover it.
 
-> **What's merged and what isn't yet.** Everything about the decision is the decision engine integrated into the analysis: committed on `feat/decision-api-integration`, **not yet merged into `develop`**. It appears in four places: step 2 (the handler's business services and policy library feed it; the response it returns includes it), step 3 (`record_analysis` runs the decision, and a failing decision stores nothing), step 6b, and step 7 (the `decision` part of the response and its row in the error table). The rest of steps 0–7 describes code already on `develop`. The "Recommended next step" panel in step 7 is uncommitted work on `feat/frontend-decision-display`. Remove this note once both branches are merged.
-
 ## The path at a glance
 
 ```
@@ -126,8 +124,6 @@ The result is one `Investigation` ([investigation design §4.7](investigation.md
 
 ## 6b. The decision
 
-*On `feat/decision-api-integration`, not yet merged into `develop`.*
-
 [`decision/decide.py`](../../apps/api/decision/decide.py), `decide`, runs right after the investigation. It's pure: no LLM, no I/O, no clock ([decision engine](decision-engine.md); the rules come from the deterministic-decision approach of [ADR 0007](../adr/0007-single-llm-call-deterministic-decisions.md), bounded and refined by [ADR 0019](../adr/0019-bounded-ai-priority-and-rule-precedence.md) and [ADR 0020](../adr/0020-decision-engine-refinements.md)):
 
 1. **Derives the situation** once from the interpretation and the investigation (`decision/situation.py`). Unknown stays unknown: an outage is "service down", never "no booking".
@@ -145,7 +141,7 @@ Each rule and row keeps its reason and evidence. The API shows the reasons; the 
 - `verified_facts` (`business_api`), with `unknowns`;
 - `claim_checks` (`rules`);
 - `policies` (`policy_retrieval`);
-- `decision` (`rules`, on `feat/decision-api-integration`): the final priority with every fired rule's reason, and the next action with its row ID and reason. Only the contract's fields: the decision's evidence stays internal;
+- `decision` (`rules`): the final priority with every fired rule's reason, and the next action with its row ID and reason. Only the contract's fields: the decision's evidence stays internal;
 - warnings, the interpretation's first, then the investigation's;
 - `meta`: model, prompt, taxonomy, policy and rules versions, latency, tokens and cost.
 
@@ -153,7 +149,7 @@ These schemas are the public contract ([docs/api/tickets-analyze.md](../api/tick
 
 On screen, [`TicketWorkspace.vue`](../../apps/web/app/components/ticket/TicketWorkspace.vue) lays the response out under sign plates that say where each part comes from:
 - **Warnings** come first, in one "Check before replying" list (`investigation/AnalysisWarnings.vue`), because they cover the AI's reading and the investigation alike.
-- **The recommended next step** (uncommitted, on `feat/frontend-decision-display`) follows, full width under the Rules plate (`decision/DecisionPanel.vue`): the action and its reason, the final priority (labelled "Final"; the AI's suggestion appears only when it differs), every escalation rule that applied with its reason, and a collapsed "About this recommendation" with the matched table row and rules version. It has no buttons: the agent reviews the facts below and decides. The page header shows the same final priority as the inbox.
+- **The recommended next step** follows, full width under the Rules plate (`decision/DecisionPanel.vue`): the action and its reason, the final priority (labelled "Final"; the AI's suggestion appears only when it differs), every escalation rule that applied with its reason, and a collapsed "About this recommendation" with the matched table row and rules version. It has no buttons: the agent reviews the facts below and decides. The page header shows the same final priority as the inbox.
 - **Left, what is read:**
   - the message;
   - the AI analysis (yellow, `ticket/AnalysisPanel.vue`), where extracted details stay marked "Not verified";
