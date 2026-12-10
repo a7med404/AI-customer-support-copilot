@@ -159,7 +159,27 @@
         },
         "usage": null,
         "estimated_cost_usd": null,
-        "policy_version": "1a37df7466c1"
+        "policy_version": "1a37df7466c1",
+        "rules_version": "1"
+      },
+      "decision": {
+        "source": "rules",
+        "priority": {
+          "final": "urgent",
+          "ai_suggestion": "urgent",
+          "rules_fired": [
+            {
+              "rule_id": "R1_active_booking_blocked",
+              "raised_to": "urgent",
+              "reason": "The customer reports shuttle_not_arrived, and booking PF-48213 is verified, confirmed and active (2026-12-06 07:00 UTC to 2026-12-13 21:00 UTC; ticket received 2026-12-06 07:42 UTC)."
+            }
+          ]
+        },
+        "next_action": {
+          "action": "contact_car_park_operator",
+          "rule_id": "blocked_active_booking",
+          "reason": "The customer is blocked during an active booking; the operator can act on site."
+        }
       }
     }
   },
@@ -301,7 +321,21 @@
         },
         "usage": null,
         "estimated_cost_usd": null,
-        "policy_version": "1a37df7466c1"
+        "policy_version": "1a37df7466c1",
+        "rules_version": "1"
+      },
+      "decision": {
+        "source": "rules",
+        "priority": {
+          "final": "high",
+          "ai_suggestion": "high",
+          "rules_fired": []
+        },
+        "next_action": {
+          "action": "request_booking_reference",
+          "rule_id": "booking_no_reference",
+          "reason": "The booking reference given isn't valid: booking references are PF- followed by 5 digits. Ask the customer for the correct one."
+        }
       }
     }
   }

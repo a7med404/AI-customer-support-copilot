@@ -157,6 +157,7 @@ describe('TicketWorkspace', () => {
     })
     const headings = wrapper.findAll('h2').map(heading => heading.text())
     expect(headings).toEqual([
+      'Recommended next step',
       'Customer message',
       'Customer',
       'Booking',
@@ -165,7 +166,27 @@ describe('TicketWorkspace', () => {
       'Claims vs records',
       'Policies',
     ])
-    expect(wrapper.findAll('section[aria-labelledby]')).toHaveLength(7)
+    expect(wrapper.findAll('section[aria-labelledby]')).toHaveLength(8)
+  })
+
+  it('puts the recommendation right after the warnings, before the facts', async () => {
+    const wrapper = await mountSuspended(TicketWorkspace, {
+      props: { ticket: exampleTicket, analysis: scenarios.verified },
+    })
+    expect(wrapper.find('h2').text()).toBe('Recommended next step')
+    expect(wrapper.text()).toContain(scenarios.verified.decision!.next_action.reason)
+  })
+
+  it('shows a recommendation placeholder while the first analysis runs', async () => {
+    const wrapper = await mountSuspended(TicketWorkspace, { props: { ticket: exampleTicket, analyzing: true } })
+    expect(wrapper.findAll('h2').map(h => h.text())).toContain('Recommended next step')
+  })
+
+  it('keeps working for an older analysis without a decision', async () => {
+    const older = { ...scenarios.verified, decision: undefined }
+    const wrapper = await mountSuspended(TicketWorkspace, { props: { ticket: exampleTicket, analysis: older } })
+    expect(wrapper.text()).toContain('No recommendation is available for this analysis.')
+    expect(wrapper.text()).toContain(older.verified_facts!.booking.data!.car_park.name) // facts unchanged
   })
 
   it('shows no investigation panels before analysis, only what will appear', async () => {
@@ -173,7 +194,7 @@ describe('TicketWorkspace', () => {
     const headings = wrapper.findAll('h2').map(heading => heading.text())
 
     expect(headings).toEqual(['Customer message', 'Customer', 'AI analysis'])
-    expect(wrapper.text()).toContain('Booking, payment, claims and policies appear after analysis.')
+    expect(wrapper.text()).toContain('Booking, payment, claims, policies and the recommended next step appear after analysis.')
     expect(wrapper.text()).not.toContain('Verified')
   })
 

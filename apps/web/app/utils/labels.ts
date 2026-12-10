@@ -18,11 +18,14 @@ import type {
   InformationSource,
   Intent,
   Money,
+  NextAction,
+  NextActionRuleId,
   PaymentMethod,
   PaymentStatus,
   Priority,
   ReferenceOrigin,
   RefundStatus,
+  RuleId,
   Sentiment,
   Subcategory,
   TicketStatus,
@@ -255,3 +258,49 @@ export function formatRecordTime(iso: string): string {
   return `${text}\u00A0(UTC${offset === 'Z' ? '' : offset})`
 }
 
+
+// Decision (docs/api/tickets-analyze.md#decision). Labels only: the backend decides.
+
+/** The workspace labels from the contract's next-action table. A test checks they match it. */
+export const NEXT_ACTION_LABELS: Record<NextAction, string> = {
+  no_action_needed: 'No action needed',
+  escalate_to_team_lead: 'Escalate to team lead',
+  forward_to_claims: 'Forward to claims',
+  request_booking_reference: 'Get or confirm a valid booking reference',
+  check_booking_manually: 'Check booking manually',
+  contact_car_park_operator: 'Contact car park operator',
+  forward_to_finance: 'Forward to finance',
+  request_more_details: 'Ask for more details',
+  reply_with_information: 'Reply with information',
+}
+
+/** Display names of the escalation rules (docs/product/ticket-taxonomy.md#escalation-rules). */
+export const RULE_LABELS: Record<RuleId, string> = {
+  R1_active_booking_blocked: 'Active booking, customer blocked',
+  R2_reported_vehicle_theft: 'Reported vehicle theft',
+  R3_imminent_travel: 'Travel within 48 hours',
+  R4_duplicate_charge_confirmed: 'Duplicate charge confirmed',
+  R5_vehicle_damage_or_break_in: 'Vehicle damage or break-in',
+  R6_legal_or_chargeback_threat: 'Possible legal or chargeback threat',
+  R7_unverified_booking_blocked: 'Booking status or access window uncertain',
+}
+
+/** Readable names of the decision table's rows (docs/product/ticket-taxonomy.md#rows). */
+export const DECISION_ROW_LABELS: Record<NextActionRuleId, string> = {
+  spam: 'Spam',
+  safety_incident: 'Damage, break-in or theft',
+  blocked_no_reference: 'Blocked customer, booking reference unresolved',
+  blocked_service_down: 'Blocked customer, booking service unavailable',
+  blocked_active_booking: 'Blocked customer, active booking',
+  blocked_booking_not_usable: 'Blocked customer, booking not usable',
+  blocked_booking_times_unknown: 'Blocked customer, booking times inconsistent',
+  legal_threat: 'Legal or chargeback threat',
+  feedback: 'Feedback',
+  blocked_outside_window: 'Blocked customer, booking not active now',
+  lost_property: 'Lost property',
+  booking_no_reference: 'Booking reference unresolved',
+  booking_service_down: 'Booking service unavailable',
+  payment_or_refund: 'Payment or refund problem',
+  unclear: 'Unclear request',
+  default: 'Answer from facts and policies',
+}

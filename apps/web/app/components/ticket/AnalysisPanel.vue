@@ -96,7 +96,7 @@ const extracted = computed(() => {
           />
         </dd>
         <dt class="pt-0.5 text-muted">
-          Suggested priority
+          AI-suggested priority
         </dt>
         <dd>
           <UBadge
