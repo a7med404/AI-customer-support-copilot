@@ -25,7 +25,8 @@ Each term has one meaning across the docs and the code.
 - **Category:** the type of issue, from the [ticket taxonomy](product/ticket-taxonomy.md).
 - **Subcategory:** the specific issue within a category; always belongs to its category.
 - **Intent:** what the customer wants done (for example `get_refund`, `get_status`), separate from what the ticket is about.
-- **Priority:** `urgent`, `high`, `normal` or `low`. The **final priority** is the highest of the AI's suggestion and every escalation rule that fired.
+- **Priority:** `urgent`, `high`, `normal` or `low`. The **final priority** is the highest of the AI's suggestion, counted as at most `high`, and every escalation rule that fired; only R1 and R2 reach `urgent`.
+- **Verified booking / confirmed booking:** *verified* means the booking service found the record; *confirmed* means its status is `confirmed`, so it can be used. A verified booking can also be `pending`, `cancelled` or `completed`.
 - **Sentiment:** the customer's tone as detected from the ticket. Shown to the agent; never changes priority or next action.
 - **Entity:** a structured detail extracted from the ticket text, from the [canonical entity list](product/ticket-taxonomy.md#entities-canonical-list). Always AI interpretation, never a verified fact.
 - **Blocking subcategory:** a subcategory where the customer is typically stuck right now (for example `shuttle_not_arrived`); used by escalation rules R1 and R7.

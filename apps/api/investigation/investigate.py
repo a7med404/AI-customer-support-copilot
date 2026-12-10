@@ -5,7 +5,8 @@ Order, from docs/architecture/investigation.md:
 1. Choose the booking reference: request field, then the AI-extracted one (domain rule).
 2. Booking lookup, if there's a valid reference.
 3. Payment and refund lookups, only for a verified booking: they're keyed by its booking ID.
-4. Claim checks and consistency checks over what was verified (domain rules).
+4. Claim checks and consistency checks over what was verified (domain rules); the
+   inconsistencies are kept as structured findings, and their warning is built from them.
 5. Policy retrieval over the ticket text: the policies of the AI's category first, all policies
    if none of those match (docs/architecture/policy-retrieval.md).
 
@@ -124,11 +125,13 @@ def investigate(
                 + ".",
             )
         )
-    if problems := find_inconsistencies(facts):
+    inconsistencies = find_inconsistencies(facts)
+    if inconsistencies:
+        # The warning is built from the structured findings, so the two can't disagree.
         warnings.append(
             AnalysisWarning(
                 code=WarningCode.BUSINESS_DATA_INCONSISTENT,
-                message=" ".join(problems),
+                message=" ".join(finding.message for finding in inconsistencies),
             )
         )
 
@@ -136,7 +139,11 @@ def investigate(
         request.ticket, request.interpretation.category, policies, warnings
     )
     return Investigation(
-        verified_facts=facts, claim_checks=claims, policies=evidence, warnings=tuple(warnings)
+        verified_facts=facts,
+        claim_checks=claims,
+        policies=evidence,
+        warnings=tuple(warnings),
+        inconsistencies=inconsistencies,
     )
 
 

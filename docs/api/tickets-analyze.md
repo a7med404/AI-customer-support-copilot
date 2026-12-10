@@ -153,13 +153,14 @@ The response has four sections with different trust levels. Every section states
         {
           "rule_id": "R1_active_booking_blocked",
           "raised_to": "urgent",
-          "reason": "shuttle_not_arrived and booking PF-48213 is active (started 2026-12-06T07:00:00Z)."
+          "reason": "The customer reports shuttle_not_arrived, and booking PF-48213 is verified, confirmed and active (2026-12-06 07:00 UTC to 2026-12-13 21:00 UTC; ticket received 2026-12-06 07:42 UTC)."
         }
       ]
     },
     "next_action": {
       "action": "contact_car_park_operator",
-      "reason": "Shuttle issue on an active booking; the operator (Polder Parking BV) runs the shuttle."
+      "rule_id": "blocked_active_booking",
+      "reason": "The customer is blocked during an active booking; the operator can act on site."
     }
   },
 
@@ -216,7 +217,7 @@ Request `body`: `"Where is my refund?? I cancelled two weeks ago and still nothi
   "decision": {
     "source": "rules",
     "priority": { "final": "normal", "ai_suggestion": "normal", "rules_fired": [] },
-    "next_action": { "action": "request_booking_reference", "reason": "Refund status can't be checked without a verified booking." }
+    "next_action": { "action": "request_booking_reference", "rule_id": "booking_no_reference", "reason": "No booking reference was given. Ask the customer for their booking reference." }
   },
   "warnings": [],
   "meta": { "...": "as above" }
@@ -271,10 +272,10 @@ Request `body`: `"The gate won't open and nobody answers. Booking PF-48213."`; t
       "final": "high",
       "ai_suggestion": "high",
       "rules_fired": [
-        { "rule_id": "R7_unverified_booking_blocked", "raised_to": "high", "reason": "entry_refused and the booking couldn't be verified (booking service unavailable)." }
+        { "rule_id": "R7_unverified_booking_blocked", "raised_to": "high", "reason": "The customer reports entry_refused, and the booking service is unavailable, so the booking is unknown." }
       ]
     },
-    "next_action": { "action": "check_booking_manually", "reason": "The booking service is unavailable; the customer has already given a reference, so check the booking by hand before contacting the operator." }
+    "next_action": { "action": "check_booking_manually", "rule_id": "blocked_service_down", "reason": "The booking service is unavailable; check the booking by hand, then contact the operator. Don't ask the customer again." }
   },
   "warnings": [ { "code": "business_service_unavailable", "message": "The booking lookup failed (timeout), so payment and refunds couldn't be looked up either." } ],
   "meta": { "...": "as above" }
@@ -308,6 +309,17 @@ Fields that don't apply to a status ("No" in the table) are returned as `null`, 
 
 Each passage has `document_id`, `title`, `passage_id` (the citation, `document#section`), `text` (verbatim) and `score` (only comparable within one response). Policies are searched with the ticket's text, the AI category's policies first and all policies if none of those match ([policy retrieval](../architecture/policy-retrieval.md)). A passage is evidence about the rules, never a fact about this booking or payment.
 
+### Decision
+
+Computed by deterministic rules from the [taxonomy](../product/ticket-taxonomy.md#escalation-rules) ([ADR 0006](../adr/0006-classification-and-escalation.md), amended by [ADR 0019](../adr/0019-bounded-ai-priority-and-rule-precedence.md)).
+
+- **`priority.ai_suggestion`** is the AI's level as given, including `urgent`.
+- **`priority.final`** is the highest of the AI suggestion, counted as at most `high`, and every fired rule's `raised_to`. Only `R1_active_booking_blocked` and `R2_reported_vehicle_theft` can make it `urgent`. An `urgent` suggestion with no R1 or R2 shows `ai_suggestion: "urgent"` and `final: "high"`. A `spam` ticket is always `final: "low"`, whatever the AI suggested, and fires no rule ([ADR 0020](../adr/0020-decision-engine-refinements.md)).
+- **`priority.rules_fired`** lists every rule that fired, with its reason, even when another rule or row decides the action. Reasons follow the [templates](../product/ticket-taxonomy.md#reason-templates-for-the-rules): they keep verified facts, customer reports and unknowns apart, and show times as `2026-12-06 06:00 UTC`. R2's reason says the theft is reported, not verified; R6's describes a potential threat and quotes the matched sentence.
+- **`next_action`** is one action from the [decision table](../product/ticket-taxonomy.md#next-action-decision-table), with a `reason` and an optional `rule_id`: the stable ID of the table row that chose it (for example `blocked_active_booking`). Row IDs don't change when rows are added or reordered (approved 2026-12-09, ADR 0020).
+
+**Limitation: one action only.** When R6 fired but claims or an operational row wins (for example a blocked customer who also threatens legal action), the team-lead escalation appears only as R6 in `rules_fired` and as a note at the end of `next_action.reason` ("Potential legal or chargeback threat also detected (…): inform the team lead."). There is no secondary-action field.
+
 ### Warnings
 
 Warnings never change labels or facts; they tell the agent what to double-check. Each warning is `{ "code": "...", "message": "..." }`.
@@ -338,7 +350,7 @@ Every action the [decision table](../product/ticket-taxonomy.md#next-action-deci
 | `no_action_needed` | No action needed | Acknowledge or close |
 | `escalate_to_team_lead` | Escalate to team lead | Legal or chargeback threat |
 | `forward_to_claims` | Forward to claims | Damage, break-in or theft |
-| `request_booking_reference` | Ask for booking reference | No reference, or the one given doesn't exist |
+| `request_booking_reference` | Get or confirm a valid booking reference | No reference, a malformed one, or one that matches no booking; the reason says which |
 | `check_booking_manually` | Check booking manually | Booking service unavailable; don't ask the customer again |
 | `contact_car_park_operator` | Contact car park operator | Operator runs the car park or shuttle |
 | `forward_to_finance` | Forward to finance | Payment or refund problem |
@@ -359,6 +371,7 @@ Every action the [decision table](../product/ticket-taxonomy.md#next-action-deci
 | `policies.status` | `retrieved`, `none_relevant`, `unavailable` |
 | `verified_facts.booking_reference_used.origin` | `request_field`, `extracted` |
 | `rules_fired[].rule_id` | `R1_active_booking_blocked` … `R7_unverified_booking_blocked` (taxonomy) |
+| `decision.next_action.rule_id` (optional) | The 16 row IDs of the [decision table](../product/ticket-taxonomy.md#rows), `spam` … `default` |
 | `warnings[].code` | As listed above |
 
 ## Errors
@@ -427,14 +440,14 @@ Business-service failures don't fail the request: they show up as `unavailable` 
 
 The contract above is the MVP target. Sections are filled in as milestones land; until then they're **absent** from the response (not `null`). The generated TypeScript types mark the later sections optional, so the workspace handles both.
 
-The investigation sections are delivered: both analysis endpoints (`POST /api/v1/tickets/analyze` and `POST /api/v1/tickets/{ticket_id}/analysis`) run the investigation after the interpretation, in the same request (D19), and a stored ticket keeps it with its analysis. There is no separate investigation endpoint. Only `decision` is still absent.
+The investigation sections are delivered: both analysis endpoints (`POST /api/v1/tickets/analyze` and `POST /api/v1/tickets/{ticket_id}/analysis`) run the investigation after the interpretation, in the same request (D19), and a stored ticket keeps it with its analysis. There is no separate investigation endpoint. The `decision` section and `meta.rules_version` are delivered too (M3.8.5): both analysis endpoints decide after investigating, and a stored ticket keeps the decision with its analysis. Both fields stay optional in the schema for compatibility, but every successful analysis has them. If the decision can't be made, the request fails with `500 internal_error` and nothing is stored: a stored ticket keeps its previous analysis.
 
 | Section | Milestone |
 |---|---|
 | Request validation, `analysis_id`, `external_id`, `advisory`, `meta.latency_ms.total` | 1 |
 | `interpretation`, LLM fields in `meta` (`model`, `prompt_version`, `taxonomy_version`, `latency_ms.llm`, `usage`, `estimated_cost_usd`), `warnings` (only `invalid_entity_dropped` until Milestone 3) | 2 |
 | `verified_facts`, `claim_checks`, `policies`, the other warning codes, `meta.policy_version` (investigation, [design](../architecture/investigation.md)) | 3 (delivered) |
-| `decision` (priority and next action), `meta.rules_version` | 3 (next; D1 is decided) |
+| `decision` (priority and next action), `meta.rules_version` | 3 (delivered) |
 
 Owner decisions for Milestone 2:
 - `warnings` is delivered from Milestone 2, because entity normalisation already produces `invalid_entity_dropped`; an empty list means no warnings.

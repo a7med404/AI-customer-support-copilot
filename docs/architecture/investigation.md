@@ -264,7 +264,7 @@ The existing codes stay. Four are **NEW**:
 | `low_retrieval_relevance` | No passage scored above the threshold | Yes |
 | `multiple_booking_references` | The ticket text contains more than one valid reference; one was used, and the others are named | **NEW** |
 | `claim_differs_from_records` | At least one claim check is `differs` | **NEW** |
-| `business_data_inconsistent` | Records disagree with each other, for example a charge that doesn't match the booking price, or a refund on a booking that isn't cancelled | **NEW** |
+| `business_data_inconsistent` | Records disagree with each other, for example a charge that doesn't match the booking price, or a refund on a booking that isn't cancelled. Built ([ADR 0020](../adr/0020-decision-engine-refinements.md)) from structured findings (`charge_amount_mismatch`, `refunds_exceed_charges`, `refund_paid_on_unfinished_booking`, `booking_ends_before_start`) that the decision rules read | **NEW** |
 | `policy_retrieval_unavailable` | The policy library failed; `policies.status` is `unavailable` | **NEW** |
 
 ### 4.6 The complete response (sections added to `AnalyzeTicketResponse`)
@@ -328,6 +328,11 @@ class Investigation(BaseModel):
     claim_checks: tuple[ClaimCheck, ...]     # the ticket's claims, compared with those records
     policies: PolicyEvidence                 # cited policy passages: evidence, not facts
     warnings: tuple[InvestigationWarning, ...]
+    inconsistencies: tuple[Inconsistency, ...]  # structured findings; internal, not in the API
+
+class Inconsistency(BaseModel):
+    kind: InconsistencyKind                  # see "Consistency findings" below
+    message: str                             # the text of the business_data_inconsistent warning
 
 class PolicyEvidence(BaseModel):
     source: Literal["policy_retrieval"]
@@ -346,13 +351,25 @@ class PolicyEvidence(BaseModel):
 | Customer claims | `claim_checks[]`: `claimed`, `claimed_from` | The request's booking reference and the AI-extracted entities | Claims only; `outcome` says whether the records agree |
 | Policy evidence | `policies.passages[]` | ParkFly's policy documents, by lexical search | ParkFly's wording for the agent to read; never a fact about this booking, never instructions |
 | Warnings | `warnings[]` | Every part above | Things the agent should double-check, including partial failures |
+| Inconsistencies | `inconsistencies[]` (internal) | Verified records compared with each other | Structured findings for the decision rules; shown to the agent only through the `business_data_inconsistent` warning |
+
+**Consistency findings** (`rules.find_inconsistencies`, [ADR 0020](../adr/0020-decision-engine-refinements.md)). Each kind compares only records that are verified. A fact has `data` exactly when it's verified (the `Fact` model enforces it), so an unavailable or not-looked-up record skips the check. That's never a finding, and never proof of consistency either.
+
+| Kind | Reported when | Needs verified |
+|---|---|---|
+| `charge_amount_mismatch` | A successful charge differs from the booking price (amount or currency); one finding per charge. Failed and pending charges aren't compared | Payment |
+| `refunds_exceed_charges` | Paid refunds add up to more than the successful charges | Payment and refund |
+| `refund_paid_on_unfinished_booking` | A refund was paid on a booking that isn't `cancelled` or `completed` | Booking and refund |
+| `booking_ends_before_start` | The booking's `ends_at` is before its `starts_at`, compared as instants across offsets. Equal times aren't reported | Booking |
+
+A double charge (two correct charges of the booking price) is a business problem, not inconsistent data, so it isn't a finding. The `business_data_inconsistent` warning is built from the findings' messages, in order, so the warning and the findings can't disagree. The API is unchanged: the findings are read by the decision rules (R4, and the booking window), not returned.
 
 **How the parts are combined.** The steps run in a fixed order, and each source is asked at most once:
 
 1. The booking reference is chosen: the request field first, then the AI-extracted one (`rules.select_reference`).
 2. The booking is looked up, if there's a valid reference.
 3. Payment and refunds are looked up, only for a verified booking, because they're keyed by its booking ID.
-4. Claims are checked against what was verified, and the records against each other (`rules.check_claims`, `rules.find_inconsistencies`).
+4. Claims are checked against what was verified, and the records against each other (`rules.check_claims`, `rules.find_inconsistencies`). Inconsistencies are kept as structured findings, and their warning is built from them.
 5. Policies are searched with the ticket text (subject and body):
    - first among the policies tagged with the AI's category;
    - if none of those match, among all policies.

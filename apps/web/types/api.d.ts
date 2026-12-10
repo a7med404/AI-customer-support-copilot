@@ -133,6 +133,11 @@ export interface components {
              * @description Content hash of the policy documents searched; null when the policy library was unavailable.
              */
             policy_version?: string | null;
+            /**
+             * Rules Version
+             * @description Version of the decision rules, the R6 matcher and the next-action table. Present on every analysis with a decision.
+             */
+            rules_version?: string | null;
         };
         /** AnalysisWarning */
         AnalysisWarning: {
@@ -202,6 +207,7 @@ export interface components {
             verified_facts?: components["schemas"]["VerifiedFacts"] | null;
             claim_checks?: components["schemas"]["ClaimChecksSection"] | null;
             policies?: components["schemas"]["PoliciesSection"] | null;
+            decision?: components["schemas"]["DecisionSection"] | null;
             /** Warnings */
             warnings: components["schemas"]["AnalysisWarning"][];
             meta: components["schemas"]["AnalysisMeta"];
@@ -336,6 +342,32 @@ export interface components {
          * @enum {string}
          */
         DateRole: "start" | "end" | "travel" | "other";
+        /** DecisionPrioritySection */
+        DecisionPrioritySection: {
+            /** @description The highest of the AI suggestion (counted as at most high; low for spam) and every fired rule. Only R1 and R2 make a ticket urgent. */
+            final: components["schemas"]["Priority"];
+            /** @description The AI's suggested priority, as it gave it. */
+            ai_suggestion: components["schemas"]["Priority"];
+            /**
+             * Rules Fired
+             * @description Every rule that fired, R1 to R7.
+             */
+            rules_fired: components["schemas"]["RuleFiredSection"][];
+        };
+        /**
+         * DecisionSection
+         * @description Final priority and next action, from deterministic rules (no LLM).
+         */
+        DecisionSection: {
+            /**
+             * Source
+             * @default rules
+             * @constant
+             */
+            source: "rules";
+            priority: components["schemas"]["DecisionPrioritySection"];
+            next_action: components["schemas"]["NextActionSection"];
+        };
         /**
          * Entities
          * @description Normalised entities. `None` / `[]` = not mentioned or not usable.
@@ -460,7 +492,7 @@ export interface components {
             level: components["schemas"]["Priority"];
             /**
              * Source
-             * @description llm: the AI suggestion (Milestone 2). rules: the final priority after the escalation rules (from Milestone 3).
+             * @description rules: the final priority after the escalation rules (every analysed ticket from Milestone 3). llm: the AI suggestion (Milestone 2 analyses only).
              * @enum {string}
              */
             source: "llm" | "rules";
@@ -540,6 +572,26 @@ export interface components {
             value: string;
             /** Currency */
             currency: string;
+        };
+        /**
+         * NextAction
+         * @description The contract's next-action enum (docs/api/tickets-analyze.md). No other values.
+         * @enum {string}
+         */
+        NextAction: "no_action_needed" | "escalate_to_team_lead" | "forward_to_claims" | "request_booking_reference" | "check_booking_manually" | "contact_car_park_operator" | "forward_to_finance" | "request_more_details" | "reply_with_information";
+        /**
+         * NextActionRuleId
+         * @description The next-action table's stable row IDs, in table order (first match wins).
+         * @enum {string}
+         */
+        NextActionRuleId: "spam" | "safety_incident" | "blocked_no_reference" | "blocked_service_down" | "blocked_active_booking" | "blocked_booking_not_usable" | "blocked_booking_times_unknown" | "legal_threat" | "feedback" | "blocked_outside_window" | "lost_property" | "booking_no_reference" | "booking_service_down" | "payment_or_refund" | "unclear" | "default";
+        /** NextActionSection */
+        NextActionSection: {
+            action: components["schemas"]["NextAction"];
+            /** @description The stable ID of the decision-table row that chose the action. */
+            rule_id?: components["schemas"]["NextActionRuleId"] | null;
+            /** Reason */
+            reason: string;
         };
         /** PaymentData */
         PaymentData: {
@@ -657,6 +709,22 @@ export interface components {
          * @enum {string}
          */
         RefundStatus: "requested" | "approved" | "paid" | "rejected";
+        /** RuleFiredSection */
+        RuleFiredSection: {
+            rule_id: components["schemas"]["RuleId"];
+            raised_to: components["schemas"]["Priority"];
+            /**
+             * Reason
+             * @description Why the rule fired: verified facts, reports and unknowns.
+             */
+            reason: string;
+        };
+        /**
+         * RuleId
+         * @description The escalation rules, in evaluation-report order.
+         * @enum {string}
+         */
+        RuleId: "R1_active_booking_blocked" | "R2_reported_vehicle_theft" | "R3_imminent_travel" | "R4_duplicate_charge_confirmed" | "R5_vehicle_damage_or_break_in" | "R6_legal_or_chargeback_threat" | "R7_unverified_booking_blocked";
         /**
          * Sentiment
          * @enum {string}

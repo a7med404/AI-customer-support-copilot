@@ -6,7 +6,7 @@ Status of every decision raised during Milestone 0. A decision is **DECIDED** on
 
 | # | Decision | Status | Needed by | Recorded in |
 |---|---|---|---|---|
-| D1 | Refined taxonomy, escalation rules, next-action table, entity list, threshold values | **DECIDED** (2026-12-08) | — | [Taxonomy](product/ticket-taxonomy.md), [ADR 0006](adr/0006-classification-and-escalation.md) |
+| D1 | Refined taxonomy, escalation rules, next-action table, entity list, threshold values | **DECIDED** (2026-12-08, revised 2026-12-09) | — | [Taxonomy](product/ticket-taxonomy.md), [ADR 0006](adr/0006-classification-and-escalation.md), [ADR 0019](adr/0019-bounded-ai-priority-and-rule-precedence.md) |
 | D2 | Next action by deterministic decision table | **DECIDED** | — | [ADR 0007](adr/0007-single-llm-call-deterministic-decisions.md) |
 | D3 | Mock business services in-process | **DECIDED** | — | [ADR 0005](adr/0005-tech-stack.md) |
 | D4 | Replay provider for keyless runs and deterministic tests | **DECIDED** | — | [ADR 0008](adr/0008-replay-llm-provider.md) |
@@ -80,16 +80,56 @@ The owner proposed `generated → edited (optional) → approved | rejected`. Th
 
 ### D1 decisions (2026-12-08)
 
-The owner approved the taxonomy, R1–R7 and the next-action table as written in the [taxonomy](product/ticket-taxonomy.md#escalation-rules), with these decisions:
+The owner approved the taxonomy, R1–R7 and the next-action table as written in the [taxonomy](product/ticket-taxonomy.md#escalation-rules), with these decisions (row numbers as of that date; see the revisions below):
 - **Blocked customer, booking can't be verified** (no reference, or it doesn't exist): ask for the reference first (`request_booking_reference`). The reason tells the agent to contact the operator once the booking is verified. R7 guarantees at least `high`.
 - **Booking service down:** `check_booking_manually` instead of asking the customer again (row 5, and row 10 for other booking-related tickets).
 - **R7 skips information questions:** it doesn't fire when the AI intent is `get_information`.
 - **Verified booking, blocking issue, not active:** `reply_with_information` (new row 7). Operator contact needs an active booking (row 6, R1 fired).
-- **R6 phrase list version 1** as listed in the taxonomy.
+- **R6 phrase list version 1** as listed in the taxonomy (replaced on 2026-12-09 by the R6 threat matcher, below).
 - **Records that disagree:** R1 and R3 still use the booking; R4 needs consistent payment data.
 - **Booking email mismatch:** no rule or action of its own; the existing warning tells the agent to verify identity.
 
 No change to the next-action enum or the API contract was needed: every action used is one of the nine already defined.
+
+### D1 revisions (2026-12-09, [ADR 0019](adr/0019-bounded-ai-priority-and-rule-precedence.md))
+
+After a pre-implementation review, the owner decided:
+- **Operations before legal escalation:** the blocking rows (operational responses) and claims (damage, break-in, theft) come before R6. R6 stays in `rules_fired` and is noted in the action's reason. No secondary-action field and no new action.
+- **R6 threat matcher:** deterministic, first-person intent or past action, skipping questions, conditions and negations; positive and negative test cases R6-P01 to R6-N12. No LLM call.
+- **Spam and feedback separated:** spam gets `no_action_needed` and never fires R6; feedback comes after R6, so a genuine threat escalates.
+- **R2 is precautionary:** `R2_reported_vehicle_theft` escalates a reported theft to `urgent`; it's never a verified fact. It doesn't fire for information questions.
+- **Verified is not usable:** a blocking ticket with a verified `pending`, `cancelled` or `completed` booking gets `contact_car_park_operator`; a confirmed booking outside the active window keeps `reply_with_information`.
+- **AI suggestion bounded:** it counts as at most `high`; only R1 and R2 reach `urgent`.
+
+The next-action table now has 15 rows; test cases NA-01 to NA-41 and PR-01 to PR-10.
+
+### Decision-engine refinements (DECIDED 2026-12-09, [ADR 0020](adr/0020-decision-engine-refinements.md))
+
+From the review of the [decision engine design](architecture/decision-engine.md) (M3.7), approved by the owner:
+- **Spam guard:** no rule R1–R7 fires for spam, and the AI suggestion counts as `low`; spam is always `low`.
+- **Booking times:**
+  - Windows have three states (active, outside, unknown), with inclusive boundaries, compared as instants.
+  - A confirmed booking whose end is before its start has unknown times, never "outside".
+  - A blocked customer with unknown times gets the new row `blocked_booking_times_unknown` (`contact_car_park_operator`), and **R7 now fires for them (`high`)**. R1 still needs a provably active booking.
+- **R6:**
+  - a threat in the main clause of a conditional counts; an action inside a condition, a question or a modal doesn't;
+  - every phrase of the original list has a positive test case, and the intentionally unsupported uses are listed.
+- **Payment evidence:** structured findings and two separate states.
+  - **Charge consistency:** not looked up, unavailable, verified consistent, or verified inconsistent.
+  - **Refund comparison:** not evaluated, consistent, or inconsistent.
+  - R4 needs verified, consistent charges and a refund comparison that isn't inconsistent. "Not evaluated" is never called consistent.
+- **Stable next-action row IDs:** 16 rows, exposed as the optional `decision.next_action.rule_id`.
+
+Test cases: NA-01 to NA-46, PR-01 to PR-25, SG-01 to SG-09, TW-01 to TW-11, R6-P01 to R6-P21, R6-N01 to R6-N16.
+
+### Clarification: unresolved booking references (DECIDED 2026-12-10)
+
+During M3.8.2 the owner reviewed how D1 groups three booking situations under one action, `request_booking_reference`: no reference, a malformed reference, and a valid reference that matches no booking (`not_found`). The grouping is deliberate in D1 (the action's meaning already covered "the one given doesn't exist"). It stays, with these clarifications:
+- **Same rows, same action, no new enum value.** `blocked_no_reference` and `booking_no_reference` are unchanged in position and action.
+- **Situation-specific reasons:** no reference → ask for it; malformed → say it isn't valid and ask for the correct one; no matching booking from the customer's message → ask the customer to check or correct it; no matching booking from a reference the agent entered → the agent checks the entry before contacting the customer ([templates](product/ticket-taxonomy.md#reasons-for-an-unresolved-reference), test cases RR-01 to RR-04).
+- **Reasons state only what the records show:** they don't claim a likely cause (such as a typo) without evidence.
+- **Workspace label:** "Get or confirm a valid booking reference" (was "Ask for booking reference"); the enum value is unchanged.
+- **`check_booking_manually` stays reserved for outages:** a reference that matches no booking was answered by the service, so a manual lookup has nothing new to search with (lookups are by reference only, D22).
 
 ### Initial threshold values (approved with D1, 2026-12-08)
 

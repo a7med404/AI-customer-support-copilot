@@ -52,6 +52,7 @@ The top level (`apps/api/`, `apps/web/`, `evaluation/`, `docs/`, `scripts/`) is 
 │   │   ├── providers/           # OpenAI and replay providers
 │   │   │   └── recordings/      # replay provider recordings
 │   │   ├── investigation/       # facts, claim checks, investigation rules and orchestration
+│   │   ├── decision/            # final priority and next action: situation, R6 matcher, rules (pure)
 │   │   ├── bookings/            # booking records, service interface, fixtures
 │   │   │   └── data/            # car parks, bookings, simulated failures
 │   │   ├── payments/            # payment and refund records, service interfaces, fixtures
@@ -98,8 +99,9 @@ The backend is organised by feature, one folder each, directly in `apps/api/` ([
 flowchart LR
     interpretation --> core
     providers --> interpretation
-    tickets --> interpretation
+    tickets --> interpretation & decision
     investigation --> interpretation & bookings & payments
+    decision --> interpretation & investigation & bookings & payments
     bookings <--> payments
     policies --> core
     evaluation --> tickets & providers
@@ -107,6 +109,7 @@ flowchart LR
 ```
 
 - `core` imports no feature. Every feature may use it.
+- `decision` is pure: it reads the interpretation and the investigation's models (and the booking and payment data they carry) and never calls a service, a provider or FastAPI ([design](decision-engine.md)). The `tickets` use case calls it after the investigation (`record_analysis`); the router only maps its result into the response.
 - Pure logic (models, `rules.py`, `ranking.py`, interpretation validation) has no I/O, no FastAPI and no OpenAI SDK, and is tested without mocks.
 - Use cases (`tickets/use_cases.py`, `interpretation/analyze.py`, `investigation/investigate.py`) depend on **interfaces** that sit next to their feature: the provider interface in `interpretation/provider_interface.py`, the booking, payment and refund lookups in `bookings/lookup.py` and `payments/lookups.py`, the policy library and ticket store in their own modules. Never on an implementation. `main.py` plugs in real implementations; tests plug in fakes.
 - `bookings` and `payments` depend on each other only through the fixture loader (`bookings/fixtures.py`), which checks every payment and refund against its booking. Their models don't.

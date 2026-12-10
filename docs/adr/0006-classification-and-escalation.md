@@ -1,6 +1,6 @@
 # 0006. AI classification with deterministic escalation rules
 
-- **Status:** accepted (owner decision D1, 2026-12-08), with the refined [ticket taxonomy](../product/ticket-taxonomy.md)
+- **Status:** accepted (owner decision D1, 2026-12-08), with the refined [ticket taxonomy](../product/ticket-taxonomy.md). Amended by [ADR 0019](0019-bounded-ai-priority-and-rule-precedence.md) (2026-12-09): the AI suggestion counts as at most `high`, R2 is a precautionary escalation of a reported theft, R6 uses a threat matcher, and operational next actions come before R6
 - **Date:** 2026-12-06
 
 ## Context

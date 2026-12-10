@@ -157,6 +157,7 @@ Keep responsibilities separated:
 - HTTP: endpoints and request handling (`tickets/router.py`, `core/health.py`).
 - Business concepts and rules: models and pure rules in each feature (`models.py`, `rules.py`, `ranking.py`).
 - Use cases and orchestration: `tickets/use_cases.py`, `interpretation/analyze.py` and `investigation/investigate.py`.
+- Decisions: final priority and next action from deterministic rules in `decision/` (`decide.py`), called by the use case after the investigation.
 - AI: LLM providers in `providers/`; prompts, structured outputs and their validation in `interpretation/`.
 - Business data: mock booking, payment and refund services in `bookings/` and `payments/`; policy retrieval in `policies/`.
 - Evaluation: dataset and AI quality measurement in `evaluation/`.

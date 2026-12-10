@@ -93,6 +93,7 @@ def test_analysis_returns_interpretation_and_investigation(client: TestClient) -
         "verified_facts",
         "claim_checks",
         "policies",
+        "decision",
         "warnings",
         "meta",
     }
@@ -142,10 +143,12 @@ def test_meta_reports_the_providers_usage_and_cost() -> None:
     assert meta["estimated_cost_usd"] == "0.001176"
 
 
-def test_no_decision_yet(client: TestClient) -> None:
+def test_every_analysis_has_a_decision_and_its_rules_version(client: TestClient) -> None:
     body = client.post("/api/v1/tickets/analyze", json=SHUTTLE_REQUEST).json()
 
-    assert "decision" not in body  # rules and next action wait for D1
+    assert body["decision"]["source"] == "rules"
+    assert body["decision"]["next_action"]["rule_id"] == "blocked_active_booking"
+    assert body["meta"]["rules_version"] == "1"
 
 
 def test_each_analysis_gets_its_own_id(client: TestClient) -> None:

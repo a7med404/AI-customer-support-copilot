@@ -59,3 +59,12 @@ export type RefundStatus = Schemas['RefundStatus']
 
 /** Where a piece of information comes from; drives the trust label shown next to it. */
 export type InformationSource = 'ticket' | 'llm' | 'business_api' | 'policy_retrieval' | 'rules'
+
+// Decision (docs/api/tickets-analyze.md#decision): deterministic rules, no LLM
+export type DecisionSection = Schemas['DecisionSection']
+export type DecisionPrioritySection = Schemas['DecisionPrioritySection']
+export type RuleFiredSection = Schemas['RuleFiredSection']
+export type NextActionSection = Schemas['NextActionSection']
+export type NextAction = Schemas['NextAction']
+export type RuleId = Schemas['RuleId']
+export type NextActionRuleId = Schemas['NextActionRuleId']

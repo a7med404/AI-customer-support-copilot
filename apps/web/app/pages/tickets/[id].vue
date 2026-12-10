@@ -28,12 +28,15 @@ usePageTrail(() => [
   { label: 'Inbox', to: '/' },
   { label: ticket.value ? ticket.value.subject || 'No subject' : 'Ticket' },
 ])
-// The same sign as the inbox row: the latest analysis's suggestion is the AI's ("llm").
-const priority = computed<InboxPriority | null>(() =>
-  analysis.value
-    ? { level: analysis.value.interpretation.priority_suggestion.level, source: 'llm' }
-    : null,
-)
+// The same sign as the inbox row: the decision's final priority ("rules"). An analysis without
+// a decision (older responses) falls back to the AI's suggestion, labelled as such ("llm").
+const priority = computed<InboxPriority | null>(() => {
+  if (!analysis.value) return null
+  const decision = analysis.value.decision
+  return decision
+    ? { level: decision.priority.final, source: 'rules' }
+    : { level: analysis.value.interpretation.priority_suggestion.level, source: 'llm' }
+})
 
 const { run: runAnalysis, pending: analyzing, error: analysisError } = useApiAction(
   ticketsApi.analyze,

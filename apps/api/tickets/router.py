@@ -11,6 +11,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request, status
 
 from core.http_errors import ERROR_RESPONSES, TICKET_ERROR_RESPONSES, ErrorResponse
+from decision.models import Decision
 from interpretation.provider_interface import InterpretationProvider
 from investigation.investigate import BusinessServices
 from policies.library import PolicyLibrary
@@ -21,13 +22,17 @@ from tickets.schemas import (
     AnalyzeTicketRequest,
     AnalyzeTicketResponse,
     ClaimChecksSection,
+    DecisionPrioritySection,
+    DecisionSection,
     InboxPriority,
     InboxResponse,
     InboxTicket,
     InterpretationSection,
     LatencyMs,
+    NextActionSection,
     PoliciesSection,
     PolicyPassageSection,
+    RuleFiredSection,
     TicketResponse,
     Usage,
 )
@@ -141,6 +146,7 @@ def analysis_response(record: AnalysisRecord, external_id: str | None) -> Analyz
                 for p in found.policies.passages
             ],
         ),
+        decision=decision_section(record.decision),
         # The interpretation's warnings first, then the investigation's, each in its own order.
         warnings=[*record.warnings, *found.warnings],
         meta=AnalysisMeta(
@@ -158,6 +164,26 @@ def analysis_response(record: AnalysisRecord, external_id: str | None) -> Analyz
             ),
             estimated_cost_usd=record.estimated_cost_usd,
             policy_version=found.policies.policy_version,
+            rules_version=record.decision.rules_version,
+        ),
+    )
+
+
+def decision_section(decision: Decision) -> DecisionSection:
+    """The contract's fields only: evidence, ai_counted_as and r6_noted stay internal."""
+    return DecisionSection(
+        priority=DecisionPrioritySection(
+            final=decision.priority.final,
+            ai_suggestion=decision.priority.ai_suggestion,
+            rules_fired=[
+                RuleFiredSection(rule_id=r.rule_id, raised_to=r.raised_to, reason=r.reason)
+                for r in decision.priority.rules_fired
+            ],
+        ),
+        next_action=NextActionSection(
+            action=decision.next_action.action,
+            rule_id=decision.next_action.rule_id,
+            reason=decision.next_action.reason,
         ),
     )
 
@@ -182,7 +208,8 @@ def ticket_response(ticket: Ticket) -> TicketResponse:
 
 def _inbox_ticket(ticket: Ticket) -> InboxTicket:
     s = ticket.submission
-    interpretation = ticket.latest_analysis.interpretation if ticket.latest_analysis else None
+    analysis = ticket.latest_analysis
+    interpretation = analysis.interpretation if analysis else None
     return InboxTicket(
         ticket_id=ticket.ticket_id,
         external_id=s.external_id,
@@ -194,10 +221,10 @@ def _inbox_ticket(ticket: Ticket) -> InboxTicket:
         status=ticket.status,
         category=interpretation.category if interpretation else None,
         subcategory=interpretation.subcategory if interpretation else None,
-        # Milestone 2: the AI suggestion. Milestone 3 switches to the final priority ("rules").
+        # The final priority, after the escalation rules (docs/api/tickets-inbox.md).
         priority=(
-            InboxPriority(level=interpretation.priority_suggestion.level, source="llm")
-            if interpretation
+            InboxPriority(level=analysis.decision.priority.final, source="rules")
+            if analysis
             else None
         ),
     )

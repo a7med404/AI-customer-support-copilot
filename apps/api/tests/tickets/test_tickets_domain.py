@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from interpretation.models import Interpretation
+from tests.support.decision import decision_with_final
 from tests.support.investigation import an_investigation
 from tickets.models import (
     AnalysisRecord,
@@ -30,6 +31,7 @@ def ticket(ticket_id: str, minutes: int, priority: str | None, valid_output: dic
             analysis_id="a",
             interpretation=Interpretation.model_validate(output),
             investigation=INVESTIGATION,
+            decision=decision_with_final(priority),
             warnings=(),
             model="m",
             prompt_version="p",

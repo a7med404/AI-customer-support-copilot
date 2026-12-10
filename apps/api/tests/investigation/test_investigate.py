@@ -8,7 +8,13 @@ from bookings.models import BookingRecord, CarPark
 from core.errors import BusinessServiceUnavailable
 from interpretation.models import WarningCode
 from investigation.investigate import BusinessServices, investigate
-from investigation.models import ClaimOutcome, FactReason, FactSource, FactStatus
+from investigation.models import (
+    ClaimOutcome,
+    FactReason,
+    FactSource,
+    FactStatus,
+    InconsistencyKind,
+)
 from payments.models import PaymentRecord, RefundRecord
 from tests.support.investigation import NOW, POLICIES, request
 
@@ -319,3 +325,89 @@ def test_several_references_look_up_one_and_name_the_others() -> None:
 def test_each_kind_of_missing_booking_is_told_apart(kwargs, fakes, booking) -> None:
     fact = run(fakes, **kwargs).verified_facts.booking
     assert (fact.status, fact.reason) == booking
+
+
+# Structured findings (ADR 0020): kept on the investigation, the warning built from them
+
+
+def paid_refund(value: str) -> RefundRecord:
+    return RefundRecord.model_validate(
+        {
+            "booking_id": "bk_1",
+            "refund_reference": "rf_1",
+            "amount": {"value": value, "currency": "EUR"},
+            "status": "paid",
+            "requested_at": "2026-12-04T09:00:00Z",
+            "paid_at": "2026-12-05T09:00:00Z",
+        }
+    )
+
+
+def inconsistency_warnings(result) -> list[str]:
+    return [w.message for w in result.warnings if w.code == WarningCode.BUSINESS_DATA_INCONSISTENT]
+
+
+def test_consistent_records_give_no_findings_and_no_warning() -> None:
+    result = run(Fakes(), reference="PF-27741")
+
+    assert result.inconsistencies == ()
+    assert inconsistency_warnings(result) == []
+
+
+def test_findings_are_kept_and_the_warning_is_built_from_them() -> None:
+    mismatched = PaymentRecord.model_validate(
+        {**PAYMENT.model_dump(mode="json"), "booking_price": {"value": "95.00", "currency": "EUR"}}
+    )
+    ended_early = BookingRecord.model_validate(
+        {**BOOKING.model_dump(mode="json"), "ends_at": "2026-12-01T00:00:00Z"}
+    )
+    result = run(Fakes(booking=ended_early, payment=mismatched), reference="PF-27741")
+
+    assert [f.kind for f in result.inconsistencies] == [
+        InconsistencyKind.BOOKING_ENDS_BEFORE_START,
+        InconsistencyKind.CHARGE_AMOUNT_MISMATCH,
+    ]
+    # One warning, its text exactly the findings' messages: the two can't disagree.
+    assert inconsistency_warnings(result) == [" ".join(f.message for f in result.inconsistencies)]
+    # Reported, not reconciled: the booking keeps its recorded times.
+    assert result.verified_facts.booking.data.ends_at == ended_early.ends_at
+
+
+def test_refund_findings_end_to_end() -> None:
+    result = run(Fakes(refunds=(paid_refund("100.00"),)), reference="PF-27741")
+
+    assert [f.kind for f in result.inconsistencies] == [
+        InconsistencyKind.REFUNDS_EXCEED_CHARGES,
+        InconsistencyKind.REFUND_PAID_ON_UNFINISHED_BOOKING,  # the booking is confirmed
+    ]
+
+
+@pytest.mark.parametrize("kind", ["timeout", "error"])
+def test_an_unavailable_payment_is_no_evidence_of_inconsistency(kind: str) -> None:
+    # 100.00 paid out would exceed the 89.00 charge, but the payment is unknown.
+    fakes = Fakes(
+        payment=BusinessServiceUnavailable("payment_service", kind),
+        refunds=(paid_refund("100.00"),),
+    )
+    result = run(fakes, reference="PF-27741")
+
+    assert result.verified_facts.payment.status == FactStatus.UNAVAILABLE
+    assert InconsistencyKind.REFUNDS_EXCEED_CHARGES not in [f.kind for f in result.inconsistencies]
+    assert WarningCode.BUSINESS_SERVICE_UNAVAILABLE in codes(result)
+
+
+def test_an_unavailable_refund_service_gives_no_refund_findings() -> None:
+    fakes = Fakes(refunds=BusinessServiceUnavailable("refund_service", "timeout"))
+    result = run(fakes, reference="PF-27741")
+
+    assert result.verified_facts.refund.status == FactStatus.UNAVAILABLE
+    assert result.inconsistencies == ()
+
+
+def test_an_unavailable_booking_gives_no_findings_at_all() -> None:
+    fakes = Fakes(booking=BusinessServiceUnavailable("booking_service", "timeout"))
+    result = run(fakes, reference="PF-27741")
+
+    # Payment and refund aren't looked up without a verified booking: nothing to compare.
+    assert result.inconsistencies == ()
+    assert inconsistency_warnings(result) == []
