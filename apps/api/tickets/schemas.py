@@ -21,6 +21,7 @@ from pydantic import (
 from pydantic_core import PydanticCustomError
 
 from core.taxonomy import Category, Priority, Subcategory
+from decision.models import NextAction, NextActionRuleId, RuleId
 from interpretation.models import AnalysisWarning, Interpretation
 from investigation.models import ClaimCheck, PolicyStatus, VerifiedFacts
 from tickets.models import TicketStatus
@@ -140,6 +141,11 @@ class AnalysisMeta(BaseModel):
         description="Content hash of the policy documents searched; null when the policy "
         "library was unavailable.",
     )
+    rules_version: str | None = Field(
+        default=None,
+        description="Version of the decision rules, the R6 matcher and the next-action table. "
+        "Present on every analysis with a decision.",
+    )
 
 
 # Investigation sections (docs/api/tickets-analyze.md, docs/architecture/investigation.md)
@@ -174,6 +180,42 @@ class PoliciesSection(BaseModel):
     passages: list[PolicyPassageSection] = Field(description="Up to 3, best first.")
 
 
+# Decision section (docs/api/tickets-analyze.md#decision): only the contract's fields. The
+# engine's evidence and other internals stay on the stored decision, never in the API.
+
+
+class RuleFiredSection(BaseModel):
+    rule_id: RuleId
+    raised_to: Priority
+    reason: str = Field(description="Why the rule fired: verified facts, reports and unknowns.")
+
+
+class DecisionPrioritySection(BaseModel):
+    final: Priority = Field(
+        description="The highest of the AI suggestion (counted as at most high; low for spam) "
+        "and every fired rule. Only R1 and R2 make a ticket urgent."
+    )
+    ai_suggestion: Priority = Field(description="The AI's suggested priority, as it gave it.")
+    rules_fired: list[RuleFiredSection] = Field(description="Every rule that fired, R1 to R7.")
+
+
+class NextActionSection(BaseModel):
+    action: NextAction
+    rule_id: NextActionRuleId | None = Field(
+        default=None,
+        description="The stable ID of the decision-table row that chose the action.",
+    )
+    reason: str
+
+
+class DecisionSection(BaseModel):
+    """Final priority and next action, from deterministic rules (no LLM)."""
+
+    source: Literal["rules"] = "rules"
+    priority: DecisionPrioritySection
+    next_action: NextActionSection
+
+
 class AnalyzeTicketResponse(BaseModel):
     """Body of a successful analysis: the AI's interpretation and the investigation of it.
 
@@ -188,6 +230,7 @@ class AnalyzeTicketResponse(BaseModel):
     verified_facts: VerifiedFacts | None = None
     claim_checks: ClaimChecksSection | None = None
     policies: PoliciesSection | None = None
+    decision: DecisionSection | None = None
     warnings: list[AnalysisWarning]
     meta: AnalysisMeta
 
@@ -217,8 +260,8 @@ class TicketResponse(BaseModel):
 class InboxPriority(BaseModel):
     level: Priority
     source: Literal["llm", "rules"] = Field(
-        description="llm: the AI suggestion (Milestone 2). rules: the final priority after the "
-        "escalation rules (from Milestone 3)."
+        description="rules: the final priority after the escalation rules (every analysed "
+        "ticket from Milestone 3). llm: the AI suggestion (Milestone 2 analyses only)."
     )
 
 

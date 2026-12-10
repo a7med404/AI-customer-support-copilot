@@ -19,6 +19,7 @@ Browser (Nuxt page)                apps/web/app/pages/tickets/[id].vue
   → investigation (no LLM)         apps/api/investigation/investigate.py investigate
       → booking, payment, refund   apps/api/bookings/…, apps/api/payments/…   (mock services)
       → policy search              apps/api/policies/…
+  → decision (no LLM)              apps/api/decision/decide.py         decide
   → stored on the ticket           apps/api/tickets/models.py, tickets/store.py
   → response body                  apps/api/tickets/router.py         analysis_response → tickets/schemas.py
   → shown to the agent             apps/web/app/components/ticket/TicketWorkspace.vue
@@ -62,10 +63,10 @@ Browser (Nuxt page)                apps/web/app/pages/tickets/[id].vue
 [`tickets/use_cases.py`](../../apps/api/tickets/use_cases.py), `analyze_stored_ticket`:
 
 1. `get_ticket` loads the ticket, or raises `TicketNotFoundError` (which becomes a 404).
-2. `record_analysis` runs the AI analysis on **the ticket text only** (`ticket.submission.text`: subject and body); the customer's email and booking reference are never sent to the model. It then runs the investigation (step 6) with the interpretation the backend just produced, plus the submission's booking reference, email and arrival time.
+2. `record_analysis` runs the AI analysis on **the ticket text only** (`ticket.submission.text`: subject and body); the customer's email and booking reference are never sent to the model. It then runs the investigation (step 6) with the interpretation the backend just produced, plus the submission's booking reference, email and arrival time, and finally the decision (step 6b) from both.
 3. `ticket.with_analysis(...)` makes an updated copy of the ticket, investigation included, and `store.replace` stores it.
 
-If the AI analysis fails, nothing is stored: the ticket keeps its status and any earlier analysis. A failing business service or policy library never fails the analysis (step 6).
+If the AI analysis or the decision fails, nothing is stored: the ticket keeps its status and any earlier analysis. A failing business service or policy library never fails the analysis (step 6).
 
 `record_analysis` adds the bookkeeping the API contract needs: an analysis ID, the taxonomy version and the total latency.
 
@@ -107,6 +108,16 @@ The result is one `Investigation` ([investigation design §4.7](investigation.md
 
 *Why no client input:* the interpretation comes from the backend's own validated AI call, never from the request. A client can't send facts, claims or labels: the request model rejects unknown fields.
 
+## 6b. The decision
+
+[`decision/decide.py`](../../apps/api/decision/decide.py), `decide`, runs right after the investigation. It's pure: no LLM, no I/O, no clock ([decision engine](decision-engine.md)):
+
+1. **Derives the situation** once from the interpretation and the investigation (`decision/situation.py`). Unknown stays unknown: an outage is "service down", never "no booking".
+2. **Evaluates every escalation rule** R1–R7 (`decision/escalation.py`). The final priority is the highest of the AI suggestion (counted as at most `high`, `low` for spam) and every rule that fired.
+3. **Chooses the next action**: the first matching row of the 16-row table (`decision/next_action.py`).
+
+Each rule and row keeps its reason and evidence. The API shows the reasons; the evidence stays internal. A failure here is a bug: the request returns `500 internal_error` and nothing is stored.
+
 ## 7. Back out: response and screen
 
 `analysis_response` in the router builds `AnalyzeTicketResponse` from [`tickets/schemas.py`](../../apps/api/tickets/schemas.py). The response has these parts, each stating its source:
@@ -114,8 +125,9 @@ The result is one `Investigation` ([investigation design §4.7](investigation.md
 - `verified_facts` (`business_api`), with `unknowns`;
 - `claim_checks` (`rules`);
 - `policies` (`policy_retrieval`);
+- `decision` (`rules`): the final priority with every fired rule's reason, and the next action with its row ID and reason. Only the contract's fields: the decision's evidence stays internal;
 - warnings, the interpretation's first, then the investigation's;
-- `meta`: model, prompt, taxonomy and policy versions, latency, tokens and cost.
+- `meta`: model, prompt, taxonomy, policy and rules versions, latency, tokens and cost.
 
 These schemas are the public contract ([docs/api/tickets-analyze.md](../api/tickets-analyze.md)). The frontend's TypeScript types are generated from them (`pnpm api:types`).
 
@@ -141,6 +153,7 @@ On screen, [`TicketWorkspace.vue`](../../apps/web/app/components/ticket/TicketWo
 | The backend can't be reached | the Nuxt proxy | 502 `backend_unreachable` | `apps/web/server/api/v1/[...path].ts` |
 | A booking, payment or refund service is down | `bookings/…`, `payments/…` | **200**: that fact `unavailable`, `business_service_unavailable` warning | `investigation/investigate.py` |
 | The policy library fails | `policies/…` | **200**: `policies.status: unavailable`, `policy_retrieval_unavailable` warning | same |
+| The decision can't be made (a bug) | `decision/…` | 500 `internal_error`, nothing stored | [`core/http_errors.py`](../../apps/api/core/http_errors.py) (logs the error type only) |
 
 The error classes live in [`core/errors.py`](../../apps/api/core/errors.py). The page turns error codes into messages for the agent in [`apps/web/app/utils/api-errors.ts`](../../apps/web/app/utils/api-errors.ts).
 

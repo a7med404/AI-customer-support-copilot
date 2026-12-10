@@ -456,7 +456,8 @@ Small, separately reviewable tasks:
    - `decision.next_action.rule_id`;
    - the endpoint and Example 3 tests;
    - the regenerated workspace types.
-5. Inbox: final priority (G6).
+   **Done (M3.8.5):** `record_analysis` calls `decide()` after `investigate()`; the router maps only the contract's fields; a decision failure is a `500` that stores nothing.
+5. Inbox: final priority (G6). **Done (M3.8.5)**, together with task 4.
 6. Workspace: the decision panel (a separate frontend task, after this contract is live).
 7. Evaluation: expected decisions and metrics.
 
