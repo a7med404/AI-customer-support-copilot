@@ -140,6 +140,24 @@ def test_more_non_threats(text: str) -> None:
     assert find_threat(None, text) is None
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        'Do I really need to say "I will sue you?"',  # closing straight quote after "?"
+        "Do I really need to say \u201cI will sue you?\u201d",  # closing curly quote
+        "Would you be happier if I said (I will sue you?)",  # closing bracket
+        "Is the answer 'I will file a chargeback?'",
+    ],
+)
+def test_a_question_ending_in_closing_quotes_or_brackets_is_still_a_question(text: str) -> None:
+    assert find_threat(None, text) is None
+
+
+def test_a_quoted_threat_that_isnt_a_question_still_counts() -> None:
+    match = find_threat(None, 'I told your colleague: "I will sue you."')
+    assert match is not None and match.pattern == "stated_intent"
+
+
 def test_a_threat_before_a_condition_still_counts() -> None:
     # The condition starts after the threat: "if I miss my flight".
     assert find_threat(None, "I will take you to court if this happens again.") is not None

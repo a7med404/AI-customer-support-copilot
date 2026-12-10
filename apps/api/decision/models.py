@@ -187,10 +187,12 @@ class PriorityDecision(_Model):
 
     @model_validator(mode="after")
     def _consistent(self) -> Self:
-        if PRIORITY_RANK[self.ai_counted_as] > PRIORITY_RANK[Priority.HIGH]:
-            raise ValueError("the AI suggestion counts as at most high")
-        if PRIORITY_RANK[self.ai_counted_as] > PRIORITY_RANK[self.ai_suggestion]:
-            raise ValueError("the AI suggestion can only be counted lower, never higher")
+        capped = min(self.ai_suggestion, Priority.HIGH, key=PRIORITY_RANK.__getitem__)
+        if self.ai_counted_as not in (capped, Priority.LOW):
+            # As given but at most high (ADR 0019), or low for spam (ADR 0020); nothing between.
+            raise ValueError(
+                f"an AI suggestion of {self.ai_suggestion} counts as {capped} (or low for spam)"
+            )
         ids = [rule.rule_id for rule in self.rules_fired]
         if ids != sorted(set(ids), key=list(RuleId).index):
             raise ValueError("rules_fired lists each rule once, in rule order")

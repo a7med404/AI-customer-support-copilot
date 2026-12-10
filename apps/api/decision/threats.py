@@ -9,7 +9,7 @@ How a sentence is matched:
    "charge back" / "charge-back" spelled "chargeback". A contraction of `i` or `we` is split
    into its subject and the rest (`i'll` -> `i`, `'ll`).
 2. Split into sentences at `.`, `!`, `?`, `;` and line breaks. A sentence ending in `?` is a
-   question and never matches.
+   question and never matches, even when closing quotes or brackets follow the `?`.
 3. Find condition clauses (`if`, `unless`, `whether`, `in case`, `suppose`, `what if`). A clause
    ends at a comma, at `then`, or at a later first-person subject that starts a pattern; the
    condition's own subject never ends it. A match inside a condition doesn't count.
@@ -140,6 +140,7 @@ _SENTENCE_END = re.compile(r"(?<=[.!?;])\s+|\n+")
 _APOSTROPHES = str.maketrans({"’": "'", "‘": "'", "ʼ": "'"})
 _CHARGEBACK = re.compile(r"\bcharge[\s-]+back\b")
 _TOKEN = re.compile(r"[a-z]+(?:'[a-z]+)?|'[a-z]+|,")
+_CLOSING = "\"')]}\u201d\u2019»"  # closing quotes and brackets after a final "?"
 _SPLIT_CONTRACTION = re.compile(r"^(i|we)('[a-z]+)$")
 
 
@@ -155,7 +156,7 @@ def _cap(sentence: str) -> str:
 def _tokens(sentence: str) -> list[str] | None:
     """Normalised words and commas; None for a question, which never matches."""
     text = " ".join(sentence.translate(_APOSTROPHES).lower().split())
-    if text.endswith("?"):
+    if text.rstrip(_CLOSING).endswith("?"):  # 'Should I say "I will sue you?"' is a question
         return None
     text = _CHARGEBACK.sub("chargeback", text)
     words: list[str] = []

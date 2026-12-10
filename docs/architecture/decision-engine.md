@@ -34,24 +34,25 @@ A new feature folder, following [ADR 0015](../adr/0015-flat-feature-folders.md).
 ```text
 apps/api/decision/
 ├── __init__.py
-├── models.py        # NextAction, RuleId, NextActionRuleId, DecisionInput, Decision, FiredRule,
+├── models.py        # NextAction, RuleId, NextActionRuleId, DecisionInput, Decision, FiredRule,   (M3.8.2)
 │                    # Evidence, DecisionThresholds, RULES_VERSION
-├── situation.py     # derive(input) -> Situation: the facts the rules read, computed once
-├── threats.py       # the R6 threat matcher: find_threat(text) -> ThreatMatch | None
-├── escalation.py    # R1–R7 as data, and the final priority
-├── next_action.py   # the 16-row table as data, first match
-└── decide.py        # decide(input) -> Decision: evaluates both, assembles the result
+├── situation.py     # derive(input) -> Situation: the facts the rules read, computed once       (M3.8.2)
+├── threats.py       # the R6 threat matcher: find_threat(text) -> ThreatMatch | None            (M3.8.2)
+├── escalation.py    # R1–R7 as data, and the final priority                                      (M3.8.3)
+├── next_action.py   # the 16-row table as data, first match                                      (M3.8.3)
+└── decide.py        # decide(input) -> Decision: evaluates both, assembles the result            (M3.8.3)
 
 apps/api/investigation/rules.py   # changed: find_inconsistencies returns structured findings (G1)
 apps/api/investigation/models.py  # changed: Inconsistency, InconsistencyKind; Investigation.inconsistencies
 
 apps/api/tests/decision/
-├── test_threats.py          # R6-P01 … R6-P21, R6-N01 … R6-N16, phrase coverage, conditions
-├── test_situation.py        # window states, TW-01 … TW-11, charge and refund states
-├── test_escalation.py       # one test per rule, PR-01 … PR-25, spam guard SG-01 … SG-09
-├── test_next_action.py      # NA-01 … NA-46, stable IDs, R6 note
-├── test_decide.py           # scenario review 1–19 over real Investigation objects
-└── test_invariants.py       # exhaustive checks over every enum combination
+├── test_models.py           # identifiers vs the documents, decision consistency rules           (M3.8.2)
+├── test_threats.py          # R6-P01 … R6-P21, R6-N01 … R6-N16, phrase coverage, conditions      (M3.8.2)
+├── test_situation.py        # booking states, TW-01 … TW-11, charge and refund states, provenance (M3.8.2)
+├── test_escalation.py       # one test per rule, PR-01 … PR-25, spam guard SG-01 … SG-09          (M3.8.3)
+├── test_next_action.py      # NA-01 … NA-46, RR-01 … RR-04, stable IDs, R6 note                 (M3.8.3)
+├── test_decide.py           # scenario review 1–19 over real Investigation objects               (M3.8.3)
+└── test_invariants.py       # exhaustive checks over every enum combination                      (M3.8.3)
 ```
 
 **Why several small files instead of one `rules.py`:**
@@ -131,13 +132,21 @@ class Situation:
     blocking: bool                         # subcategory in BLOCKING_SUBCATEGORIES
     booking_related: bool                  # category in BOOKING_RELATED_CATEGORIES
     booking: BookingSituation
+    booking_fact: Fact[BookingData]        # provenance: status, reason, retrieved_at
+    reference_used: BookingReferenceUsed | None  # the reference looked up and its origin (for RR reasons)
     booking_status: BookingStatus | None   # only when VERIFIED
     window: Window | None                  # only when VERIFIED and confirmed
     starts_within_r3_window: bool          # confirmed, valid times, received_at ≤ starts_at ≤ received_at + 48 h
     charges: ChargeConsistency
+    payment_fact: Fact[PaymentData]        # provenance
     successful_charges: int | None         # only when the payment is verified
     refund_comparison: RefundComparison
+    inconsistencies: frozenset[InconsistencyKind]
     threat: ThreatMatch | None             # R6 matcher result on subject and body
+    received_at: datetime
+
+    @property
+    def reference_unresolved(self) -> bool: ...  # MISSING_REFERENCE or NOT_FOUND (not SERVICE_DOWN)
 ```
 
 **Times are compared as instants.** Every timestamp carries its offset, so `11:00+01:00` equals `10:00Z`; comparisons never use wall-clock digits. A timestamp without an offset would be a bug upstream: `situation.derive` rejects it with an error instead of guessing.
@@ -159,7 +168,7 @@ class FiredRule(BaseModel):
 class PriorityDecision(BaseModel):
     final: Priority
     ai_suggestion: Priority         # as the AI gave it
-    ai_counted_as: Priority         # min(ai_suggestion, high); low for spam
+    ai_counted_as: Priority         # min(ai_suggestion, high), or low for spam; nothing else is accepted
     rules_fired: tuple[FiredRule, ...]   # in rule order R1…R7
 
 class NextActionDecision(BaseModel):

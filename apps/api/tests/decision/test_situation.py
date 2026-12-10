@@ -104,9 +104,10 @@ def situation(
     subcategory: str = "entry_refused",
     category: str = "arrival_access",
     body: str = "The gate won't open.",
+    reference: dict | None = None,
 ):
     facts = VerifiedFacts(
-        booking_reference_used=None,
+        booking_reference_used=reference,
         booking=fact(FactSource.BOOKING_SERVICE, booking, data or booking_data()),
         payment=fact(FactSource.PAYMENT_SERVICE, payment, PAYMENT),
         refund=fact(FactSource.REFUND_SERVICE, refund, REFUNDS),
@@ -186,6 +187,23 @@ def test_no_lookup_and_a_lookup_that_found_nothing_stay_distinct() -> None:
         None,
     )
     assert (not_found.booking_fact.reason, not_found.booking_fact.retrieved_at) == (None, NOW)
+
+
+@pytest.mark.parametrize("origin", ["request_field", "extracted"])
+def test_the_reference_used_and_its_origin_are_kept(origin: str) -> None:
+    s = situation(
+        booking=NOT_FOUND,
+        payment=NOT_LOOKED_UP,
+        refund=NOT_LOOKED_UP,
+        reference={"value": "PF-11111", "origin": origin},
+    )
+    assert s.reference_used is not None
+    assert (s.reference_used.value, s.reference_used.origin) == ("PF-11111", origin)
+
+
+def test_no_valid_reference_means_no_reference_used() -> None:
+    s = situation(booking=NOT_LOOKED_UP, payment=NOT_LOOKED_UP, refund=NOT_LOOKED_UP)
+    assert s.reference_used is None
 
 
 @pytest.mark.parametrize(
@@ -369,6 +387,33 @@ def test_fixture_states() -> None:
         BookingSituation.NOT_FOUND,
         FactStatus.NOT_FOUND,
     )
+    # The reference reached the situation with its origin: entered in the request field here.
+    assert unknown.reference_used is not None
+    assert (unknown.reference_used.value, unknown.reference_used.origin) == (
+        "PF-11111",
+        "request_field",
+    )
+
+
+def test_fixture_reference_extracted_from_the_customers_text() -> None:
+    from investigation.investigate import investigate
+
+    body = "The gate won't open. My booking is PF-11111."
+    found = investigate(
+        request(body, booking_reference="PF-11111"), business_services(), LIBRARY, now=lambda: NOW
+    )
+    s = derive(
+        DecisionInput(
+            ticket=TicketText(subject=None, body=body),
+            received_at=NOW,
+            interpretation=interpretation(booking_reference="PF-11111"),
+            investigation=found,
+        ),
+        THRESHOLDS,
+    )
+    assert s.booking == BookingSituation.NOT_FOUND
+    assert s.reference_used is not None
+    assert (s.reference_used.value, s.reference_used.origin) == ("PF-11111", "extracted")
 
 
 @pytest.mark.parametrize(

@@ -116,15 +116,43 @@ def test_final_is_the_highest_of_the_bounded_ai_and_the_rules() -> None:
 
 def test_an_urgent_ai_suggestion_alone_gives_high() -> None:
     assert priority(ai="urgent").final == Priority.HIGH
-    with pytest.raises(ValidationError, match="at most high"):
+    with pytest.raises(ValidationError, match="counts as high"):
         PriorityDecision(
             final="urgent", ai_suggestion="urgent", ai_counted_as="urgent", rules_fired=()
         )
 
 
 def test_the_ai_suggestion_is_never_counted_higher_than_given() -> None:
-    with pytest.raises(ValidationError, match="never higher"):
+    with pytest.raises(ValidationError, match="counts as low"):
         PriorityDecision(final="high", ai_suggestion="low", ai_counted_as="high", rules_fired=())
+
+
+@pytest.mark.parametrize(
+    ("ai", "counted", "allowed"),
+    [
+        ("urgent", "high", True),  # capped
+        ("urgent", "low", True),  # spam
+        ("high", "high", True),
+        ("high", "low", True),  # spam
+        ("normal", "normal", True),
+        ("low", "low", True),
+        ("high", "normal", False),  # neither capped nor spam
+        ("urgent", "normal", False),
+        ("normal", "high", False),  # never higher than given
+        ("low", "normal", False),
+    ],
+)
+def test_the_ai_suggestion_counts_as_given_capped_or_low_for_spam(ai, counted, allowed) -> None:
+    def build() -> PriorityDecision:
+        return PriorityDecision(
+            final=counted, ai_suggestion=ai, ai_counted_as=counted, rules_fired=()
+        )
+
+    if allowed:
+        assert build().ai_counted_as == counted
+    else:
+        with pytest.raises(ValidationError, match="counts as"):
+            build()
 
 
 def test_spam_counts_the_ai_suggestion_as_low() -> None:
