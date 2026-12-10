@@ -164,7 +164,27 @@
       },
       "usage": null,
       "estimated_cost_usd": null,
-      "policy_version": "1a37df7466c1"
+      "policy_version": "1a37df7466c1",
+      "rules_version": "1"
+    },
+    "decision": {
+      "source": "rules",
+      "priority": {
+        "final": "high",
+        "ai_suggestion": "high",
+        "rules_fired": [
+          {
+            "rule_id": "R4_duplicate_charge_confirmed",
+            "raised_to": "high",
+            "reason": "The payment record shows 2 successful charges, each matching the booking price; refunds were compared with the charges and don't exceed them."
+          }
+        ]
+      },
+      "next_action": {
+        "action": "forward_to_finance",
+        "rule_id": "payment_or_refund",
+        "reason": "A payment or refund problem goes to finance."
+      }
     }
   },
   "refundDispute": {
@@ -339,7 +359,21 @@
       },
       "usage": null,
       "estimated_cost_usd": null,
-      "policy_version": "1a37df7466c1"
+      "policy_version": "1a37df7466c1",
+      "rules_version": "1"
+    },
+    "decision": {
+      "source": "rules",
+      "priority": {
+        "final": "high",
+        "ai_suggestion": "high",
+        "rules_fired": []
+      },
+      "next_action": {
+        "action": "forward_to_finance",
+        "rule_id": "payment_or_refund",
+        "reason": "A payment or refund problem goes to finance."
+      }
     }
   },
   "multipleCharges": {
@@ -494,7 +528,21 @@
       },
       "usage": null,
       "estimated_cost_usd": null,
-      "policy_version": "1a37df7466c1"
+      "policy_version": "1a37df7466c1",
+      "rules_version": "1"
+    },
+    "decision": {
+      "source": "rules",
+      "priority": {
+        "final": "high",
+        "ai_suggestion": "high",
+        "rules_fired": []
+      },
+      "next_action": {
+        "action": "forward_to_finance",
+        "rule_id": "payment_or_refund",
+        "reason": "A payment or refund problem goes to finance."
+      }
     }
   },
   "noReference": {
@@ -595,7 +643,21 @@
       },
       "usage": null,
       "estimated_cost_usd": null,
-      "policy_version": "1a37df7466c1"
+      "policy_version": "1a37df7466c1",
+      "rules_version": "1"
+    },
+    "decision": {
+      "source": "rules",
+      "priority": {
+        "final": "high",
+        "ai_suggestion": "high",
+        "rules_fired": []
+      },
+      "next_action": {
+        "action": "request_booking_reference",
+        "rule_id": "booking_no_reference",
+        "reason": "No booking reference was given. Ask the customer for their booking reference."
+      }
     }
   },
   "bookingNotFound": {
@@ -713,7 +775,21 @@
       },
       "usage": null,
       "estimated_cost_usd": null,
-      "policy_version": "1a37df7466c1"
+      "policy_version": "1a37df7466c1",
+      "rules_version": "1"
+    },
+    "decision": {
+      "source": "rules",
+      "priority": {
+        "final": "high",
+        "ai_suggestion": "high",
+        "rules_fired": []
+      },
+      "next_action": {
+        "action": "request_booking_reference",
+        "rule_id": "booking_no_reference",
+        "reason": "Booking reference PF-99999, entered with the ticket, doesn't match any booking. Check the entry against the customer's message before contacting the customer."
+      }
     }
   },
   "bookingServiceDown": {
@@ -831,7 +907,21 @@
       },
       "usage": null,
       "estimated_cost_usd": null,
-      "policy_version": "1a37df7466c1"
+      "policy_version": "1a37df7466c1",
+      "rules_version": "1"
+    },
+    "decision": {
+      "source": "rules",
+      "priority": {
+        "final": "high",
+        "ai_suggestion": "high",
+        "rules_fired": []
+      },
+      "next_action": {
+        "action": "check_booking_manually",
+        "rule_id": "booking_service_down",
+        "reason": "The booking service is unavailable; check the booking by hand."
+      }
     }
   },
   "paymentServiceDown": {
@@ -964,7 +1054,21 @@
       },
       "usage": null,
       "estimated_cost_usd": null,
-      "policy_version": "1a37df7466c1"
+      "policy_version": "1a37df7466c1",
+      "rules_version": "1"
+    },
+    "decision": {
+      "source": "rules",
+      "priority": {
+        "final": "high",
+        "ai_suggestion": "high",
+        "rules_fired": []
+      },
+      "next_action": {
+        "action": "forward_to_finance",
+        "rule_id": "payment_or_refund",
+        "reason": "A payment or refund problem goes to finance."
+      }
     }
   },
   "noPaymentRecord": {
@@ -1092,7 +1196,21 @@
       },
       "usage": null,
       "estimated_cost_usd": null,
-      "policy_version": "1a37df7466c1"
+      "policy_version": "1a37df7466c1",
+      "rules_version": "1"
+    },
+    "decision": {
+      "source": "rules",
+      "priority": {
+        "final": "high",
+        "ai_suggestion": "high",
+        "rules_fired": []
+      },
+      "next_action": {
+        "action": "forward_to_finance",
+        "rule_id": "payment_or_refund",
+        "reason": "A payment or refund problem goes to finance."
+      }
     }
   },
   "emailMismatch": {
@@ -1252,7 +1370,27 @@
       },
       "usage": null,
       "estimated_cost_usd": null,
-      "policy_version": "1a37df7466c1"
+      "policy_version": "1a37df7466c1",
+      "rules_version": "1"
+    },
+    "decision": {
+      "source": "rules",
+      "priority": {
+        "final": "high",
+        "ai_suggestion": "high",
+        "rules_fired": [
+          {
+            "rule_id": "R4_duplicate_charge_confirmed",
+            "raised_to": "high",
+            "reason": "The payment record shows 2 successful charges, each matching the booking price; refunds were compared with the charges and don't exceed them."
+          }
+        ]
+      },
+      "next_action": {
+        "action": "forward_to_finance",
+        "rule_id": "payment_or_refund",
+        "reason": "A payment or refund problem goes to finance."
+      }
     }
   },
   "noRelevantPolicy": {
@@ -1390,7 +1528,27 @@
       },
       "usage": null,
       "estimated_cost_usd": null,
-      "policy_version": "1a37df7466c1"
+      "policy_version": "1a37df7466c1",
+      "rules_version": "1"
+    },
+    "decision": {
+      "source": "rules",
+      "priority": {
+        "final": "high",
+        "ai_suggestion": "high",
+        "rules_fired": [
+          {
+            "rule_id": "R4_duplicate_charge_confirmed",
+            "raised_to": "high",
+            "reason": "The payment record shows 2 successful charges, each matching the booking price; refunds were compared with the charges and don't exceed them."
+          }
+        ]
+      },
+      "next_action": {
+        "action": "forward_to_finance",
+        "rule_id": "payment_or_refund",
+        "reason": "A payment or refund problem goes to finance."
+      }
     }
   },
   "policiesUnavailable": {
@@ -1541,7 +1699,27 @@
       },
       "usage": null,
       "estimated_cost_usd": null,
-      "policy_version": null
+      "policy_version": null,
+      "rules_version": "1"
+    },
+    "decision": {
+      "source": "rules",
+      "priority": {
+        "final": "high",
+        "ai_suggestion": "high",
+        "rules_fired": [
+          {
+            "rule_id": "R4_duplicate_charge_confirmed",
+            "raised_to": "high",
+            "reason": "The payment record shows 2 successful charges, each matching the booking price; refunds were compared with the charges and don't exceed them."
+          }
+        ]
+      },
+      "next_action": {
+        "action": "forward_to_finance",
+        "rule_id": "payment_or_refund",
+        "reason": "A payment or refund problem goes to finance."
+      }
     }
   },
   "partialFailure": {
@@ -1656,7 +1834,21 @@
       },
       "usage": null,
       "estimated_cost_usd": null,
-      "policy_version": null
+      "policy_version": null,
+      "rules_version": "1"
+    },
+    "decision": {
+      "source": "rules",
+      "priority": {
+        "final": "high",
+        "ai_suggestion": "high",
+        "rules_fired": []
+      },
+      "next_action": {
+        "action": "forward_to_finance",
+        "rule_id": "payment_or_refund",
+        "reason": "A payment or refund problem goes to finance."
+      }
     }
   }
 }

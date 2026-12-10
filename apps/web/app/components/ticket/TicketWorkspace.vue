@@ -2,7 +2,8 @@
 import type { AnalyzeTicketRequest, AnalyzeTicketResponse } from '~~/types/aliases'
 
 /**
- * The ticket workspace. Warnings first, then three blocks in reading order:
+ * The ticket workspace. Warnings first, then the recommended next step (the backend's decision,
+ * full width), then three blocks in reading order:
  * 1. the customer's message;
  * 2. what is known: what the customer gave us, and the booking and payment as the business
  *    services returned them;
@@ -30,6 +31,33 @@ const pending = computed(() => !props.analysis && props.analyzing)
       v-if="props.analysis"
       :warnings="props.analysis.warnings"
     />
+    <!-- The recommendation, right after the warnings; the facts it rests on follow below. -->
+    <div
+      v-if="props.analysis"
+      :class="sheet"
+    >
+      <DecisionPanel
+        :decision="props.analysis.decision"
+        :rules-version="props.analysis.meta.rules_version"
+      />
+    </div>
+    <div
+      v-else-if="pending"
+      :class="sheet"
+    >
+      <WorkspaceSection
+        title="Recommended next step"
+        icon="i-lucide-loader"
+      >
+        <div
+          class="space-y-2"
+          aria-hidden="true"
+        >
+          <USkeleton class="h-5 w-2/5" />
+          <USkeleton class="h-4 w-3/4" />
+        </div>
+      </WorkspaceSection>
+    </div>
     <div class="grid items-start gap-6 lg:grid-cols-3 lg:grid-rows-[auto_1fr] lg:gap-y-0">
       <!-- 1. The message: joined to the AI's reading below it on wide screens. -->
       <div :class="[sheet, 'lg:col-span-2 lg:col-start-1 lg:row-start-1 lg:rounded-b-none']">
@@ -73,7 +101,7 @@ const pending = computed(() => !props.analysis && props.analyzing)
             class="mt-px size-3.5 shrink-0"
             aria-hidden="true"
           />
-          Booking, payment, claims and policies appear after analysis.
+          Booking, payment, claims, policies and the recommended next step appear after analysis.
         </p>
       </div>
 

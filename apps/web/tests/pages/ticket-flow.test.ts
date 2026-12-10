@@ -183,6 +183,36 @@ describe('Ticket view', () => {
   })
 })
 
+describe('Ticket view: decision', () => {
+  it('shows the final priority in the header, as the inbox does', async () => {
+    endpoint(`/api/v1/tickets/${ID}`, 'GET', () => [200, stored(true)])
+    const wrapper = await mountSuspended(TicketPage, { route: `/tickets/${ID}` })
+    const header = wrapper.find('header').text()
+
+    expect(replay.shuttle.response.decision!.priority.final).toBe('urgent')
+    expect(header).toContain('Urgent')
+    expect(header).toContain('Final')
+    expect(header).not.toContain('AI-suggested')
+  })
+
+  it('falls back to the AI suggestion, labelled as such, for an analysis without a decision', async () => {
+    const older = { ...stored(true), latest_analysis: { ...replay.shuttle.response, decision: undefined } }
+    endpoint(`/api/v1/tickets/${ID}`, 'GET', () => [200, older])
+    const wrapper = await mountSuspended(TicketPage, { route: `/tickets/${ID}` })
+
+    expect(wrapper.find('header').text()).toContain('AI-suggested')
+    expect(wrapper.text()).toContain('No recommendation is available for this analysis.')
+  })
+
+  it('shows the recommendation with its action label and reason', async () => {
+    endpoint(`/api/v1/tickets/${ID}`, 'GET', () => [200, stored(true)])
+    const wrapper = await mountSuspended(TicketPage, { route: `/tickets/${ID}` })
+
+    expect(wrapper.text()).toContain('Contact car park operator')
+    expect(wrapper.text()).toContain(replay.shuttle.response.decision!.next_action.reason)
+  })
+})
+
 describe('Ticket view: investigation', () => {
   const headings = (wrapper: Awaited<ReturnType<typeof mountSuspended>>) =>
     wrapper.findAll('h2').map(heading => heading.text())
@@ -193,7 +223,8 @@ describe('Ticket view: investigation', () => {
     const facts = replay.shuttle.response.verified_facts!
 
     expect(headings(wrapper)).toEqual([
-      'Customer message', 'Customer', 'Booking', 'Payment and refunds', 'AI analysis', 'Claims vs records', 'Policies',
+      'Recommended next step', 'Customer message', 'Customer', 'Booking', 'Payment and refunds', 'AI analysis',
+      'Claims vs records', 'Policies',
     ])
     expect(wrapper.text()).toContain(facts.booking.data!.car_park.name)
     expect(wrapper.text()).toContain(replay.shuttle.response.policies!.passages[0]!.passage_id)
@@ -211,7 +242,7 @@ describe('Ticket view: investigation', () => {
       },
     })
     const wrapper = await mountSuspended(TicketPage, { route: `/tickets/${ID}` })
-    expect(wrapper.text()).toContain('Booking, payment, claims and policies appear after analysis.')
+    expect(wrapper.text()).toContain('Booking, payment, claims, policies and the recommended next step appear after analysis.')
 
     await wrapper.findAll('button').find(b => b.text() === 'Analyse ticket')!.trigger('click')
     await vi.waitFor(() => expect(headings(wrapper)).toContain('Booking'))
@@ -229,7 +260,7 @@ describe('Ticket view: investigation', () => {
     await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true))
     await flushPromises() // the request has settled: no longer analysing
     expect(headings(wrapper)).not.toContain('Booking')
-    expect(wrapper.text()).toContain('Booking, payment, claims and policies appear after analysis.')
+    expect(wrapper.text()).toContain('Booking, payment, claims, policies and the recommended next step appear after analysis.')
   })
 
   it('an analysis without investigation sections says so in each panel', async () => {

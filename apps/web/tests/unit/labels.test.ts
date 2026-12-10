@@ -1,8 +1,13 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   CATEGORY_LABELS,
+  DECISION_ROW_LABELS,
   INTENT_LABELS,
+  NEXT_ACTION_LABELS,
   PRIORITY_LABELS,
+  RULE_LABELS,
   SENTIMENT_LABELS,
   SUBCATEGORY_LABELS,
   WARNING_TITLES,
@@ -19,6 +24,9 @@ describe('display labels', () => {
     ['sentiment', SENTIMENT_LABELS, 4],
     ['priority', PRIORITY_LABELS, 4],
     ['warning title', WARNING_TITLES, 10],
+    ['next action', NEXT_ACTION_LABELS, 9],
+    ['escalation rule', RULE_LABELS, 7],
+    ['decision table row', DECISION_ROW_LABELS, 16],
   ])('%s labels are complete, non-empty and distinct', (_name, labels, count) => {
     const values = Object.values(labels)
     expect(values).toHaveLength(count)
@@ -45,5 +53,22 @@ describe('formatRecordTime', () => {
 describe('formatMoney', () => {
   it('shows the amount exactly as sent, never as a float', () => {
     expect(formatMoney({ value: '89.00', currency: 'EUR' })).toBe('89.00 EUR')
+  })
+})
+
+describe('decision labels', () => {
+  const contract = readFileSync(join(__dirname, '..', '..', '..', '..', 'docs', 'api', 'tickets-analyze.md'), 'utf8')
+
+  it('next-action labels are the contract\'s, value for value', () => {
+    const table = contract.split('### `decision.next_action.action`')[1]!.split('###')[0]!
+    const documented = Object.fromEntries(
+      [...table.matchAll(/^\| `([a-z_]+)` \| ([^|]+?) \|/gm)].map(([, value, label]) => [value, label]),
+    )
+    expect(NEXT_ACTION_LABELS).toEqual(documented)
+  })
+
+  it('the approved rule names', () => {
+    expect(RULE_LABELS.R7_unverified_booking_blocked).toBe('Booking status or access window uncertain')
+    expect(RULE_LABELS.R6_legal_or_chargeback_threat).toBe('Possible legal or chargeback threat')
   })
 })
