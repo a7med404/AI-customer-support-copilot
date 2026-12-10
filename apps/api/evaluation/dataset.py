@@ -57,6 +57,10 @@ class EvaluationCase(_Model):
     def ticket(self) -> TicketText:
         return TicketText(subject=self.request.subject, body=self.request.body)
 
+    def duplicate_key(self) -> object:
+        """Two cases with the same key would measure the same thing twice."""
+        return (self.request.subject, self.request.body)
+
 
 class Dataset(_Model):
     name: str
@@ -64,7 +68,7 @@ class Dataset(_Model):
     cases: tuple[EvaluationCase, ...]
 
 
-def load_dataset(path: Path) -> Dataset:
+def load_dataset(path: Path, case_model: type[EvaluationCase] = EvaluationCase) -> Dataset:
     try:
         raw = path.read_bytes()
     except OSError as error:
@@ -75,9 +79,14 @@ def load_dataset(path: Path) -> Dataset:
         if not line.strip():
             continue
         try:
-            cases.append(EvaluationCase.model_validate(json.loads(line)))
-        except (json.JSONDecodeError, ValidationError) as error:
+            data = json.loads(line)
+        except json.JSONDecodeError as error:
             raise DatasetError(f"{path.name} line {number}: {error}") from error
+        try:
+            cases.append(case_model.model_validate(data))
+        except ValidationError as error:
+            case_id = data.get("case_id") if isinstance(data, dict) else None
+            raise DatasetError(f"{path.name} line {number} ({case_id}): {error}") from error
 
     _check_unique(cases, path)
     if not cases:
@@ -91,11 +100,11 @@ def load_dataset(path: Path) -> Dataset:
 
 def _check_unique(cases: list[EvaluationCase], path: Path) -> None:
     seen_ids: set[str] = set()
-    seen_texts: set[tuple[str | None, str]] = set()
+    seen_texts: set[object] = set()
     for case in cases:
         if case.case_id in seen_ids:
             raise DatasetError(f"{path.name}: duplicate case_id {case.case_id}")
-        text = (case.request.subject, case.request.body)
+        text = case.duplicate_key()
         if text in seen_texts:
             raise DatasetError(f"{path.name}: {case.case_id} repeats another case's ticket text")
         seen_ids.add(case.case_id)
