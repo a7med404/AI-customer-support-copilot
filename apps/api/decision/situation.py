@@ -18,6 +18,7 @@ from decision.models import DecisionInput, DecisionThresholds
 from decision.threats import ThreatMatch, find_threat
 from investigation.models import BookingReferenceUsed, Fact, FactStatus, InconsistencyKind
 from payments.models import PaymentData
+from policies.models import passage_id
 
 BLOCKING_SUBCATEGORIES = frozenset(
     {
@@ -102,6 +103,7 @@ class Situation:
     refund_comparison: RefundComparison
     # Findings and the ticket text
     inconsistencies: frozenset[InconsistencyKind]
+    policy_passages: tuple[str, ...]  # retrieved passage IDs, best first; () unless retrieved
     threat: ThreatMatch | None  # the R6 matcher's result; R6 itself also checks for spam
     received_at: datetime
 
@@ -150,6 +152,10 @@ def derive(decision_input: DecisionInput, thresholds: DecisionThresholds) -> Sit
         successful_charges=payment.successful_charges if payment else None,
         refund_comparison=_refund_comparison(facts.payment.status, facts.refund.status, found),
         inconsistencies=found,
+        policy_passages=tuple(
+            passage_id(p.policy_id, p.section_id)
+            for p in decision_input.investigation.policies.passages
+        ),
         threat=find_threat(decision_input.ticket.subject, decision_input.ticket.body),
         received_at=received_at,
     )

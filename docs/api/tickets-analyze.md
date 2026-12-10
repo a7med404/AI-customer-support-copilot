@@ -153,14 +153,14 @@ The response has four sections with different trust levels. Every section states
         {
           "rule_id": "R1_active_booking_blocked",
           "raised_to": "urgent",
-          "reason": "shuttle_not_arrived and booking PF-48213 is active (started 2026-12-06T07:00:00Z)."
+          "reason": "The customer reports shuttle_not_arrived, and booking PF-48213 is verified, confirmed and active (2026-12-06 07:00 UTC to 2026-12-13 21:00 UTC; ticket received 2026-12-06 07:42 UTC)."
         }
       ]
     },
     "next_action": {
       "action": "contact_car_park_operator",
       "rule_id": "blocked_active_booking",
-      "reason": "Shuttle issue on an active booking; the operator (Polder Parking BV) runs the shuttle."
+      "reason": "The customer is blocked during an active booking; the operator can act on site."
     }
   },
 
@@ -272,10 +272,10 @@ Request `body`: `"The gate won't open and nobody answers. Booking PF-48213."`; t
       "final": "high",
       "ai_suggestion": "high",
       "rules_fired": [
-        { "rule_id": "R7_unverified_booking_blocked", "raised_to": "high", "reason": "entry_refused and the booking couldn't be verified (booking service unavailable)." }
+        { "rule_id": "R7_unverified_booking_blocked", "raised_to": "high", "reason": "The customer reports entry_refused, and the booking service is unavailable, so the booking is unknown." }
       ]
     },
-    "next_action": { "action": "check_booking_manually", "rule_id": "blocked_service_down", "reason": "The booking service is unavailable; the customer has already given a reference, so check the booking by hand before contacting the operator." }
+    "next_action": { "action": "check_booking_manually", "rule_id": "blocked_service_down", "reason": "The booking service is unavailable; check the booking by hand, then contact the operator. Don't ask the customer again." }
   },
   "warnings": [ { "code": "business_service_unavailable", "message": "The booking lookup failed (timeout), so payment and refunds couldn't be looked up either." } ],
   "meta": { "...": "as above" }
@@ -315,10 +315,10 @@ Computed by deterministic rules from the [taxonomy](../product/ticket-taxonomy.m
 
 - **`priority.ai_suggestion`** is the AI's level as given, including `urgent`.
 - **`priority.final`** is the highest of the AI suggestion, counted as at most `high`, and every fired rule's `raised_to`. Only `R1_active_booking_blocked` and `R2_reported_vehicle_theft` can make it `urgent`. An `urgent` suggestion with no R1 or R2 shows `ai_suggestion: "urgent"` and `final: "high"`. A `spam` ticket is always `final: "low"`, whatever the AI suggested, and fires no rule ([ADR 0020](../adr/0020-decision-engine-refinements.md)).
-- **`priority.rules_fired`** lists every rule that fired, with its reason, even when another rule or row decides the action. R2's reason says the theft is reported, not verified; R6's quotes the matched sentence.
+- **`priority.rules_fired`** lists every rule that fired, with its reason, even when another rule or row decides the action. Reasons follow the [templates](../product/ticket-taxonomy.md#reason-templates-for-the-rules): they keep verified facts, customer reports and unknowns apart, and show times as `2026-12-06 06:00 UTC`. R2's reason says the theft is reported, not verified; R6's describes a potential threat and quotes the matched sentence.
 - **`next_action`** is one action from the [decision table](../product/ticket-taxonomy.md#next-action-decision-table), with a `reason` and an optional `rule_id`: the stable ID of the table row that chose it (for example `blocked_active_booking`). Row IDs don't change when rows are added or reordered (approved 2026-12-09, ADR 0020).
 
-**Limitation: one action only.** When R6 fired but claims or an operational row wins (for example a blocked customer who also threatens legal action), the team-lead escalation appears only as R6 in `rules_fired` and as a note at the end of `next_action.reason` ("Legal or chargeback threat also detected (…): inform the team lead."). There is no secondary-action field.
+**Limitation: one action only.** When R6 fired but claims or an operational row wins (for example a blocked customer who also threatens legal action), the team-lead escalation appears only as R6 in `rules_fired` and as a note at the end of `next_action.reason` ("Potential legal or chargeback threat also detected (…): inform the team lead."). There is no secondary-action field.
 
 ### Warnings
 

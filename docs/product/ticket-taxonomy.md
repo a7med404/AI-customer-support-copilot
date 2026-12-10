@@ -164,6 +164,48 @@ Definitions used by the rules and the table:
 
 **R2, R7 and ordinary questions:** with intent `get_information`, a theft subcategory ("Is my car insured against theft?") or a blocking subcategory ("How do I find the car park?") is a question, not a report. R2 and R7 don't fire for it; the bounded AI suggestion still applies. A customer reporting a problem or asking for status ("Where's the shuttle? I've waited 40 minutes") keeps the escalation.
 
+#### Reason templates for the rules
+
+Approved 2026-12-10. Each fired rule explains itself in one sentence that keeps three things apart:
+- **what the records verified:** "booking PF-48213 is verified, confirmed and active";
+- **what the customer reports, as read by the AI:** "the customer reports…", "reported, not verified";
+- **what is unknown:** "can't be verified", "is unknown", "weren't compared".
+
+Times are shown as `2026-12-06 06:00 UTC`. Codes such as `entry_refused` appear as their enum values; the workspace maps them to labels.
+
+| Rule | Reason |
+|---|---|
+| R1 | "The customer reports {subcategory}, and booking {reference} is verified, confirmed and active ({starts_at} to {ends_at}; ticket received {received_at})." |
+| R2 | "The customer reports a vehicle theft (reported, not verified); escalated as a precaution." |
+| R3 | "Booking {reference} is verified and confirmed, and starts {starts_at}, within 48 h of the ticket ({received_at})." |
+| R4, refunds compared | "The payment record shows {n} successful charges, each matching the booking price; refunds were compared with the charges and don't exceed them." |
+| R4, refunds not compared | "The payment record shows {n} successful charges, each matching the booking price; refunds weren't compared with the charges (refund record not verified), so this rests on the charges alone." |
+| R5 | "The customer reports {vehicle damage / a vehicle break-in} (reported, not verified)." |
+| R6 | "Potential legal or chargeback threat in the ticket: \"{matched sentence}\"" |
+| R7 | "The customer reports {subcategory}, and {why}.", where {why} names the case (below) |
+
+R7's {why} keeps each unknown case distinct:
+
+| Case | {why} |
+|---|---|
+| No reference | "no booking reference was given, so the booking can't be verified" |
+| Malformed reference | "the booking reference given isn't valid, so the booking can't be verified" |
+| No matching booking | "booking reference {reference} ({from the customer's message / entered with the ticket}) matches no booking, so the booking can't be verified" |
+| Booking service down | "the booking service is unavailable, so the booking is unknown" |
+| Inconsistent booking times | "booking {reference} is confirmed, but its times are inconsistent, so whether it's active is unknown" |
+
+**Evidence.** Each fired rule and each chosen row keeps the facts that made it match, each marked with its kind:
+- **`verified_fact`:** data from a verified record.
+- **`lookup`:** how a lookup ended, such as `not_found` or `unavailable`.
+- **`request`:** what came with the ticket, such as its time or a reference typed by the agent.
+- **`ai_label`:** the AI's reading, including a reference extracted from the customer's text.
+- **`ticket_text`:** the customer's own words.
+- **`policy`:** a policy passage ID.
+- **`threshold`:** a configured threshold.
+- **`finding`:** an investigation finding.
+
+The reference and its origin are always kept. Only the answer rows (`blocked_outside_window`, `default`) cite policy passages, and only those that were retrieved. A passage is ParkFly's wording, never proof of a booking or payment fact.
+
 **Records that disagree** (`business_data_inconsistent`): R1 and R3 read one record, the booking, so they still use it, but only when its times are valid. Inconsistent times make the window unknown (R7, not R1). R4 needs consistent charges, because a charge that disagrees with the booking price can't confirm a duplicate.
 
 **Sentiment and claims:** no rule reads sentiment, and no rule reads claim checks. Frustration or anger alone never raises priority, and only verified facts can confirm what a customer claims.
@@ -278,7 +320,7 @@ A **booking-related category** is any of `booking`, `cancellation`, `refund`, `p
 
 Rows are evaluated in order; **the first match wins**. Inputs are the AI's category and subcategory, the booking's fact status, status and window, and whether R1 or R6 fired. Sentiment and intent are not inputs. Each row has a **stable ID**, which doesn't change when rows are added or reordered. Tests and the engine refer to rows by ID; the numbers are only the current order. Each action carries a reason, which the backend returns with it.
 
-**The R6 note.** When R6 fired but a row above `legal_threat` wins (any of rows 2–7; spam never has R6), the action stays and its reason ends with: "Legal or chargeback threat also detected ("…"): inform the team lead." R6 is also listed in `decision.priority.rules_fired` with the matched sentence. So a fired R6 is always visible: as the action (`legal_threat`) or as the note. The contract has no secondary-action field ([limitation](../api/tickets-analyze.md#decision)).
+**The R6 note.** When R6 fired but a row above `legal_threat` wins (any of rows 2–7; spam never has R6), the action stays and its reason ends with: "Potential legal or chargeback threat also detected ("…"): inform the team lead." R6 is also listed in `decision.priority.rules_fired` with the matched sentence. So a fired R6 is always visible: as the action (`legal_threat`) or as the note. The contract has no secondary-action field ([limitation](../api/tickets-analyze.md#decision)).
 
 | # | ID | Condition | Action | Reason shown to the agent |
 |---|---|---|---|---|
@@ -289,7 +331,7 @@ Rows are evaluated in order; **the first match wins**. Inputs are the AI's categ
 | 5 | `blocked_active_booking` | Blocking subcategory, booking **confirmed** and **active** (R1 fired) | `contact_car_park_operator` | The customer is blocked during an active booking; the operator can act on site. + R6 note |
 | 6 | `blocked_booking_not_usable` | Blocking subcategory, booking **verified** but `pending`, `cancelled` or `completed` | `contact_car_park_operator` | The booking is {status}, not confirmed, but the customer reports an access or return problem. Check with the operator before the customer is turned away. + R6 note |
 | 7 | `blocked_booking_times_unknown` (ADR 0020) | Blocking subcategory, booking **confirmed**, times **unknown** | `contact_car_park_operator` | The booking is confirmed, but its times are inconsistent, so whether it's active is unknown. Check with the operator before the customer is turned away. + R6 note |
-| 8 | `legal_threat` | R6 fired | `escalate_to_team_lead` | Legal or chargeback threat: "{matched sentence}" |
+| 8 | `legal_threat` | R6 fired | `escalate_to_team_lead` | Potential legal or chargeback threat: "{matched sentence}" |
 | 9 | `feedback` | Subcategory `feedback` | `no_action_needed` | Feedback; acknowledge it |
 | 10 | `blocked_outside_window` | Blocking subcategory, booking **confirmed**, times valid and **outside** the active window | `reply_with_information` | The booking is confirmed but not active now; the booking details and policies answer the question |
 | 11 | `lost_property` | Subcategory `lost_property` | `contact_car_park_operator` | The operator keeps lost property |

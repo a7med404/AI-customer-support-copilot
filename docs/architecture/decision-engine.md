@@ -38,9 +38,10 @@ apps/api/decision/
 │                    # Evidence, DecisionThresholds, RULES_VERSION
 ├── situation.py     # derive(input) -> Situation: the facts the rules read, computed once       (M3.8.2)
 ├── threats.py       # the R6 threat matcher: find_threat(text) -> ThreatMatch | None            (M3.8.2)
-├── escalation.py    # R1–R7 as data, and the final priority                                      (M3.8.3)
+├── explain.py       # shared wording (times, origins, unknown cases) and evidence builders        (M3.8.3)
+├── escalation.py    # R1–R7 as data, the spam guard, the rule reasons                            (M3.8.3)
 ├── next_action.py   # the 16-row table as data, first match                                      (M3.8.3)
-└── decide.py        # decide(input) -> Decision: evaluates both, assembles the result            (M3.8.3)
+└── decide.py        # decide(input) -> Decision; decide_situation() for a derived situation       (M3.8.3)
 
 apps/api/investigation/rules.py   # changed: find_inconsistencies returns structured findings (G1)
 apps/api/investigation/models.py  # changed: Inconsistency, InconsistencyKind; Investigation.inconsistencies
@@ -51,7 +52,7 @@ apps/api/tests/decision/
 ├── test_situation.py        # booking states, TW-01 … TW-11, charge and refund states, provenance (M3.8.2)
 ├── test_escalation.py       # one test per rule, PR-01 … PR-25, spam guard SG-01 … SG-09          (M3.8.3)
 ├── test_next_action.py      # NA-01 … NA-46, RR-01 … RR-04, stable IDs, R6 note                 (M3.8.3)
-├── test_decide.py           # scenario review 1–19 over real Investigation objects               (M3.8.3)
+├── test_decide.py           # the 19 review scenarios end to end, boundaries, thresholds         (M3.8.3)
 └── test_invariants.py       # exhaustive checks over every enum combination                      (M3.8.3)
 ```
 
@@ -142,6 +143,7 @@ class Situation:
     successful_charges: int | None         # only when the payment is verified
     refund_comparison: RefundComparison
     inconsistencies: frozenset[InconsistencyKind]
+    policy_passages: tuple[str, ...]       # retrieved passage IDs, for the answer rows' evidence
     threat: ThreatMatch | None             # R6 matcher result on subject and body
     received_at: datetime
 
@@ -155,7 +157,7 @@ class Situation:
 
 ```python
 class Evidence(BaseModel):          # where a reason comes from
-    kind: Literal["verified_fact", "ai_label", "ticket_text", "policy", "threshold", "finding"]
+    kind: Literal["verified_fact", "lookup", "request", "ai_label", "ticket_text", "policy", "threshold", "finding"]
     path: str                       # e.g. "verified_facts.booking.data.starts_at"
     value: str                      # e.g. "2026-12-06T07:00:00Z"
 
@@ -222,20 +224,20 @@ Internal `Decision`:
     "final": "urgent", "ai_suggestion": "urgent", "ai_counted_as": "high",
     "rules_fired": [
       { "rule_id": "R1_active_booking_blocked", "raised_to": "urgent",
-        "reason": "entry_refused and booking PF-48213 is active (06 Dec 06:00 UTC to 13 Dec 18:00 UTC; ticket at 06 Dec 06:20 UTC).",
+        "reason": "The customer reports entry_refused, and booking PF-48213 is verified, confirmed and active (2026-12-06 06:00 UTC to 2026-12-13 18:00 UTC; ticket received 2026-12-06 06:20 UTC).",
         "evidence": [
           { "kind": "ai_label", "path": "interpretation.subcategory", "value": "entry_refused" },
           { "kind": "verified_fact", "path": "verified_facts.booking.data.booking_status", "value": "confirmed" },
           { "kind": "verified_fact", "path": "verified_facts.booking.data.starts_at", "value": "2026-12-06T06:00:00Z" },
           { "kind": "threshold", "path": "r1_window", "value": "3 h before start to 3 h after end, inclusive" } ] },
       { "rule_id": "R6_legal_or_chargeback_threat", "raised_to": "high",
-        "reason": "Legal or chargeback threat: \"I will sue you if I miss my flight.\"",
+        "reason": "Potential legal or chargeback threat in the ticket: \"I will sue you if I miss my flight.\"",
         "evidence": [ { "kind": "ticket_text", "path": "body", "value": "I will sue you if I miss my flight." } ] }
     ]
   },
   "next_action": {
     "action": "contact_car_park_operator", "rule_id": "blocked_active_booking", "r6_noted": true,
-    "reason": "The customer is blocked during an active booking; the operator can act on site. Legal or chargeback threat also detected (\"I will sue you if I miss my flight.\"): inform the team lead.",
+    "reason": "The customer is blocked during an active booking; the operator can act on site. Potential legal or chargeback threat also detected (\"I will sue you if I miss my flight.\"): inform the team lead.",
     "evidence": [ { "kind": "verified_fact", "path": "verified_facts.booking.data.car_park.operator", "value": "Polder Parking BV" } ]
   },
   "rules_version": "1"
@@ -288,7 +290,7 @@ flowchart TD
 3. **Choose the next action** (`next_action.py`). The table is data too, a tuple of `Row(rule_id, applies, action, reason)` in taxonomy order. The mechanics are a five-line loop: return the first row whose `applies(situation, fired)` is true. `default` always applies, so a match is guaranteed (asserted at import).
    - The table reads `situation` plus two outputs of step 2: whether R1 fired (`blocked_active_booking`) and whether R6 fired (`legal_threat` and the note).
    - **Unresolved-reference reasons:** rows `blocked_no_reference` and `booking_no_reference` choose their reason from the booking situation (`MISSING_REFERENCE` with the fact's `reason`, or `NOT_FOUND`) and, for `NOT_FOUND`, from `booking_reference_used.origin` ([templates](../product/ticket-taxonomy.md#reasons-for-an-unresolved-reference)). Their evidence cites the booking fact's status and reason, and the reference and its origin.
-   - **The R6 note:** if R6 fired and the matched row comes before `legal_threat`, the reason ends with `Legal or chargeback threat also detected ("<sentence>"): inform the team lead.` and `r6_noted` is true. Spam can't have R6, so in practice that's rows 2–7.
+   - **The R6 note:** if R6 fired and the matched row comes before `legal_threat`, the reason ends with `Potential legal or chargeback threat also detected ("<sentence>"): inform the team lead.` and `r6_noted` is true. Spam can't have R6, so in practice that's rows 2–7.
 4. **Assemble** the `Decision` with `RULES_VERSION = "1"`.
 
 **Business rules vs. mechanics.** The rule and row definitions (conditions, levels, actions, reason templates) are declarative tuples that read like the taxonomy tables. The mechanics are two tiny functions: "evaluate all" and "first match". No rules engine, registry or plugin system.
@@ -383,7 +385,7 @@ All tests are unit tests of pure functions, plus endpoint and integration tests 
    - **Every `NextAction` value** is returned by at least one row.
    - **The order:** the table's IDs, in order, equal the taxonomy's 16 rows.
 5. **Whole decisions (`test_decide.py`):**
-   - Scenario review 1–19, built as real `Investigation` objects with the existing builders in `tests/support/investigation.py`.
+   - **All 19 review scenarios run end to end** (M3.8.3): a real interpretation and a real investigation (the committed fixtures; a fake booking service only for scenario 19, whose booking times are inconsistent), then `derive()` and `decide()`. No `Situation` is built by hand. Each asserts the rules fired, the final priority, the AI suggestion, the row and the action. Scenario 7 includes differing claim checks and shows they don't change the decision; scenario 19 runs through investigation's `booking_ends_before_start` finding.
    - R6-P01 to R6-P21 cover every phrase of the original D1 list (the coverage table in the taxonomy).
    - Fact statuses produced the way investigation produces them, for example a booking lookup that times out.
 6. **Invariants (`test_invariants.py`):** exhaustive enumeration, which is fast because the domains are small:
@@ -448,7 +450,7 @@ All tests are unit tests of pure functions, plus endpoint and integration tests 
 Small, separately reviewable tasks:
 1. G1: structured inconsistencies in investigation, including `booking_ends_before_start` (the existing tests are kept green). **Done (M3.8.1).**
 2. `decision/` models, situation and the R6 matcher, with their tests. **Done (M3.8.2).**
-3. Priority rules and the next-action table, with NA, PR, TW and invariant tests.
+3. Priority rules and the next-action table, with NA, PR, TW and invariant tests. **Done (M3.8.3):** standalone `decide()`, not wired into the analysis.
 4. Wiring:
    - `record_analysis`, `AnalysisRecord`, the response schema and `meta.rules_version`;
    - `decision.next_action.rule_id`;
