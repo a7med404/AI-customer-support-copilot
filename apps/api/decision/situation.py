@@ -16,7 +16,7 @@ from bookings.models import BookingData, BookingStatus
 from core.taxonomy import Category, Intent, Subcategory
 from decision.models import DecisionInput, DecisionThresholds
 from decision.threats import ThreatMatch, find_threat
-from investigation.models import Fact, FactStatus, InconsistencyKind
+from investigation.models import BookingReferenceUsed, Fact, FactStatus, InconsistencyKind
 from payments.models import PaymentData
 
 BLOCKING_SUBCATEGORIES = frozenset(
@@ -90,6 +90,8 @@ class Situation:
     # The booking
     booking: BookingSituation
     booking_fact: Fact[BookingData]  # provenance: source, status, reason, retrieved_at
+    reference_used: BookingReferenceUsed | None  # the reference looked up and its origin
+    # (request field or extracted); None when there was no valid one to look up
     booking_status: BookingStatus | None  # only when verified
     window: Window | None  # only for a verified, confirmed booking
     starts_within_r3_window: bool  # confirmed, valid times, received_at ≤ start ≤ +48 h
@@ -139,6 +141,7 @@ def derive(decision_input: DecisionInput, thresholds: DecisionThresholds) -> Sit
         booking_related=labels.category in BOOKING_RELATED_CATEGORIES,
         booking=_booking_situation(facts.booking.status),
         booking_fact=facts.booking,
+        reference_used=facts.booking_reference_used,
         booking_status=booking.booking_status if booking else None,
         window=window,
         starts_within_r3_window=starts_soon,
