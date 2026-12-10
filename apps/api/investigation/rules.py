@@ -4,7 +4,7 @@ claims compare with verified records, and which records disagree with each other
 
 import re
 from collections.abc import Iterable
-from datetime import date
+from datetime import UTC, date
 from decimal import Decimal
 
 from bookings.models import BookingData, BookingStatus
@@ -18,6 +18,8 @@ from investigation.models import (
     ClaimOutcome,
     FactReason,
     FactStatus,
+    Inconsistency,
+    InconsistencyKind,
     ReferenceOrigin,
     VerifiedFacts,
     _Model,
@@ -259,22 +261,38 @@ def _claim(
 # Consistency between records
 
 
-def find_inconsistencies(facts: VerifiedFacts) -> list[str]:
-    """Where verified records disagree with each other. Reported, never reconciled: the
-    records are shown as recorded. Two correct charges of the booking price (a double charge)
-    are a business problem, not inconsistent data, so they aren't listed here."""
+def find_inconsistencies(facts: VerifiedFacts) -> tuple[Inconsistency, ...]:
+    """Where verified records disagree, as structured findings (ADR 0020). Reported, never
+    reconciled: the records are shown as recorded. Two correct charges of the booking price
+    (a double charge) are a business problem, not inconsistent data, so they aren't listed here.
+
+    Each check compares only records that are verified: a fact has `data` exactly when it is
+    verified (the `Fact` model enforces it). A record that is unavailable or wasn't looked up
+    is unknown, so its checks are skipped: never a finding, and never proof of consistency."""
     booking, payment, refund = facts.booking.data, facts.payment.data, facts.refund.data
-    problems: list[str] = []
+    found: list[Inconsistency] = []
+    if booking is not None and booking.ends_at < booking.starts_at:
+        found.append(
+            Inconsistency(
+                kind=InconsistencyKind.BOOKING_ENDS_BEFORE_START,
+                message=f"Booking {booking.reference} ends "
+                f"({booking.ends_at.astimezone(UTC):%Y-%m-%d %H:%M} UTC) before it starts "
+                f"({booking.starts_at.astimezone(UTC):%Y-%m-%d %H:%M} UTC).",
+            )
+        )
     if payment is not None:
         price = payment.booking_price
         for charge in payment.charges:
             if charge.status != ChargeStatus.SUCCEEDED:
                 continue
             if charge.amount.currency != price.currency or charge.amount.amount != price.amount:
-                problems.append(
-                    f"Charge {charge.transaction_reference} is {charge.amount.value} "
-                    f"{charge.amount.currency}, but the booking price is {price.value} "
-                    f"{price.currency}."
+                found.append(
+                    Inconsistency(
+                        kind=InconsistencyKind.CHARGE_AMOUNT_MISMATCH,
+                        message=f"Charge {charge.transaction_reference} is "
+                        f"{charge.amount.value} {charge.amount.currency}, but the booking price "
+                        f"is {price.value} {price.currency}.",
+                    )
                 )
     if refund is not None and payment is not None:
         charged = sum(
@@ -285,15 +303,25 @@ def find_inconsistencies(facts: VerifiedFacts) -> list[str]:
             (r.amount.amount for r in refund.refunds if r.status == RefundStatus.PAID), Decimal(0)
         )
         if refunded > charged:
-            problems.append(f"Refunds paid ({refunded}) exceed successful charges ({charged}).")
+            found.append(
+                Inconsistency(
+                    kind=InconsistencyKind.REFUNDS_EXCEED_CHARGES,
+                    message=f"Refunds paid ({refunded}) exceed successful charges ({charged}).",
+                )
+            )
     if refund is not None and booking is not None:
         paid_out = [r for r in refund.refunds if r.status == RefundStatus.PAID]
         if paid_out and booking.booking_status not in (
             BookingStatus.CANCELLED,
             BookingStatus.COMPLETED,
         ):
-            problems.append(f"A refund was paid on a booking that is {booking.booking_status}.")
-    return problems
+            found.append(
+                Inconsistency(
+                    kind=InconsistencyKind.REFUND_PAID_ON_UNFINISHED_BOOKING,
+                    message=f"A refund was paid on a booking that is {booking.booking_status}.",
+                )
+            )
+    return tuple(found)
 
 
 def _warning(code: WarningCode, message: str) -> AnalysisWarning:
