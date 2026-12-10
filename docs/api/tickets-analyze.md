@@ -440,14 +440,14 @@ Business-service failures don't fail the request: they show up as `unavailable` 
 
 The contract above is the MVP target. Sections are filled in as milestones land; until then they're **absent** from the response (not `null`). The generated TypeScript types mark the later sections optional, so the workspace handles both.
 
-The investigation sections are delivered: both analysis endpoints (`POST /api/v1/tickets/analyze` and `POST /api/v1/tickets/{ticket_id}/analysis`) run the investigation after the interpretation, in the same request (D19), and a stored ticket keeps it with its analysis. There is no separate investigation endpoint. Only `decision` is still absent.
+The investigation sections are delivered: both analysis endpoints (`POST /api/v1/tickets/analyze` and `POST /api/v1/tickets/{ticket_id}/analysis`) run the investigation after the interpretation, in the same request (D19), and a stored ticket keeps it with its analysis. There is no separate investigation endpoint. The `decision` section and `meta.rules_version` are delivered too (M3.8.5): both analysis endpoints decide after investigating, and a stored ticket keeps the decision with its analysis. Both fields stay optional in the schema for compatibility, but every successful analysis has them. If the decision can't be made, the request fails with `500 internal_error` and nothing is stored: a stored ticket keeps its previous analysis.
 
 | Section | Milestone |
 |---|---|
 | Request validation, `analysis_id`, `external_id`, `advisory`, `meta.latency_ms.total` | 1 |
 | `interpretation`, LLM fields in `meta` (`model`, `prompt_version`, `taxonomy_version`, `latency_ms.llm`, `usage`, `estimated_cost_usd`), `warnings` (only `invalid_entity_dropped` until Milestone 3) | 2 |
 | `verified_facts`, `claim_checks`, `policies`, the other warning codes, `meta.policy_version` (investigation, [design](../architecture/investigation.md)) | 3 (delivered) |
-| `decision` (priority and next action), `meta.rules_version` | 3 (next; D1 is decided) |
+| `decision` (priority and next action), `meta.rules_version` | 3 (delivered) |
 
 Owner decisions for Milestone 2:
 - `warnings` is delivered from Milestone 2, because entity normalisation already produces `invalid_entity_dropped`; an empty list means no warnings.

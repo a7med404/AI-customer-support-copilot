@@ -5,7 +5,15 @@ from datetime import UTC, datetime
 from typing import Literal
 
 from bookings.models import BookingData
-from core.taxonomy import SUBCATEGORIES, Subcategory
+from core.taxonomy import SUBCATEGORIES, Priority, Subcategory
+from decision.models import (
+    RULE_LEVELS,
+    Decision,
+    FiredRule,
+    NextActionDecision,
+    PriorityDecision,
+    RuleId,
+)
 from decision.situation import (
     BLOCKING_SUBCATEGORIES,
     BOOKING_RELATED_CATEGORIES,
@@ -206,4 +214,35 @@ def make_situation(
         policy_passages=policies,
         threat=find_threat(None, text),
         received_at=RECEIVED,
+    )
+
+
+def decision_with_final(level: str) -> Decision:
+    """A valid decision whose final priority is `level`, for tests about what uses the final
+    priority (the inbox). `urgent` needs an urgent rule, so R2 fires for it."""
+    final = Priority(level)
+    rules = ()
+    if final == Priority.URGENT:
+        rules = (
+            FiredRule(
+                rule_id=RuleId.R2_REPORTED_VEHICLE_THEFT,
+                raised_to=RULE_LEVELS[RuleId.R2_REPORTED_VEHICLE_THEFT],
+                reason="Reported theft.",
+                evidence=(),
+            ),
+        )
+    return Decision(
+        priority=PriorityDecision(
+            final=final,
+            ai_suggestion=final,
+            ai_counted_as=Priority.HIGH if final == Priority.URGENT else final,
+            rules_fired=rules,
+        ),
+        next_action=NextActionDecision(
+            action="reply_with_information",
+            rule_id="default",
+            reason="Verified facts and policies are enough to answer.",
+            r6_noted=False,
+            evidence=(),
+        ),
     )

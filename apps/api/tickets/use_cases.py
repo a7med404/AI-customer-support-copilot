@@ -3,9 +3,13 @@
 Storing a ticket never analyses it; analysing is a separate, explicit step that runs the same
 pipeline as the stateless endpoint: the AI's interpretation (one LLM call), then the
 investigation of that interpretation against the business services and policies (no LLM;
-D19: investigation runs inside the analysis). A failed interpretation stores nothing: the
-ticket keeps its status and any earlier analysis. A failing business service or policy library
-never fails the analysis; it shows up in the investigation as an unknown with a warning.
+D19: investigation runs inside the analysis), then the decision made from both (deterministic
+rules: final priority and next action; docs/architecture/decision-engine.md).
+
+A failed interpretation or decision stores nothing: the ticket keeps its status and any
+earlier analysis. A failing business service or policy library never fails the analysis; it
+shows up in the investigation as an unknown with a warning, which the decision reads as
+unknown.
 """
 
 import time
@@ -15,6 +19,8 @@ from datetime import UTC, datetime
 
 from core.errors import TicketNotFoundError
 from core.taxonomy import TAXONOMY_VERSION
+from decision.decide import decide
+from decision.models import DecisionInput
 from interpretation.analyze import analyze_ticket
 from interpretation.provider_interface import InterpretationProvider
 from investigation.investigate import BusinessServices, InvestigationInput, investigate
@@ -34,7 +40,8 @@ def record_analysis(
 
     The provider sees the ticket text only. Investigation then uses the interpretation the
     backend just produced and validated (never one supplied by a client), plus the submission's
-    own booking reference, email and arrival time. Provider errors propagate unchanged."""
+    own booking reference, email and arrival time; the decision uses both. Provider errors
+    and decision errors propagate unchanged."""
     started = clock()
     analysis = analyze_ticket(submission.text, provider, clock)
     found = investigate(
@@ -48,10 +55,20 @@ def record_analysis(
         services,
         policies,
     )
+    # Pure and deterministic; a failure here is a bug and propagates (500, nothing stored).
+    decision = decide(
+        DecisionInput(
+            ticket=submission.text,
+            received_at=submission.received_at,
+            interpretation=analysis.interpretation,
+            investigation=found,
+        )
+    )
     return AnalysisRecord(
         analysis_id=str(uuid.uuid4()),
         interpretation=analysis.interpretation,
         investigation=found,
+        decision=decision,
         warnings=tuple(analysis.warnings),
         model=analysis.model,
         prompt_version=analysis.prompt_version,

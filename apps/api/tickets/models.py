@@ -9,6 +9,7 @@ from datetime import datetime
 from enum import StrEnum
 
 from core.taxonomy import Priority
+from decision.models import Decision
 from interpretation.models import AnalysisWarning, Interpretation, TicketText
 from interpretation.provider_interface import TokenUsage
 from investigation.models import Investigation
@@ -41,12 +42,15 @@ class TicketSubmission:
 
 @dataclass(frozen=True)
 class AnalysisRecord:
-    """One completed analysis, as returned by the analyze contract: the AI's interpretation and
-    the investigation that followed it (facts, claim checks, policies)."""
+    """One completed analysis, as returned by the analyze contract: the AI's interpretation, the
+    investigation that followed it (facts, claim checks, policies) and the decision made from
+    both (final priority, next action). The decision keeps its internal evidence; the API shows
+    only the contract's fields."""
 
     analysis_id: str
     interpretation: Interpretation
     investigation: Investigation
+    decision: Decision
     warnings: tuple[AnalysisWarning, ...]  # the interpretation's own; the investigation's are in it
     model: str
     prompt_version: str
@@ -85,17 +89,14 @@ def inbox_order(tickets: list[Ticket]) -> list[Ticket]:
     """The order agents should work in.
 
     1. New tickets first, oldest first: their urgency is unknown until they're analysed.
-    2. Then analysed tickets by priority (urgent first), oldest first within a priority.
+    2. Then analysed tickets by their final priority (the decision's, after the escalation
+       rules; urgent first), oldest first within a priority.
     Ties fall back to when the ticket was stored, then its ID, so the order is stable.
     """
 
     def key(ticket: Ticket) -> tuple:
         analysis = ticket.latest_analysis
-        rank = (
-            -1
-            if analysis is None
-            else _PRIORITY_RANK[Priority(analysis.interpretation.priority_suggestion.level)]
-        )
+        rank = -1 if analysis is None else _PRIORITY_RANK[analysis.decision.priority.final]
         return (rank, ticket.submission.received_at, ticket.created_at, ticket.ticket_id)
 
     return sorted(tickets, key=key)

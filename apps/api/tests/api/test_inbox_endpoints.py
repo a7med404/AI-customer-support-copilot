@@ -169,7 +169,7 @@ def test_the_inbox_lists_new_tickets_first_then_by_priority() -> None:
     new_row, shuttle_row = rows[0], rows[1]
     assert new_row["status"] == "new"
     assert (new_row["category"], new_row["subcategory"], new_row["priority"]) == (None, None, None)
-    assert shuttle_row["priority"] == {"level": "urgent", "source": "llm"}
+    assert shuttle_row["priority"] == {"level": "urgent", "source": "rules"}  # final, R1
     assert shuttle_row["category"] == "arrival_access"
     assert shuttle_row["preview"] == SHUTTLE["body"]  # 149 characters: under the 160 limit
     assert "body" not in shuttle_row
