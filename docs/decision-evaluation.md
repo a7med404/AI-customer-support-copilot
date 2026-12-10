@@ -1,6 +1,6 @@
 # Decision engine evaluation (design)
 
-Status: **APPROVED** design (M3.9.1, 2026-12-10). Implemented so far: the case format, its loader and the development dataset (step 1 of [section 8.3](#83-order)). Nothing else is implemented yet. The owner's decisions are recorded in [section 11](#11-decisions); what is still open is listed there too.
+Status: **APPROVED** design (M3.9.1, 2026-12-10). Implemented so far: the case format, its loader and the development dataset, and the Level A runner with its metrics and report (steps 1 and 2 of [section 8.3](#83-order)). Level B, the validation and held-out sets, the two baselines and the slices other than fact situations are planned, not built. The owner's decisions are recorded in [section 11](#11-decisions); what is still open is listed there too.
 
 This page designs how to measure whether the decision engine ([decision engine](architecture/decision-engine.md), rules in the [taxonomy](product/ticket-taxonomy.md#escalation-rules)) fires the right escalation rules, sets the right final priority, recommends the right next action, avoids unnecessary escalation, and treats unknown, unavailable and inconsistent business data safely. It extends the [evaluation strategy](evaluation.md); it doesn't replace it.
 
@@ -166,6 +166,8 @@ The labeller fills in `rules_fired` last, as "which of these reasons for escalat
 
 ### 5.1 One run
 
+**Implemented for Level A:** `uv run python -m evaluation.decisions [--dataset PATH] [--results-dir PATH]` (from `apps/api`; default dataset `decision-dev-v1`). It writes `<results-dir>/<run_id>/` with `manifest.json` (dataset name and hash, level, rules, taxonomy and policy versions, git commit), `outcomes.jsonl` (what the pipeline produced per case, never the labels), `metrics.json` (the comparison, every mismatch record included) and `report.md`. Exit status 0 when every case passed, 1 when any failed, 2 on a dataset error. The gold interpretation is built from the case's labels with a fixed summary and reason, so no provider exists in the run. The runner calls `investigate()` and `decide()` exactly as the analysis does, and `derive()` once more on the same input for the diagnostics (both are pure, so it is the situation `decide()` used). A case whose pipeline raises is recorded as a failure with the error, and the run goes on.
+
 1. Load and validate the dataset (schemas, unique IDs, subcategory belongs to category, world records valid, tags from the vocabulary).
 2. For each case: build the mock services from its `world`; get the interpretation (gold for Level A, a provider for B); run `investigate()` and `decide()` with the case's `received_at`. No clock, no shared state.
 3. Record per case: fact statuses, the derived situation (window, booking situation, charge consistency, unresolved reference), every fired rule with its internal evidence, the matched table row, the final priority, the next action, and for Level B the interpretation and its cost. The API hides the evidence; the evaluation runs in-process and keeps it, because it is what explains a failure.
@@ -207,6 +209,8 @@ This keeps the labels honest: a mismatch is never resolved by changing the label
 
 ## 6. Metrics
 
+**Implemented** in `apps/api/evaluation/decision_metrics.py`, except the two baselines below and the Level B attribution. A metric with no data (for example recall for a rule no case expects) is reported as unavailable with the reason, never as 0 or 100%.
+
 All metrics are computed for Level A and Level B separately, and for each split separately. Counts are always shown next to percentages, and every rate on fewer than 30 cases carries a 95% Wilson interval. For scale: 14 of 15 is 0.93 with an interval of roughly 0.70–0.99, so per-rule numbers on this data are directional, and the list of failures matters more than the rate.
 
 | Metric | Calculation |
@@ -228,11 +232,11 @@ Two baselines make the numbers readable:
 - **AI-only priority:** the AI suggestion alone as the final priority (already listed in the strategy). Shows what the rules add.
 - **Rules without the AI suggestion:** each fired rule's level, or `normal` if none. Shows how much the AI suggestion contributes.
 
-Both are computed from the same run, without new code paths in the engine.
+Both are computed from the same run, without new code paths in the engine. **Not built yet.**
 
 ## 7. Reporting
 
-One Markdown report per run, written from the run folder only (as the comparison and consistency reports are), so it can be regenerated without running anything:
+One Markdown report per run, written from the run folder only (as the comparison and consistency reports are), so it can be regenerated without running anything. **Implemented** for Level A (`decision_report.py`), with these parts except the baselines, labeller agreement and slices other than the `fact:` tags. A report on a development dataset opens with a notice that its results are for regression, not a quality estimate:
 
 1. **What was run:** dataset name, split, version hash, level, provider and model (Level B), rules version, taxonomy version, git commit, date, labellers by pseudonym and their agreement.
 2. **Overall:** complete-decision, final-priority and next-action accuracy, with counts and intervals; the two baselines.
@@ -251,10 +255,10 @@ One Markdown report per run, written from the run folder only (as the comparison
 | File | Purpose | Reuses |
 |---|---|---|
 | `apps/api/evaluation/decision_dataset.py` (**implemented**) | Case model (`EvaluationCase` plus `world`, decision labels, `labeller`, `rationale`), loader and validation, tag vocabulary | `dataset.py` models, hashing and checks (`load_dataset` takes the case model); `BusinessData` and `build_business_fixtures` from `bookings/fixtures.py`, split out of the fixture loader so cases and fixtures share one set of checks |
-| `apps/api/evaluation/decision_runner.py` | Level A and Level B runs, per-case services from `world` | `runner.check_provider` (refuses replay), the abort-after-3-unavailable rule, `analyze_ticket`, `investigate`, `decide` |
-| `apps/api/evaluation/decision_metrics.py` | The metrics in section 6, Wilson intervals | `metrics.binary_score` and `classification_report` |
-| `apps/api/evaluation/decision_report.py` | Markdown report from a run folder | The structure of `report.py` and `compare_report.py` |
-| `apps/api/evaluation/decisions.py` | Command line: `uv run python -m evaluation.decisions --dataset … [--level a\|b] [--provider keyword-baseline\|openai --live] [--from <run>]` | `run.py` argument handling; `storage.RunWriter` and the manifest |
+| `apps/api/evaluation/decision_runner.py` (**Level A implemented**) | Level A and Level B runs, per-case services from `world` | `runner.check_provider` (refuses replay), the abort-after-3-unavailable rule, `analyze_ticket`, `investigate`, `decide` |
+| `apps/api/evaluation/decision_metrics.py` (**implemented**, baselines planned) | The metrics in section 6, Wilson intervals | `metrics.binary_score` and `classification_report` |
+| `apps/api/evaluation/decision_report.py` (**implemented** for Level A) | Markdown report from a run folder | The structure of `report.py` and `compare_report.py` |
+| `apps/api/evaluation/decisions.py` (**Level A implemented**: `--dataset`, `--results-dir`; `--level`, `--provider`, `--live` and `--from` come with Level B) | Command line: `uv run python -m evaluation.decisions --dataset … [--level a\|b] [--provider keyword-baseline\|openai --live] [--from <run>]` | `run.py` argument handling; `storage.RunWriter` and the manifest |
 | `evaluation/datasets/decision-dev-v1.jsonl` (**implemented**) | The 19 scenarios in the new format | |
 | `evaluation/datasets/decision-labelling-guide.md` | Section 4.2 | |
 | `evaluation/datasets/decision-validation-v1.jsonl`, `decision-test-v1.jsonl` | Later steps | |
@@ -272,7 +276,7 @@ No new dependency and no new framework. No change to the decision engine, the AP
 ### 8.3 Order
 
 1. **Done:** case format, loader and tag vocabulary, with the 19 scenarios converted into `decision-dev-v1` (proves the format can express the existing scenarios). Tests: `apps/api/tests/evaluation/test_decision_dataset.py`.
-2. Level A runner, metrics and report; run on the development set.
+2. **Done:** Level A runner, metrics and report; run on the development set (19 of 19, development results only). Tests: `apps/api/tests/evaluation/test_decision_evaluation.py`.
 3. Labelling guide (section 4.2), reviewed by the owner.
 4. Validation set (60 cases to start): choose the generator (O5), coverage grid, drafts, labelling before running, then the first Level A run and triage. Rule gaps go to the owner.
 5. Level B: keyword baseline first, then the model with `--live`.
