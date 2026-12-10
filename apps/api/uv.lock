@@ -546,7 +546,7 @@ wheels = [
 
 [[package]]
 name = "supportpilot"
-version = "2026.50.1"
+version = "2026.50.2"
 source = { virtual = "." }
 dependencies = [
     { name = "email-validator" },
