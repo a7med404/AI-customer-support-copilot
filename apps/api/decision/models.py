@@ -159,9 +159,30 @@ class DecisionInput:
 
 
 class Evidence(_Model):
-    """Where a reason comes from. Internal: never returned by the API."""
+    """Where a reason comes from. Internal: never returned by the API. The kind keeps trust
+    levels apart:
 
-    kind: Literal["verified_fact", "ai_label", "ticket_text", "policy", "threshold", "finding"]
+    - `verified_fact`: data from a verified business record;
+    - `lookup`: how a lookup ended (a fact's status or reason, such as `not_found` or
+      `unavailable`); it describes what's known, not a fact about the booking;
+    - `request`: what came with the ticket (its arrival time, a reference typed by the agent);
+    - `ai_label`: the AI's reading of the customer's text (labels, an extracted reference);
+    - `ticket_text`: the customer's own words;
+    - `policy`: a policy passage ID: ParkFly's wording, never proof of a booking or payment;
+    - `threshold`: a configured rule threshold;
+    - `finding`: what investigation found when comparing records.
+    """
+
+    kind: Literal[
+        "verified_fact",
+        "lookup",
+        "request",
+        "ai_label",
+        "ticket_text",
+        "policy",
+        "threshold",
+        "finding",
+    ]
     path: str  # e.g. "verified_facts.booking.data.starts_at"
     value: str  # e.g. "2026-12-06T07:00:00Z"
 
