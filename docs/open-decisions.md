@@ -122,6 +122,15 @@ From the review of the [decision engine design](architecture/decision-engine.md)
 
 Test cases: NA-01 to NA-46, PR-01 to PR-25, SG-01 to SG-09, TW-01 to TW-11, R6-P01 to R6-P21, R6-N01 to R6-N16.
 
+### Clarification: unresolved booking references (DECIDED 2026-12-10)
+
+During M3.8.2 the owner reviewed how D1 groups three booking situations under one action, `request_booking_reference`: no reference, a malformed reference, and a valid reference that matches no booking (`not_found`). The grouping is deliberate in D1 (the action's meaning already covered "the one given doesn't exist"). It stays, with these clarifications:
+- **Same rows, same action, no new enum value.** `blocked_no_reference` and `booking_no_reference` are unchanged in position and action.
+- **Situation-specific reasons:** no reference → ask for it; malformed → say it isn't valid and ask for the correct one; no matching booking from the customer's message → ask the customer to check or correct it; no matching booking from a reference the agent entered → the agent checks the entry before contacting the customer ([templates](product/ticket-taxonomy.md#reasons-for-an-unresolved-reference), test cases RR-01 to RR-04).
+- **Reasons state only what the records show:** they don't claim a likely cause (such as a typo) without evidence.
+- **Workspace label:** "Get or confirm a valid booking reference" (was "Ask for booking reference"); the enum value is unchanged.
+- **`check_booking_manually` stays reserved for outages:** a reference that matches no booking was answered by the service, so a manual lookup has nothing new to search with (lookups are by reference only, D22).
+
 ### Initial threshold values (approved with D1, 2026-12-08)
 
 | Value | Default | Where |

@@ -134,6 +134,7 @@ Definitions used by the rules and the table:
 - **Payment evidence for R4 (ADR 0020).** Investigation reports each inconsistency as a structured finding. R4 reads two separate things, and never treats "unavailable" as "consistent":
   - **Charge consistency**, from the payment record alone. Exactly one of:
     - **not looked up** (no verified booking to ask with);
+    - **not found** (the payment service answered: no payment record);
     - **unavailable**;
     - **verified, consistent:** no `charge_amount_mismatch`;
     - **verified, inconsistent:** a successful charge differs from the booking price.
@@ -249,7 +250,7 @@ This is the canonical next-action enum: nine values, all returned by the table b
 | `no_action_needed` | Nothing to do beyond closing or acknowledging |
 | `escalate_to_team_lead` | Hand to the team lead (legal or chargeback threat) |
 | `forward_to_claims` | Hand to the claims process (damage, break-in, theft) |
-| `request_booking_reference` | Ask the customer for their booking reference: there is none, or the one given doesn't exist |
+| `request_booking_reference` | Get or confirm a valid booking reference: there is none, the one given is malformed, or it matches no booking. The reason says which (below) |
 | `check_booking_manually` | The booking service is unavailable: look the booking up by hand before acting, without asking the customer again |
 | `contact_car_park_operator` | Contact the operator running the car park or shuttle |
 | `forward_to_finance` | Hand to finance (payment problems, refund requests and disputes) |
@@ -258,7 +259,12 @@ This is the canonical next-action enum: nine values, all returned by the table b
 
 ### Fact-status groups used by the table
 
-- **Missing reference:** booking `not_looked_up` (no valid reference) or `not_found` (the reference doesn't exist). The customer has to supply a correct reference.
+- **Unresolved reference:** the reference didn't lead to a booking. Three different situations share one action, `request_booking_reference`, each with its own reason (the [reason templates](#reasons-for-an-unresolved-reference) below):
+  - **No reference:** booking `not_looked_up`, reason `no_booking_reference`.
+  - **Malformed reference:** booking `not_looked_up`, reason `invalid_booking_reference`.
+  - **No matching booking:** booking `not_found`. A valid reference was looked up and matches no booking. Where the reference came from (`booking_reference_used.origin`) decides who checks it first.
+
+  None of them is read as "the customer has no booking".
 - **Service down:** booking `unavailable`. The reference may be fine, so asking the customer again would be wrong.
 - **Verified:** booking `verified`. Split further by booking status and window:
   - **Not usable:** `pending`, `cancelled` or `completed`.
@@ -278,7 +284,7 @@ Rows are evaluated in order; **the first match wins**. Inputs are the AI's categ
 |---|---|---|---|---|
 | 1 | `spam` | Subcategory `spam` | `no_action_needed` | Spam; nothing to resolve. (No rule fires for spam; priority `low`) |
 | 2 | `safety_incident` | Subcategory `vehicle_damage`, `vehicle_break_in` or `vehicle_theft` | `forward_to_claims` | Damage, break-in or theft goes to claims; a reported theft is not verified. + R6 note |
-| 3 | `blocked_no_reference` | Blocking subcategory and booking **missing reference** | `request_booking_reference` | Ask for the booking reference first; once the booking is verified, contact the operator. + R6 note |
+| 3 | `blocked_no_reference` | Blocking subcategory and an **unresolved reference** | `request_booking_reference` | The [unresolved-reference reason](#reasons-for-an-unresolved-reference), then: "Once the booking is verified, contact the operator." + R6 note |
 | 4 | `blocked_service_down` | Blocking subcategory and booking **service down** | `check_booking_manually` | The booking service is unavailable; check the booking by hand, then contact the operator. Don't ask the customer again. + R6 note |
 | 5 | `blocked_active_booking` | Blocking subcategory, booking **confirmed** and **active** (R1 fired) | `contact_car_park_operator` | The customer is blocked during an active booking; the operator can act on site. + R6 note |
 | 6 | `blocked_booking_not_usable` | Blocking subcategory, booking **verified** but `pending`, `cancelled` or `completed` | `contact_car_park_operator` | The booking is {status}, not confirmed, but the customer reports an access or return problem. Check with the operator before the customer is turned away. + R6 note |
@@ -287,7 +293,7 @@ Rows are evaluated in order; **the first match wins**. Inputs are the AI's categ
 | 9 | `feedback` | Subcategory `feedback` | `no_action_needed` | Feedback; acknowledge it |
 | 10 | `blocked_outside_window` | Blocking subcategory, booking **confirmed**, times valid and **outside** the active window | `reply_with_information` | The booking is confirmed but not active now; the booking details and policies answer the question |
 | 11 | `lost_property` | Subcategory `lost_property` | `contact_car_park_operator` | The operator keeps lost property |
-| 12 | `booking_no_reference` | Booking-related category and booking **missing reference** | `request_booking_reference` | Needs a verified booking first |
+| 12 | `booking_no_reference` | Booking-related category and an **unresolved reference** | `request_booking_reference` | The [unresolved-reference reason](#reasons-for-an-unresolved-reference) |
 | 13 | `booking_service_down` | Booking-related category and booking **service down** | `check_booking_manually` | The booking service is unavailable; check the booking by hand |
 | 14 | `payment_or_refund` | Subcategory `double_charge`, `payment_failed`, `wrong_amount`, `refund_request`, `refund_amount_dispute` or `extra_charge_on_return` | `forward_to_finance` | A payment or refund problem goes to finance |
 | 15 | `unclear` | Subcategory `unclassifiable` | `request_more_details` | The request is unclear |
@@ -297,7 +303,7 @@ How blocking subcategories are covered. Every blocking subcategory belongs to `a
 
 | Booking situation | Row |
 |---|---|
-| Missing reference | `blocked_no_reference` |
+| Unresolved reference (none, malformed, or no matching booking) | `blocked_no_reference` |
 | Service down | `blocked_service_down` |
 | Verified, not usable | `blocked_booking_not_usable` |
 | Confirmed, active | `blocked_active_booking` |
@@ -307,6 +313,19 @@ How blocking subcategories are covered. Every blocking subcategory belongs to `a
 - **Unverified bookings never reach operator contact,** and a service outage never makes the agent ask again (D1).
 - **Only valid times prove "outside":** unknown times get operator contact, never the generic answer.
 - **`blocked_outside_window` comes after `legal_threat`,** because it's an answer, not an operational response, so a genuine threat there still reaches the team lead.
+
+#### Reasons for an unresolved reference
+
+Clarified 2026-12-10 (owner decision; same rows and action as D1). Rows `blocked_no_reference` and `booking_no_reference` say why the reference didn't lead to a booking, and who should act first. The reasons state only what the records show; they don't guess at a cause.
+
+| Situation | How it's recognised | Reason |
+|---|---|---|
+| No reference | booking `not_looked_up`, reason `no_booking_reference` | "No booking reference was given. Ask the customer for their booking reference." |
+| Malformed reference | booking `not_looked_up`, reason `invalid_booking_reference` | "The booking reference given isn't valid: booking references are PF- followed by 5 digits. Ask the customer for the correct one." |
+| No matching booking, reference from the customer | booking `not_found`, `booking_reference_used.origin` is `extracted` | "Booking reference {reference}, from the customer's message, doesn't match any booking. Ask the customer to check it and send the correct one." |
+| No matching booking, reference entered by the agent | booking `not_found`, `booking_reference_used.origin` is `request_field` | "Booking reference {reference}, entered with the ticket, doesn't match any booking. Check the entry against the customer's message before contacting the customer." |
+
+On `blocked_no_reference`, the reason continues with "Once the booking is verified, contact the operator." Then comes the R6 note when R6 fired.
 
 **Feedback and R6:** `legal_threat` (row 8) comes before `feedback` (row 9), so a genuine threat in feedback is escalated with the matched sentence as its reason (NA-32). Feedback without a threat is acknowledged.
 
@@ -328,7 +347,7 @@ How blocking subcategories are covered. Every blocking subcategory belongs to `a
 | 8 | Angry complaint, no emergency: "This is a disgrace, your invoice layout is useless!!" | `invoice_request`; `very_negative` | none | AI suggestion (typically `low`) | `default` → `reply_with_information` | Sentiment never raises priority; tone guidance is for the agent |
 | 9 | Booking reference missing: "Where is my refund?" | `refund_status`; booking `not_looked_up` | none | AI suggestion (typically `normal`) | `booking_no_reference` → `request_booking_reference` | Can't check a refund without a verified booking; a missing reference isn't proof there's no booking |
 | 10 | Verified booking, payment service down: "Was I charged twice?" | `double_charge`; booking verified, payment `unavailable` | none (R4 needs verified, consistent payments) | AI suggestion | `payment_or_refund` → `forward_to_finance` | An unavailable payment is unknown, not "one charge"; finance checks it in its own systems |
-| 11 | At the gate, reference doesn't exist: "Gate won't open, PF-11111" | `entry_refused`, `report_problem`; booking `not_found` | R7 | `high` | `blocked_no_reference` → `request_booking_reference` | Verify the booking first, then contact the operator |
+| 11 | At the gate, reference doesn't exist: "Gate won't open, PF-11111" | `entry_refused`, `report_problem`; booking `not_found` | R7 | `high` | `blocked_no_reference` → `request_booking_reference` | PF-11111 matches no booking: ask the customer to check it (or check the agent's entry first), then contact the operator once the booking is verified |
 | 12 | At the gate, booking service down | `entry_refused`, `report_problem`; booking `unavailable` | R7 | `high` | `blocked_service_down` → `check_booking_manually` | The customer may have given a correct reference; check by hand, don't ask again |
 | 13 | Access question, nobody stranded: "How do I find the car park?" with no reference | `cannot_find_car_park`, `get_information`; booking `not_looked_up` | none (R7 excludes `get_information`) | AI suggestion | `blocked_no_reference` → `request_booking_reference` | Needs the booking to give the right directions, but it's not a disruption |
 | 14 | Stuck at the gate and threatening to sue: "The barrier won't open. I will sue you if I miss my flight." booking active | `entry_refused`; booking active; R6 | R1, R6 | `urgent` | `blocked_active_booking` → `contact_car_park_operator` + R6 note | The operational response comes first; the threat reaches the team lead through the reason and `rules_fired` |
@@ -412,6 +431,15 @@ Each case becomes a unit test of the decision table, asserting the row's stable 
 | NA-44 | `shuttle_not_arrived` | `verified`, `confirmed`, received exactly 3 h before `starts_at` | R1 | `blocked_active_booking` | `contact_car_park_operator` |
 | NA-45 | `entry_refused` | `verified`, `confirmed`, received 3 h and 1 s before `starts_at` | none | `blocked_outside_window` | `reply_with_information` |
 | NA-46 | `feedback` (text: "If you don't apologise, I will take legal action.") | any | R6 | `legal_threat` | `escalate_to_team_lead` |
+
+**Reason test cases for an unresolved reference** (clarified 2026-12-10). Each is asserted on both `blocked_no_reference` (with the operator sentence) and `booking_no_reference`:
+
+| ID | Booking fact | Reference origin | Expected reason starts with |
+|---|---|---|---|
+| RR-01 | `not_looked_up`, `no_booking_reference` | none | "No booking reference was given." |
+| RR-02 | `not_looked_up`, `invalid_booking_reference` | none | "The booking reference given isn't valid" |
+| RR-03 | `not_found` | `extracted` | "Booking reference PF-11111, from the customer's message, doesn't match any booking." |
+| RR-04 | `not_found` | `request_field` | "Booking reference PF-11111, entered with the ticket, doesn't match any booking. Check the entry" |
 
 What the cases show:
 - **Unverified versus verified pairs for blocked customers:** NA-01 to NA-03 against NA-05 and NA-06. An unverified booking never reaches operator contact.

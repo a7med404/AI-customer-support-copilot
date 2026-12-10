@@ -217,7 +217,7 @@ Request `body`: `"Where is my refund?? I cancelled two weeks ago and still nothi
   "decision": {
     "source": "rules",
     "priority": { "final": "normal", "ai_suggestion": "normal", "rules_fired": [] },
-    "next_action": { "action": "request_booking_reference", "rule_id": "booking_no_reference", "reason": "Refund status can't be checked without a verified booking." }
+    "next_action": { "action": "request_booking_reference", "rule_id": "booking_no_reference", "reason": "No booking reference was given. Ask the customer for their booking reference." }
   },
   "warnings": [],
   "meta": { "...": "as above" }
@@ -350,7 +350,7 @@ Every action the [decision table](../product/ticket-taxonomy.md#next-action-deci
 | `no_action_needed` | No action needed | Acknowledge or close |
 | `escalate_to_team_lead` | Escalate to team lead | Legal or chargeback threat |
 | `forward_to_claims` | Forward to claims | Damage, break-in or theft |
-| `request_booking_reference` | Ask for booking reference | No reference, or the one given doesn't exist |
+| `request_booking_reference` | Get or confirm a valid booking reference | No reference, a malformed one, or one that matches no booking; the reason says which |
 | `check_booking_manually` | Check booking manually | Booking service unavailable; don't ask the customer again |
 | `contact_car_park_operator` | Contact car park operator | Operator runs the car park or shuttle |
 | `forward_to_finance` | Forward to finance | Payment or refund problem |

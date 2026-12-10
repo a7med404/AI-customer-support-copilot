@@ -100,7 +100,8 @@ class Inconsistency(_Model):
 
 ```python
 class BookingSituation(StrEnum):
-    MISSING_REFERENCE = "missing_reference"  # booking not_looked_up or not_found
+    MISSING_REFERENCE = "missing_reference"  # booking not_looked_up: no valid reference (none, or malformed)
+    NOT_FOUND = "not_found"                  # looked up with a reference; no such booking (M3.8.2)
     SERVICE_DOWN = "service_down"            # booking unavailable
     VERIFIED = "verified"
 
@@ -111,6 +112,7 @@ class Window(StrEnum):
 
 class ChargeConsistency(StrEnum):                   # from the payment record alone
     NOT_LOOKED_UP = "not_looked_up"                  # no verified booking to ask with
+    NOT_FOUND = "not_found"                          # the service answered: no payment record (M3.8.2)
     UNAVAILABLE = "unavailable"
     VERIFIED_CONSISTENT = "verified_consistent"      # no charge_amount_mismatch
     VERIFIED_INCONSISTENT = "verified_inconsistent"  # charge_amount_mismatch
@@ -276,6 +278,7 @@ flowchart TD
    **The spam guard** is checked once, before every rule's own condition: for spam, no rule is evaluated further, R1 to R7 alike, so a spam ticket is always `low`. It doesn't rely on spam's category making the other conditions impossible.
 3. **Choose the next action** (`next_action.py`). The table is data too, a tuple of `Row(rule_id, applies, action, reason)` in taxonomy order. The mechanics are a five-line loop: return the first row whose `applies(situation, fired)` is true. `default` always applies, so a match is guaranteed (asserted at import).
    - The table reads `situation` plus two outputs of step 2: whether R1 fired (`blocked_active_booking`) and whether R6 fired (`legal_threat` and the note).
+   - **Unresolved-reference reasons:** rows `blocked_no_reference` and `booking_no_reference` choose their reason from the booking situation (`MISSING_REFERENCE` with the fact's `reason`, or `NOT_FOUND`) and, for `NOT_FOUND`, from `booking_reference_used.origin` ([templates](../product/ticket-taxonomy.md#reasons-for-an-unresolved-reference)). Their evidence cites the booking fact's status and reason, and the reference and its origin.
    - **The R6 note:** if R6 fired and the matched row comes before `legal_threat`, the reason ends with `Legal or chargeback threat also detected ("<sentence>"): inform the team lead.` and `r6_noted` is true. Spam can't have R6, so in practice that's rows 2–7.
 4. **Assemble** the `Decision` with `RULES_VERSION = "1"`.
 
@@ -299,7 +302,7 @@ flowchart TD
 |---|---|---|
 | 1 | `spam` | `spam` |
 | 2 | `safety_incident` | subcategory in damage, break-in, theft |
-| 3 | `blocked_no_reference` | `blocking and booking == MISSING_REFERENCE` |
+| 3 | `blocked_no_reference` | `blocking and reference_unresolved` (missing reference or not found) |
 | 4 | `blocked_service_down` | `blocking and booking == SERVICE_DOWN` |
 | 5 | `blocked_active_booking` | `blocking and R1 fired` |
 | 6 | `blocked_booking_not_usable` | `blocking and booking == VERIFIED and status in {pending, cancelled, completed}` |
@@ -308,7 +311,7 @@ flowchart TD
 | 9 | `feedback` | subcategory `feedback` |
 | 10 | `blocked_outside_window` | `blocking and status == confirmed and window == OUTSIDE` |
 | 11 | `lost_property` | subcategory `lost_property` |
-| 12 | `booking_no_reference` | `booking_related and booking == MISSING_REFERENCE` |
+| 12 | `booking_no_reference` | `booking_related and reference_unresolved` |
 | 13 | `booking_service_down` | `booking_related and booking == SERVICE_DOWN` |
 | 14 | `payment_or_refund` | subcategory in the six payment and refund subcategories |
 | 15 | `unclear` | subcategory `unclassifiable` |
@@ -320,14 +323,15 @@ The rule is the taxonomy's: **unknown is never negative.** Each case maps to exa
 
 | Data state | How the situation represents it | Effect |
 |---|---|---|
-| Booking `not_looked_up` (no valid reference) | `booking = MISSING_REFERENCE`; `window = None` | R1, R3 don't fire; R7 can; `blocked_no_reference` or `booking_no_reference` |
-| Booking `not_found` | `MISSING_REFERENCE` | Same as above. Never read as "no booking exists" |
+| Booking `not_looked_up` (no valid reference: none given, or malformed; the fact's `reason` says which) | `booking = MISSING_REFERENCE`; `window = None` | R1, R3 don't fire; R7 can; `blocked_no_reference` or `booking_no_reference` |
+| Booking `not_found` (a reference was looked up; the service has no such booking) | `booking = NOT_FOUND` | Kept distinct for reasons and evidence, but the rules treat it as the taxonomy's "missing reference" group (`Situation.reference_unresolved`): same rows, R7 can fire. Never read as "the customer has no booking" |
 | Booking `unavailable` | `SERVICE_DOWN` | R1, R3 don't fire; R7 can; `blocked_service_down` or `booking_service_down`, never asking again |
 | Booking verified, `pending`/`cancelled`/`completed` | `VERIFIED`, `window = None` | R1, R3, R7 don't fire; a blocked customer gets `blocked_booking_not_usable` |
 | Booking confirmed, times valid and outside | `window = OUTSIDE` | R1 doesn't fire; `blocked_outside_window` (after `legal_threat`) |
 | Booking confirmed, `booking_ends_before_start` | `window = UNKNOWN`; `starts_within_r3_window = False` | R1, R3 don't fire; **R7 fires (`high`)** unless the intent is `get_information`; `blocked_booking_times_unknown`. Never treated as outside |
 | Booking times missing | Can't happen for a verified booking (the model requires both); an unverified booking has no window | — |
 | Payment not looked up (no verified booking) | `charges = NOT_LOOKED_UP` | R4 doesn't fire |
+| Payment `not_found` (the service has no payment record for the booking) | `charges = NOT_FOUND` | R4 doesn't fire. Not "no charges" in the sense of a refund owed: only that no record exists |
 | Payment `unavailable` | `charges = UNAVAILABLE` | R4 doesn't fire. Never "consistent", never "one charge" (PR-21) |
 | Payment verified, `charge_amount_mismatch` | `charges = VERIFIED_INCONSISTENT` | R4 doesn't fire (NA-23, PR-20) |
 | Payment verified, charges match the price | `charges = VERIFIED_CONSISTENT` | R4 can fire, subject to the refund comparison |
@@ -365,6 +369,7 @@ All tests are unit tests of pure functions, plus endpoint and integration tests 
    - **The spam guard, SG-01 to SG-09:** one case per rule, building that rule's condition fully satisfied *and* spam, by constructing the situation directly even where the taxonomy makes the combination impossible. Plus one case with every condition at once and AI `urgent`.
 4. **Next-action table (`test_next_action.py`):**
    - **NA-01 to NA-46,** asserting the row ID and the action.
+   - **RR-01 to RR-04:** the unresolved-reference reasons, on both rows.
    - **The R6 note** appears exactly when R6 fired and the row comes before `legal_threat`.
    - **Every `NextAction` value** is returned by at least one row.
    - **The order:** the table's IDs, in order, equal the taxonomy's 16 rows.
@@ -433,7 +438,7 @@ All tests are unit tests of pure functions, plus endpoint and integration tests 
 
 Small, separately reviewable tasks:
 1. G1: structured inconsistencies in investigation, including `booking_ends_before_start` (the existing tests are kept green). **Done (M3.8.1).**
-2. `decision/` models, situation and the R6 matcher, with their tests.
+2. `decision/` models, situation and the R6 matcher, with their tests. **Done (M3.8.2).**
 3. Priority rules and the next-action table, with NA, PR, TW and invariant tests.
 4. Wiring:
    - `record_analysis`, `AnalysisRecord`, the response schema and `meta.rules_version`;
