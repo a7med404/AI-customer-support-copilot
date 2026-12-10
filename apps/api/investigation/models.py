@@ -133,6 +133,27 @@ class ClaimCheck(_Model):
     reason: str
 
 
+# Inconsistencies between verified records (docs/architecture/investigation.md, ADR 0020)
+
+
+class InconsistencyKind(StrEnum):
+    CHARGE_AMOUNT_MISMATCH = "charge_amount_mismatch"  # a successful charge ≠ the booking price
+    REFUNDS_EXCEED_CHARGES = "refunds_exceed_charges"  # paid refunds > successful charges
+    REFUND_PAID_ON_UNFINISHED_BOOKING = "refund_paid_on_unfinished_booking"  # booking not
+    # cancelled or completed
+    BOOKING_ENDS_BEFORE_START = "booking_ends_before_start"  # the booking's own times disagree
+
+
+class Inconsistency(_Model):
+    """One way verified records disagree. Reported, never reconciled: the records stay as
+    recorded. Produced only from verified records, so an unavailable or missing record is never
+    evidence of an inconsistency (and never of consistency either). `message` is what the
+    agent reads in the `business_data_inconsistent` warning."""
+
+    kind: InconsistencyKind
+    message: str
+
+
 # Warnings use the analysis's `AnalysisWarning` and `WarningCode`, one list of codes for the
 # whole analysis (docs/api/tickets-analyze.md#warnings).
 
@@ -187,9 +208,12 @@ class Investigation(_Model):
       entities), compared with the verified records. Claims never become facts.
     - `policies`: relevant policy passages, cited. Evidence, not facts.
     - `warnings`: what the agent should double-check, including partial failures.
+    - `inconsistencies`: the structured findings behind the `business_data_inconsistent`
+      warning, for the decision rules (internal: the API shows the warning only).
     """
 
     verified_facts: VerifiedFacts
     claim_checks: tuple[ClaimCheck, ...]
     policies: PolicyEvidence
     warnings: tuple[AnalysisWarning, ...]
+    inconsistencies: tuple[Inconsistency, ...]

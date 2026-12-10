@@ -401,7 +401,7 @@ All tests are unit tests of pure functions, plus endpoint and integration tests 
 
 | # | Gap | Fix |
 |---|---|---|
-| G1 | **R4 can't tell which records disagree:** `find_inconsistencies` returns one joined string | **Structured findings** (section 3); R4 blocked by `charge_amount_mismatch` and `refunds_exceed_charges`; `booking_ends_before_start` is a new check. The warning text is built from the findings, so the API is unchanged |
+| G1 | **R4 can't tell which records disagree:** `find_inconsistencies` returned one joined string. **Implemented (M3.8.1):** `Investigation.inconsistencies` | **Structured findings** (section 3); R4 blocked by `charge_amount_mismatch` and `refunds_exceed_charges`; `booking_ends_before_start` is a new check. The warning text is built from the findings, so the API is unchanged |
 | G2 | **No rule thresholds in code:** D9 says they're configuration | `DecisionThresholds` with the approved defaults (3 h, 3 h, 48 h), passed into `decide`; wired to settings when tuning needs it |
 | G3 | **No `NextAction`, `RuleId` or row ID enums** | Add them in `decision/models.py`, tested against the documents |
 | G4 | **`decision` and `meta.rules_version` are missing from the response schema** | Add `DecisionSection` and `rules_version`; regenerate the workspace types |
@@ -432,7 +432,7 @@ All tests are unit tests of pure functions, plus endpoint and integration tests 
 ## 9. Implementation order (after approval)
 
 Small, separately reviewable tasks:
-1. G1: structured inconsistencies in investigation, including `booking_ends_before_start` (the existing tests are kept green).
+1. G1: structured inconsistencies in investigation, including `booking_ends_before_start` (the existing tests are kept green). **Done (M3.8.1).**
 2. `decision/` models, situation and the R6 matcher, with their tests.
 3. Priority rules and the next-action table, with NA, PR, TW and invariant tests.
 4. Wiring:

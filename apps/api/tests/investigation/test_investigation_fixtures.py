@@ -5,7 +5,7 @@ import pytest
 from bookings.fixtures import FixtureBookingLookup, load_business_fixtures
 from interpretation.models import WarningCode
 from investigation.investigate import BusinessServices, investigate
-from investigation.models import ClaimOutcome, FactStatus
+from investigation.models import ClaimOutcome, FactStatus, InconsistencyKind
 from payments.fixtures import FixturePaymentLookup, FixtureRefundLookup
 from tests.support.investigation import NOW, POLICIES, request
 
@@ -114,6 +114,7 @@ def test_inconsistent_records_are_reported_not_reconciled(services) -> None:
     result = run(services, "PF-70009")
 
     assert WarningCode.BUSINESS_DATA_INCONSISTENT in codes(result)
+    assert [f.kind for f in result.inconsistencies] == [InconsistencyKind.CHARGE_AMOUNT_MISMATCH]
     payment = result.verified_facts.payment.data
     assert (payment.booking_price.value, payment.charges[0].amount.value) == ("60.00", "50.00")
 
