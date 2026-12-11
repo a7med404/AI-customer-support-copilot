@@ -1,6 +1,6 @@
 # Decision engine evaluation (design)
 
-Status: **APPROVED** design (M3.9.1, 2026-12-10). Implemented so far: the case format, its loader and the development dataset, and the Level A runner with its metrics and report (steps 1 and 2 of [section 8.3](#83-order)). Level B, the validation and held-out sets, the two baselines and the slices other than fact situations are planned, not built. The owner's decisions are recorded in [section 11](#11-decisions); what is still open is listed there too.
+Status: **APPROVED** design (M3.9.1, 2026-12-10). Implemented so far: the case format, its loader and the development dataset, the Level A runner with its metrics and report, and the labelling guide (steps 1–3 of [section 8.3](#83-order)). Level B, the validation and held-out sets, the two baselines and the slices other than fact situations are planned, not built. The owner's decisions are recorded in [section 11](#11-decisions); what is still open is listed there too.
 
 This page designs how to measure whether the decision engine ([decision engine](architecture/decision-engine.md), rules in the [taxonomy](product/ticket-taxonomy.md#escalation-rules)) fires the right escalation rules, sets the right final priority, recommends the right next action, avoids unnecessary escalation, and treats unknown, unavailable and inconsistent business data safely. It extends the [evaluation strategy](evaluation.md); it doesn't replace it.
 
@@ -87,11 +87,11 @@ Coverage is planned as a grid, and each cell needs both **positive cases** (the 
 
 | Area | Positives | Near misses (examples) |
 |---|---|---|
-| R1 active booking blocked | Each blocking subcategory; both window boundaries | Outside the window by minutes; `pending`/`cancelled`/`completed`; `get_information` access question; end before start |
+| R1 active booking blocked | Each blocking subcategory, including a question (`get_information`) inside the window, since R1 has no intent condition; both window boundaries | Outside the window by minutes; `pending`/`cancelled`/`completed`; end before start |
 | R2 reported theft | Clear and vague theft reports | Theft cover question; break-in; lost property; spam mentioning theft |
 | R3 imminent travel | Start within 48 h, at exactly 48 h | 48 h plus a minute; booking not confirmed; not a booking ticket |
 | R4 duplicate charge | Two or more matching charges, refunds compared and not compared | One charge; amounts don't match the price; payment unavailable; refunds exceed charges |
-| R5 damage or break-in | Each subcategory | Damage question; theft |
+| R5 damage or break-in | Each subcategory, including a question about damage cover, since R5 has no intent condition | Theft; lost property; a late car (`vehicle_not_ready`) |
 | R6 legal or chargeback threat | Matcher positives (R6-P01…) in new wordings | Questions, conditions, negations, "Sue" the name, food court; spam with threat words |
 | R7 booking unknown while blocked | Not found, service down, inconsistent times | Reference missing on an access question; outside-window confirmed booking |
 | Rule combinations | R1 + R6, R2 + R6, R3 + R4 | |
@@ -108,7 +108,7 @@ Each case gets tags from a fixed vocabulary (`rule:R4`, `near_miss:R4`, `fact:pa
 
 The rules were designed by the owner with Claude's help, and the 19 review scenarios were written by the same two. Cases written the same way only test what the designers already thought of. In order of independence:
 
-1. **A second labeller.** Someone who didn't design the rules (ideally with support experience) labels the cases from the ticket, the records and the definitions in section 4.2, without seeing the rules' conditions or the engine's output. This is the only source of real independence. It is recommended for the held-out set (open decision O2).
+1. **A second labeller.** Someone who didn't design the rules (ideally with support experience) labels the cases from the ticket, the records and the written policy in section 4.2, without seeing the implementation or the engine's output. This is the only source of real independence. It is recommended for the held-out set (open decision O2).
 2. **Situations from a different author.** Scenario drafts are generated from the coverage grid by a model from a different provider or model family than both the model under evaluation and the assistant that helped design the rules. No generator is chosen yet; it is chosen when dataset generation starts. The generator drafts **situations only** (ticket text and the records it refers to), never labels. A person reviews every draft and labels it independently ([how the data is made](evaluation.md#how-the-data-is-made)). This reduces the designers' habits in wording and situations, but not in labels.
 3. **Hand-written hard cases** by the owner, concentrated on the near misses above. Useful, but not independent.
 4. **Real-world patterns.** Not used: the synthetic-data rules ([data and privacy](product/data-and-privacy.md)) forbid real customer text, and paraphrasing real complaints is too close to it.
@@ -134,7 +134,7 @@ Whatever the source, the **label-before-run rule** applies: a case is labelled, 
 
 The label is what a careful support agent should do, given the ticket, the records and ParkFly's written definitions. It is **not** what the decision engine produces.
 
-Expected final priority, next action and applicable escalation reasons are labelled **before the engine runs on the case**, and they are never derived from the engine's output, the rule conditions or the matched decision-table row. When the label and the engine differ, that difference is the most valuable thing the evaluation finds, and section 5.3 says how it is resolved.
+Expected final priority, next action and applicable escalation reasons are labelled **before the engine runs on the case**, and they are never derived from the engine's output, its implementation or the matched decision-table row: they come from the written policy (section 4.2). When the label and the engine differ, that difference is the most valuable thing the evaluation finds, and section 5.3 says how it is resolved.
 
 Two different kinds of disagreement are kept apart:
 
@@ -146,16 +146,20 @@ Two different kinds of disagreement are kept apart:
 
 ### 4.2 Labelling guidelines
 
-A labelling guide (`evaluation/datasets/decision-labelling-guide.md`) is written before the validation set, from:
+**Implemented:** the [labelling guide](../evaluation/datasets/decision-labelling-guide.md) (approved 2026-12-11), with [labelling questions](../evaluation/datasets/labelling-questions.md) for cases that can't be labelled yet. It also records two policy concerns (R1 and R5 escalate questions, since neither has an intent condition): they don't change any label.
 
-- the **priority definitions** in the taxonomy ("`urgent`: the customer is blocked right now or within hours at the car park or airport…"), not the rule conditions. These definitions are ParkFly's support policy, and some already carry D1 outcomes (for example `high` for a blocking problem whose booking can't be verified). Labelling from them alone would partly reproduce the rules, so the labeller may disagree with them (below);
+**What the labeller sees (owner decision, 2026-12-11).** The labeller works from ParkFly's **written policy**: the taxonomy's definitions and the plain-language escalation reasons R1–R7 with their required facts, as the guide states them. The labeller never sees the **implementation**: its code, its tests, the decision-table row IDs, a case's matched row or any engine output. Independence comes from labelling the situation from the written policy, not from not knowing the policy.
+
+The guide is built from:
+
+- the **priority definitions** in the taxonomy ("`urgent`: the customer is blocked right now or within hours at the car park or airport…"). These definitions are ParkFly's support policy, and some already carry D1 outcomes (for example `high` for a blocking problem whose booking can't be verified). Labelling from them alone would partly reproduce the rules, so the labeller may disagree with them (below);
 - the **action definitions** ("contact the car park operator: the operator can act on site…");
 - the **fact-status meanings** (unavailable means unknown, not negative);
 - tie-breaks (several issues: label the most time-critical; a threat inside another problem: the operational action stays, the threat is noted).
 
 When the labeller thinks the policy itself gives the wrong answer, they label what the policy says and add `"judgement_differs": "<what they would do, and why>"`. That flag records a **policy disagreement** (section 4.1). It isn't an error and isn't a rule gap: policy disagreements are reported in their own list, so disagreement with the written policy is visible without making the labels inconsistent with it.
 
-The labeller fills in `rules_fired` last, as "which of these reasons for escalation apply", from plain-language descriptions of R1–R7 (what each reason is for, not its conditions). It is a judgement about the situation, not about the matcher. The labeller doesn't see the rule conditions, the decision table or the engine's output while labelling.
+The labeller fills in `rules_fired` last, as "which of these reasons for escalation apply", from the plain-language descriptions of R1–R7 and their required facts. It is a judgement about the situation, not about the matcher: a genuine threat is labelled R6 even where the matcher is known to miss it.
 
 ### 4.3 Label quality
 
@@ -260,7 +264,8 @@ One Markdown report per run, written from the run folder only (as the comparison
 | `apps/api/evaluation/decision_report.py` (**implemented** for Level A) | Markdown report from a run folder | The structure of `report.py` and `compare_report.py` |
 | `apps/api/evaluation/decisions.py` (**Level A implemented**: `--dataset`, `--results-dir`; `--level`, `--provider`, `--live` and `--from` come with Level B) | Command line: `uv run python -m evaluation.decisions --dataset … [--level a\|b] [--provider keyword-baseline\|openai --live] [--from <run>]` | `run.py` argument handling; `storage.RunWriter` and the manifest |
 | `evaluation/datasets/decision-dev-v1.jsonl` (**implemented**) | The 19 scenarios in the new format | |
-| `evaluation/datasets/decision-labelling-guide.md` | Section 4.2 | |
+| `evaluation/datasets/decision-labelling-guide.md` (**implemented**) | Section 4.2 | |
+| `evaluation/datasets/labelling-questions.md` (**implemented**) | Questions that stop a case from being labelled | |
 | `evaluation/datasets/decision-validation-v1.jsonl`, `decision-test-v1.jsonl` | Later steps | |
 | `docs/evaluation.md` | A short section linking here; "Current state" updated when runs exist | |
 
@@ -277,7 +282,7 @@ No new dependency and no new framework. No change to the decision engine, the AP
 
 1. **Done:** case format, loader and tag vocabulary, with the 19 scenarios converted into `decision-dev-v1` (proves the format can express the existing scenarios). Tests: `apps/api/tests/evaluation/test_decision_dataset.py`.
 2. **Done:** Level A runner, metrics and report; run on the development set (19 of 19, development results only). Tests: `apps/api/tests/evaluation/test_decision_evaluation.py`.
-3. Labelling guide (section 4.2), reviewed by the owner.
+3. **Done:** labelling guide (section 4.2), approved by the owner on 2026-12-11.
 4. Validation set (60 cases to start): choose the generator (O5), coverage grid, drafts, labelling before running, then the first Level A run and triage. Rule gaps go to the owner.
 5. Level B: keyword baseline first, then the model with `--live`.
 6. Held-out set with the second labeller, frozen, run once at the milestone gate.
