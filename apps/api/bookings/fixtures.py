@@ -51,7 +51,9 @@ class _File(BaseModel):
     description: str
 
 
-class _BookingEntry(BaseModel):
+class BookingEntry(BaseModel):
+    """A booking as written in the fixtures (and in an evaluation case's world)."""
+
     model_config = ConfigDict(extra="forbid")
 
     booking_id: str
@@ -70,7 +72,7 @@ class _CarParks(_File):
 
 
 class _Bookings(_File):
-    bookings: list[_BookingEntry]
+    bookings: list[BookingEntry]
 
 
 class _Payments(_File):
@@ -81,10 +83,31 @@ class _Refunds(_File):
     refunds: list[RefundRecord]
 
 
-class _Simulations(_File):
-    booking_service: dict[str, Failure]  # by booking reference
-    payment_service: dict[str, Failure]  # by booking ID
-    refund_service: dict[str, Failure]  # by booking ID
+class Simulations(BaseModel):
+    """Keys for which a service fails. Empty: every service answers."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    booking_service: dict[str, Failure] = {}  # by booking reference
+    payment_service: dict[str, Failure] = {}  # by booking ID
+    refund_service: dict[str, Failure] = {}  # by booking ID
+
+
+class _SimulationsFile(_File, Simulations):
+    pass
+
+
+class BusinessData(BaseModel):
+    """Every business record, before the cross-record checks: the fixture files' contents, or
+    an evaluation case's self-contained world (docs/decision-evaluation.md)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    car_parks: list[CarPark]
+    bookings: list[BookingEntry]
+    payments: list[PaymentRecord] = []
+    refunds: list[RefundRecord] = []
+    simulations: Simulations = Simulations()
 
 
 @dataclass(frozen=True)
@@ -94,17 +117,27 @@ class BusinessFixtures:
     bookings: dict[str, BookingRecord]  # by reference
     payments: dict[str, PaymentRecord]  # by booking ID
     refunds: dict[str, tuple[RefundRecord, ...]]  # by booking ID, oldest first
-    simulations: _Simulations = field(repr=False)
+    simulations: Simulations = field(repr=False)
 
 
 def load_business_fixtures(
     bookings_dir: Path = BOOKINGS_DATA_DIR, payments_dir: Path = PAYMENTS_DATA_DIR
 ) -> BusinessFixtures:
-    car_parks = _read(bookings_dir / "car-parks.json", _CarParks).car_parks
-    entries = _read(bookings_dir / "bookings.json", _Bookings).bookings
-    payments = _read(payments_dir / "payments.json", _Payments).payments
-    refunds = _read(payments_dir / "refunds.json", _Refunds).refunds
-    simulations = _read(bookings_dir / "simulations.json", _Simulations)
+    return build_business_fixtures(
+        BusinessData(
+            car_parks=_read(bookings_dir / "car-parks.json", _CarParks).car_parks,
+            bookings=_read(bookings_dir / "bookings.json", _Bookings).bookings,
+            payments=_read(payments_dir / "payments.json", _Payments).payments,
+            refunds=_read(payments_dir / "refunds.json", _Refunds).refunds,
+            simulations=_read(bookings_dir / "simulations.json", _SimulationsFile),
+        )
+    )
+
+
+def build_business_fixtures(data: BusinessData) -> BusinessFixtures:
+    """Checks the records against each other and indexes them for the lookups."""
+    car_parks, entries, payments = data.car_parks, data.bookings, data.payments
+    refunds, simulations = data.refunds, data.simulations
 
     parks = _unique({park.id: park for park in car_parks}, len(car_parks), "car park id")
     _unique({e.booking_id: e for e in entries}, len(entries), "booking_id")
@@ -139,10 +172,10 @@ def load_business_fixtures(
             raise BusinessFixtureError(f"A payment or refund points at unknown booking {owner}")
     for key in simulations.booking_service:
         if key not in bookings:
-            raise BusinessFixtureError(f"simulations.json: unknown booking reference {key}")
+            raise BusinessFixtureError(f"simulations: unknown booking reference {key}")
     for key in [*simulations.payment_service, *simulations.refund_service]:
         if key not in booking_ids:
-            raise BusinessFixtureError(f"simulations.json: unknown booking ID {key}")
+            raise BusinessFixtureError(f"simulations: unknown booking ID {key}")
 
     grouped: dict[str, list[RefundRecord]] = {}
     for refund in sorted(refunds, key=lambda r: r.requested_at):

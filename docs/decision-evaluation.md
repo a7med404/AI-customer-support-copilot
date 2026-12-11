@@ -1,6 +1,6 @@
 # Decision engine evaluation (design)
 
-Status: **APPROVED** design (M3.9.1, 2026-12-10). Nothing here is implemented yet. The owner's decisions are recorded in [section 11](#11-decisions); what is still open is listed there too.
+Status: **APPROVED** design (M3.9.1, 2026-12-10). Implemented so far: the case format, its loader and the development dataset, the Level A runner with its metrics and report, and the labelling guide (steps 1–3 of [section 8.3](#83-order)). The validation set's coverage and generation plan is proposed in [decision-validation-coverage-v1](../evaluation/datasets/decision-validation-coverage-v1.md) (no case written yet). Level B, the validation and held-out sets, the two baselines and the slices other than fact situations are planned, not built. The owner's decisions are recorded in [section 11](#11-decisions); what is still open is listed there too.
 
 This page designs how to measure whether the decision engine ([decision engine](architecture/decision-engine.md), rules in the [taxonomy](product/ticket-taxonomy.md#escalation-rules)) fires the right escalation rules, sets the right final priority, recommends the right next action, avoids unnecessary escalation, and treats unknown, unavailable and inconsistent business data safely. It extends the [evaluation strategy](evaluation.md); it doesn't replace it.
 
@@ -37,7 +37,7 @@ Level A runs the real investigation, not hand-built facts, so it also covers the
 
 ### 3.1 Case format
 
-One JSON object per line, the existing format ([test case format](evaluation.md#test-case-format)) plus a `world` with the case's own business records:
+**Implemented** in `apps/api/evaluation/decision_dataset.py` (`DecisionCase`, `load_decision_dataset`). One JSON object per line, the existing format ([test case format](evaluation.md#test-case-format)) plus a `world` with the case's own business records:
 
 ```json
 {
@@ -47,10 +47,11 @@ One JSON object per line, the existing format ([test case format](evaluation.md#
   "tags": ["rule:R1", "fact:booking_verified", "window:boundary_start"],
   "request": { "channel": "chat", "subject": null, "body": "…", "customer_email": "…@example.com", "received_at": "2026-12-06T04:00:00Z" },
   "world": {
-    "bookings": [ { "reference": "PF-61001", "status": "confirmed", "starts_at": "2026-12-06T07:00:00Z", "…": "…" } ],
+    "car_parks": [ { "id": "AMS-P3", "name": "ParkFly P3 Schiphol", "…": "…" } ],
+    "bookings": [ { "booking_id": "bk_61001", "reference": "PF-61001", "status": "confirmed", "car_park_id": "AMS-P3", "starts_at": "2026-12-06T07:00:00Z", "…": "…", "note": "…" } ],
     "payments": [ "…" ],
     "refunds": [],
-    "simulated_failures": { "payment_service": ["bk_61001"] }
+    "simulations": { "payment_service": { "bk_61001": "error" } }
   },
   "expected": {
     "category": "arrival_access", "subcategory": "entry_refused", "intent": "report_problem",
@@ -60,15 +61,22 @@ One JSON object per line, the existing format ([test case format](evaluation.md#
     "final_priority": "urgent",
     "next_action": "contact_car_park_operator"
   },
-  "rationale": "At the gate exactly 3 h before the start: inside the window."
+  "rationale": "At the gate exactly 3 h before the start: inside the window.",
+  "note": "Optional free text, as in the interpretation datasets.",
+  "judgement_differs": null
 }
 ```
 
-- `world` uses the same record schemas as the mock services (`bookings/data/`, `payments/data/`) and is loaded through the same validation, so a case can't describe a record the services couldn't hold. `simulated_failures` uses the existing simulation keys.
+- `world` is `BusinessData` from `bookings/fixtures.py`: exactly the shapes of the fixture files (`car-parks.json`, `bookings.json`, `payments.json`, `refunds.json`, `simulations.json`, without their `description`). It goes through the same checks as the committed fixtures (`build_business_fixtures`: unique IDs and references, every booking's car park, payment, refund and simulation pointing at a record that exists), so a case can't describe a record the services couldn't hold. `simulations` names the keys for which a service fails (`timeout` or `error`); it can be left out.
 - Each case is self-contained: no shared fixtures, so adding a case never changes another case's outcome.
 - `expected.priority` stays the AI-suggested priority label, as in the interpretation datasets. The final priority is the new `final_priority`.
 - `rationale` is the labeller's one-line reason, written with the label. It is what failure triage compares against.
-- `labeller` is a pseudonym (`labeller-a`, `labeller-b`), never a name.
+- `labeller` is a pseudonym (`labeller-a`, `labeller-b`), never a name. In `decision-dev-v1`, `labeller-a` stands for the rule designers, who wrote the review scenarios.
+- `expected.entities` accepts every entity the interpretation can carry (the interpretation's `Entities` model), not only the booking reference: scenario 7's claimed car park is an entity.
+- `judgement_differs` is optional: a policy disagreement (section 4.1), on one line.
+- Tags are `group` or `group:value`, from a fixed set of groups (`rule`, `near_miss`, `no_rule`, `combo`, `fact`, `window`, `spam`, `claim`, `ai_priority`, `hard`); `rule:` and `near_miss:` take R1–R7. `ai_priority:input` marks a case whose AI-suggested priority is a scenario input chosen to exercise a rule, not what a correct interpretation would suggest (the `note` says so).
+- Two cases may share a ticket text if their worlds or times differ (scenarios 12 and 19); otherwise a repeated text is rejected, as in the interpretation datasets.
+- An invalid case is rejected when the file is loaded, with the line, the case ID and the field.
 - The table row ID (`blocked_active_booking`) is **not** labelled: it's an implementation detail. It is recorded in the results and used in triage.
 
 Interpretation datasets and decision datasets use the same format, so one ticket could serve both. The existing `development-v1` cases have no `world`, so they aren't decision cases until records are written for them.
@@ -79,11 +87,11 @@ Coverage is planned as a grid, and each cell needs both **positive cases** (the 
 
 | Area | Positives | Near misses (examples) |
 |---|---|---|
-| R1 active booking blocked | Each blocking subcategory; both window boundaries | Outside the window by minutes; `pending`/`cancelled`/`completed`; `get_information` access question; end before start |
+| R1 active booking blocked | Each blocking subcategory, including a question (`get_information`) inside the window, since R1 has no intent condition; both window boundaries | Outside the window by minutes; `pending`/`cancelled`/`completed`; end before start |
 | R2 reported theft | Clear and vague theft reports | Theft cover question; break-in; lost property; spam mentioning theft |
 | R3 imminent travel | Start within 48 h, at exactly 48 h | 48 h plus a minute; booking not confirmed; not a booking ticket |
 | R4 duplicate charge | Two or more matching charges, refunds compared and not compared | One charge; amounts don't match the price; payment unavailable; refunds exceed charges |
-| R5 damage or break-in | Each subcategory | Damage question; theft |
+| R5 damage or break-in | Each subcategory, including a question about damage cover, since R5 has no intent condition | Theft; lost property; a late car (`vehicle_not_ready`) |
 | R6 legal or chargeback threat | Matcher positives (R6-P01…) in new wordings | Questions, conditions, negations, "Sue" the name, food court; spam with threat words |
 | R7 booking unknown while blocked | Not found, service down, inconsistent times | Reference missing on an access question; outside-window confirmed booking |
 | Rule combinations | R1 + R6, R2 + R6, R3 + R4 | |
@@ -100,7 +108,7 @@ Each case gets tags from a fixed vocabulary (`rule:R4`, `near_miss:R4`, `fact:pa
 
 The rules were designed by the owner with Claude's help, and the 19 review scenarios were written by the same two. Cases written the same way only test what the designers already thought of. In order of independence:
 
-1. **A second labeller.** Someone who didn't design the rules (ideally with support experience) labels the cases from the ticket, the records and the definitions in section 4.2, without seeing the rules' conditions or the engine's output. This is the only source of real independence. It is recommended for the held-out set (open decision O2).
+1. **A second labeller.** Someone who didn't design the rules (ideally with support experience) labels the cases from the ticket, the records and the written policy in section 4.2, without seeing the implementation or the engine's output. This is the only source of real independence. It is recommended for the held-out set (open decision O2).
 2. **Situations from a different author.** Scenario drafts are generated from the coverage grid by a model from a different provider or model family than both the model under evaluation and the assistant that helped design the rules. No generator is chosen yet; it is chosen when dataset generation starts. The generator drafts **situations only** (ticket text and the records it refers to), never labels. A person reviews every draft and labels it independently ([how the data is made](evaluation.md#how-the-data-is-made)). This reduces the designers' habits in wording and situations, but not in labels.
 3. **Hand-written hard cases** by the owner, concentrated on the near misses above. Useful, but not independent.
 4. **Real-world patterns.** Not used: the synthetic-data rules ([data and privacy](product/data-and-privacy.md)) forbid real customer text, and paraphrasing real complaints is too close to it.
@@ -111,8 +119,8 @@ Whatever the source, the **label-before-run rule** applies: a case is labelled, 
 
 | Split | Contents | Used for | Numbers reported as |
 |---|---|---|---|
-| **Development** (`decision-dev-v1`) | The 19 review scenarios, converted to the case format | Regression: the runner and format are checked against known outcomes | Never reported as results. All were written together with the rules |
-| **Validation** (`decision-validation-v1`) | New cases from sources 2 and 3, about 60–80 (open decision O4) | Finding bugs and rule gaps. May lead to fixes and rule changes | "Validation, before" and "after" each fix, with the rules version |
+| **Development** (`decision-dev-v1`, **implemented**) | The 19 review scenarios, converted to the case format (`dec-dev-01` … `dec-dev-19`) | Regression: the runner and format are checked against known outcomes | Never reported as results. All were written together with the rules |
+| **Validation** (`decision-validation-v1`) | New cases from sources 2 and 3: 60 to start (O4), planned cell by cell in the [coverage design](../evaluation/datasets/decision-validation-coverage-v1.md) (proposed) | Finding bugs and rule gaps. May lead to fixes and rule changes | "Validation, before" and "after" each fix, with the rules version |
 | **Held-out test** (`decision-test-v1`) | Cases from source 1, with source 2 drafts, about 100–120 (O4) | Reporting, at a milestone gate | The reported result |
 
 - Splits are made once, stratified by expected final priority, rules fired and fact situation, before any case is run.
@@ -126,7 +134,7 @@ Whatever the source, the **label-before-run rule** applies: a case is labelled, 
 
 The label is what a careful support agent should do, given the ticket, the records and ParkFly's written definitions. It is **not** what the decision engine produces.
 
-Expected final priority, next action and applicable escalation reasons are labelled **before the engine runs on the case**, and they are never derived from the engine's output, the rule conditions or the matched decision-table row. When the label and the engine differ, that difference is the most valuable thing the evaluation finds, and section 5.3 says how it is resolved.
+Expected final priority, next action and applicable escalation reasons are labelled **before the engine runs on the case**, and they are never derived from the engine's output, its implementation or the matched decision-table row: they come from the written policy (section 4.2). When the label and the engine differ, that difference is the most valuable thing the evaluation finds, and section 5.3 says how it is resolved.
 
 Two different kinds of disagreement are kept apart:
 
@@ -138,16 +146,20 @@ Two different kinds of disagreement are kept apart:
 
 ### 4.2 Labelling guidelines
 
-A labelling guide (`evaluation/datasets/decision-labelling-guide.md`) is written before the validation set, from:
+**Implemented:** the [labelling guide](../evaluation/datasets/decision-labelling-guide.md) (approved 2026-12-11), with [labelling questions](../evaluation/datasets/labelling-questions.md) for cases that can't be labelled yet. It also records two policy concerns (R1 and R5 escalate questions, since neither has an intent condition): they don't change any label.
 
-- the **priority definitions** in the taxonomy ("`urgent`: the customer is blocked right now or within hours at the car park or airport…"), not the rule conditions. These definitions are ParkFly's support policy, and some already carry D1 outcomes (for example `high` for a blocking problem whose booking can't be verified). Labelling from them alone would partly reproduce the rules, so the labeller may disagree with them (below);
+**What the labeller sees (owner decision, 2026-12-11).** The labeller works from ParkFly's **written policy**: the taxonomy's definitions and the plain-language escalation reasons R1–R7 with their required facts, as the guide states them. The labeller never sees the **implementation**: its code, its tests, the decision-table row IDs, a case's matched row or any engine output. Independence comes from labelling the situation from the written policy, not from not knowing the policy.
+
+The guide is built from:
+
+- the **priority definitions** in the taxonomy ("`urgent`: the customer is blocked right now or within hours at the car park or airport…"). These definitions are ParkFly's support policy, and some already carry D1 outcomes (for example `high` for a blocking problem whose booking can't be verified). Labelling from them alone would partly reproduce the rules, so the labeller may disagree with them (below);
 - the **action definitions** ("contact the car park operator: the operator can act on site…");
 - the **fact-status meanings** (unavailable means unknown, not negative);
 - tie-breaks (several issues: label the most time-critical; a threat inside another problem: the operational action stays, the threat is noted).
 
 When the labeller thinks the policy itself gives the wrong answer, they label what the policy says and add `"judgement_differs": "<what they would do, and why>"`. That flag records a **policy disagreement** (section 4.1). It isn't an error and isn't a rule gap: policy disagreements are reported in their own list, so disagreement with the written policy is visible without making the labels inconsistent with it.
 
-The labeller fills in `rules_fired` last, as "which of these reasons for escalation apply", from plain-language descriptions of R1–R7 (what each reason is for, not its conditions). It is a judgement about the situation, not about the matcher. The labeller doesn't see the rule conditions, the decision table or the engine's output while labelling.
+The labeller fills in `rules_fired` last, as "which of these reasons for escalation apply", from the plain-language descriptions of R1–R7 and their required facts. It is a judgement about the situation, not about the matcher: a genuine threat is labelled R6 even where the matcher is known to miss it.
 
 ### 4.3 Label quality
 
@@ -157,6 +169,8 @@ The labeller fills in `rules_fired` last, as "which of these reasons for escalat
 ## 5. Methodology
 
 ### 5.1 One run
+
+**Implemented for Level A:** `uv run python -m evaluation.decisions [--dataset PATH] [--results-dir PATH]` (from `apps/api`; default dataset `decision-dev-v1`). It writes `<results-dir>/<run_id>/` with `manifest.json` (dataset name and hash, level, rules, taxonomy and policy versions, git commit), `outcomes.jsonl` (what the pipeline produced per case, never the labels), `metrics.json` (the comparison, every mismatch record included) and `report.md`. Exit status 0 when every case passed, 1 when any failed, 2 on a dataset error. The gold interpretation is built from the case's labels with a fixed summary and reason, so no provider exists in the run. The runner calls `investigate()` and `decide()` exactly as the analysis does, and `derive()` once more on the same input for the diagnostics (both are pure, so it is the situation `decide()` used). A case whose pipeline raises is recorded as a failure with the error, and the run goes on.
 
 1. Load and validate the dataset (schemas, unique IDs, subcategory belongs to category, world records valid, tags from the vocabulary).
 2. For each case: build the mock services from its `world`; get the interpretation (gold for Level A, a provider for B); run `investigate()` and `decide()` with the case's `received_at`. No clock, no shared state.
@@ -199,6 +213,8 @@ This keeps the labels honest: a mismatch is never resolved by changing the label
 
 ## 6. Metrics
 
+**Implemented** in `apps/api/evaluation/decision_metrics.py`, except the two baselines below and the Level B attribution. A metric with no data (for example recall for a rule no case expects) is reported as unavailable with the reason, never as 0 or 100%.
+
 All metrics are computed for Level A and Level B separately, and for each split separately. Counts are always shown next to percentages, and every rate on fewer than 30 cases carries a 95% Wilson interval. For scale: 14 of 15 is 0.93 with an interval of roughly 0.70–0.99, so per-rule numbers on this data are directional, and the list of failures matters more than the rate.
 
 | Metric | Calculation |
@@ -220,11 +236,11 @@ Two baselines make the numbers readable:
 - **AI-only priority:** the AI suggestion alone as the final priority (already listed in the strategy). Shows what the rules add.
 - **Rules without the AI suggestion:** each fired rule's level, or `normal` if none. Shows how much the AI suggestion contributes.
 
-Both are computed from the same run, without new code paths in the engine.
+Both are computed from the same run, without new code paths in the engine. **Not built yet.**
 
 ## 7. Reporting
 
-One Markdown report per run, written from the run folder only (as the comparison and consistency reports are), so it can be regenerated without running anything:
+One Markdown report per run, written from the run folder only (as the comparison and consistency reports are), so it can be regenerated without running anything. **Implemented** for Level A (`decision_report.py`), with these parts except the baselines, labeller agreement and slices other than the `fact:` tags. A report on a development dataset opens with a notice that its results are for regression, not a quality estimate:
 
 1. **What was run:** dataset name, split, version hash, level, provider and model (Level B), rules version, taxonomy version, git commit, date, labellers by pseudonym and their agreement.
 2. **Overall:** complete-decision, final-priority and next-action accuracy, with counts and intervals; the two baselines.
@@ -242,13 +258,14 @@ One Markdown report per run, written from the run folder only (as the comparison
 
 | File | Purpose | Reuses |
 |---|---|---|
-| `apps/api/evaluation/decision_dataset.py` | Case model (`EvaluationCase` plus `world`, decision labels, `labeller`, `rationale`), loader and validation, tag vocabulary | `dataset.py` models, hashing and checks; the fixture record schemas in `bookings/` and `payments/` |
-| `apps/api/evaluation/decision_runner.py` | Level A and Level B runs, per-case services from `world` | `runner.check_provider` (refuses replay), the abort-after-3-unavailable rule, `analyze_ticket`, `investigate`, `decide` |
-| `apps/api/evaluation/decision_metrics.py` | The metrics in section 6, Wilson intervals | `metrics.binary_score` and `classification_report` |
-| `apps/api/evaluation/decision_report.py` | Markdown report from a run folder | The structure of `report.py` and `compare_report.py` |
-| `apps/api/evaluation/decisions.py` | Command line: `uv run python -m evaluation.decisions --dataset … [--level a\|b] [--provider keyword-baseline\|openai --live] [--from <run>]` | `run.py` argument handling; `storage.RunWriter` and the manifest |
-| `evaluation/datasets/decision-dev-v1.jsonl` | The 19 scenarios in the new format | |
-| `evaluation/datasets/decision-labelling-guide.md` | Section 4.2 | |
+| `apps/api/evaluation/decision_dataset.py` (**implemented**) | Case model (`EvaluationCase` plus `world`, decision labels, `labeller`, `rationale`), loader and validation, tag vocabulary | `dataset.py` models, hashing and checks (`load_dataset` takes the case model); `BusinessData` and `build_business_fixtures` from `bookings/fixtures.py`, split out of the fixture loader so cases and fixtures share one set of checks |
+| `apps/api/evaluation/decision_runner.py` (**Level A implemented**) | Level A and Level B runs, per-case services from `world` | `runner.check_provider` (refuses replay), the abort-after-3-unavailable rule, `analyze_ticket`, `investigate`, `decide` |
+| `apps/api/evaluation/decision_metrics.py` (**implemented**, baselines planned) | The metrics in section 6, Wilson intervals | `metrics.binary_score` and `classification_report` |
+| `apps/api/evaluation/decision_report.py` (**implemented** for Level A) | Markdown report from a run folder | The structure of `report.py` and `compare_report.py` |
+| `apps/api/evaluation/decisions.py` (**Level A implemented**: `--dataset`, `--results-dir`; `--level`, `--provider`, `--live` and `--from` come with Level B) | Command line: `uv run python -m evaluation.decisions --dataset … [--level a\|b] [--provider keyword-baseline\|openai --live] [--from <run>]` | `run.py` argument handling; `storage.RunWriter` and the manifest |
+| `evaluation/datasets/decision-dev-v1.jsonl` (**implemented**) | The 19 scenarios in the new format | |
+| `evaluation/datasets/decision-labelling-guide.md` (**implemented**) | Section 4.2 | |
+| `evaluation/datasets/labelling-questions.md` (**implemented**) | Questions that stop a case from being labelled | |
 | `evaluation/datasets/decision-validation-v1.jsonl`, `decision-test-v1.jsonl` | Later steps | |
 | `docs/evaluation.md` | A short section linking here; "Current state" updated when runs exist | |
 
@@ -263,10 +280,10 @@ No new dependency and no new framework. No change to the decision engine, the AP
 
 ### 8.3 Order
 
-1. Case format, loader and tag vocabulary, with the 19 scenarios converted into `decision-dev-v1` (proves the format can express the existing scenarios).
-2. Level A runner, metrics and report; run on the development set.
-3. Labelling guide (section 4.2), reviewed by the owner.
-4. Validation set (60 cases to start): choose the generator (O5), coverage grid, drafts, labelling before running, then the first Level A run and triage. Rule gaps go to the owner.
+1. **Done:** case format, loader and tag vocabulary, with the 19 scenarios converted into `decision-dev-v1` (proves the format can express the existing scenarios). Tests: `apps/api/tests/evaluation/test_decision_dataset.py`.
+2. **Done:** Level A runner, metrics and report; run on the development set (19 of 19, development results only). Tests: `apps/api/tests/evaluation/test_decision_evaluation.py`.
+3. **Done:** labelling guide (section 4.2), approved by the owner on 2026-12-11.
+4. Validation set (60 cases to start): coverage grid and generation plan **proposed** ([coverage design](../evaluation/datasets/decision-validation-coverage-v1.md)); then choose the generator (O5), drafts, labelling before running, then the first Level A run and triage. Rule gaps go to the owner.
 5. Level B: keyword baseline first, then the model with `--live`.
 6. Held-out set with the second labeller, frozen, run once at the milestone gate.
 
