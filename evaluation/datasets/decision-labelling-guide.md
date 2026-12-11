@@ -442,6 +442,7 @@ These are about whether an approved rule is good support policy, not about wheth
 |---|---|
 | R1 | It has no intent condition, so a simple location question asked inside the booking window ("How do I find the car park?") is `urgent`, though the customer may not be stuck. R2 and R7 exclude questions; R1 doesn't |
 | R5 | It has no intent condition, so a question about damage cover is `high` and goes to claims, though nothing was damaged |
+| R1 (window) | A customer back more than 3 h after the booking ends (a delayed flight) and stranded with the car not ready is outside R1's window: the outside-window answer at most `high`, not operator contact and `urgent`. Recorded 2026-12-11 with its customer impact in the [validation coverage design](decision-validation-coverage-v1.md#81-policy-concern-exposed-on-purpose-g1-the-stranded-customer-after-the-booking-window) |
 
 ### 10.3 Open questions
 

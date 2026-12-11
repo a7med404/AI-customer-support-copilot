@@ -1,6 +1,6 @@
 # Decision engine evaluation (design)
 
-Status: **APPROVED** design (M3.9.1, 2026-12-10). Implemented so far: the case format, its loader and the development dataset, the Level A runner with its metrics and report, and the labelling guide (steps 1–3 of [section 8.3](#83-order)). Level B, the validation and held-out sets, the two baselines and the slices other than fact situations are planned, not built. The owner's decisions are recorded in [section 11](#11-decisions); what is still open is listed there too.
+Status: **APPROVED** design (M3.9.1, 2026-12-10). Implemented so far: the case format, its loader and the development dataset, the Level A runner with its metrics and report, and the labelling guide (steps 1–3 of [section 8.3](#83-order)). The validation set's coverage and generation plan is proposed in [decision-validation-coverage-v1](../evaluation/datasets/decision-validation-coverage-v1.md) (no case written yet). Level B, the validation and held-out sets, the two baselines and the slices other than fact situations are planned, not built. The owner's decisions are recorded in [section 11](#11-decisions); what is still open is listed there too.
 
 This page designs how to measure whether the decision engine ([decision engine](architecture/decision-engine.md), rules in the [taxonomy](product/ticket-taxonomy.md#escalation-rules)) fires the right escalation rules, sets the right final priority, recommends the right next action, avoids unnecessary escalation, and treats unknown, unavailable and inconsistent business data safely. It extends the [evaluation strategy](evaluation.md); it doesn't replace it.
 
@@ -120,7 +120,7 @@ Whatever the source, the **label-before-run rule** applies: a case is labelled, 
 | Split | Contents | Used for | Numbers reported as |
 |---|---|---|---|
 | **Development** (`decision-dev-v1`, **implemented**) | The 19 review scenarios, converted to the case format (`dec-dev-01` … `dec-dev-19`) | Regression: the runner and format are checked against known outcomes | Never reported as results. All were written together with the rules |
-| **Validation** (`decision-validation-v1`) | New cases from sources 2 and 3, about 60–80 (open decision O4) | Finding bugs and rule gaps. May lead to fixes and rule changes | "Validation, before" and "after" each fix, with the rules version |
+| **Validation** (`decision-validation-v1`) | New cases from sources 2 and 3: 60 to start (O4), planned cell by cell in the [coverage design](../evaluation/datasets/decision-validation-coverage-v1.md) (proposed) | Finding bugs and rule gaps. May lead to fixes and rule changes | "Validation, before" and "after" each fix, with the rules version |
 | **Held-out test** (`decision-test-v1`) | Cases from source 1, with source 2 drafts, about 100–120 (O4) | Reporting, at a milestone gate | The reported result |
 
 - Splits are made once, stratified by expected final priority, rules fired and fact situation, before any case is run.
@@ -283,7 +283,7 @@ No new dependency and no new framework. No change to the decision engine, the AP
 1. **Done:** case format, loader and tag vocabulary, with the 19 scenarios converted into `decision-dev-v1` (proves the format can express the existing scenarios). Tests: `apps/api/tests/evaluation/test_decision_dataset.py`.
 2. **Done:** Level A runner, metrics and report; run on the development set (19 of 19, development results only). Tests: `apps/api/tests/evaluation/test_decision_evaluation.py`.
 3. **Done:** labelling guide (section 4.2), approved by the owner on 2026-12-11.
-4. Validation set (60 cases to start): choose the generator (O5), coverage grid, drafts, labelling before running, then the first Level A run and triage. Rule gaps go to the owner.
+4. Validation set (60 cases to start): coverage grid and generation plan **proposed** ([coverage design](../evaluation/datasets/decision-validation-coverage-v1.md)); then choose the generator (O5), drafts, labelling before running, then the first Level A run and triage. Rule gaps go to the owner.
 5. Level B: keyword baseline first, then the model with `--live`.
 6. Held-out set with the second labeller, frozen, run once at the milestone gate.
 
